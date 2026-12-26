@@ -173,8 +173,9 @@ mod tests {
             // As 0.3 left it: 15 migrations in Drizzle's list and nothing of the later ones.
             app.db
                 .script(
-                    "drop table _sqlx_migrations; drop table rate_counters;
+                    "drop table _sqlx_migrations; drop table rate_counters; drop table mail_codes;
                      alter table documents drop column key_id;
+                     alter table organizations drop column seats;
                      create schema drizzle;
                      create table drizzle.__drizzle_migrations (id serial primary key, hash text not null, created_at bigint);
                      insert into drizzle.__drizzle_migrations (hash, created_at) select 'x', n from generate_series(1, 15) n;",
@@ -190,7 +191,7 @@ mod tests {
             .fetch_one(&mut sqlx::PgConnection::connect(&url).await.unwrap())
             .await
             .unwrap();
-            assert_eq!((rows, counters), (17, true));
+            assert_eq!((rows, counters), (18, true));
         })
         .await;
     }
