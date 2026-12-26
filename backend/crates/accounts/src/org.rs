@@ -8,7 +8,7 @@ use acta_rules::i18n::AppLocale;
 
 use crate::fields::{Fields, FormError, FormResult, INVALID_VALUES, NAME_REQUIRED, TOO_LONG, at, length};
 
-pub const SLUG_TAKEN: &str = "Slug bereits vergeben";
+pub const SLUG_TAKEN: &str = "Diese Adresse ist schon vergeben.";
 const SLUG_INVALID: &str = "Nur Kleinbuchstaben, Ziffern und Bindestriche (2–48 Zeichen)";
 const HEX_COLOR: &str = "Hex-Farbe im Format #RRGGBB";
 

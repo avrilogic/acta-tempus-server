@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { untrack } from 'svelte';
+	import { toast } from 'svelte-sonner';
 	import { errorText } from '#lib/api.js';
 	import {
 		addOrgMember,
 		removeOrgMember,
 		setOrgMemberRole,
+		setOrgSeats,
 		setOrgUploads
 	} from '#lib/calls/admin.js';
 	import AppDialog from '#lib/components/AppDialog.svelte';
@@ -13,15 +16,29 @@
 	import OrgAddress from '#lib/components/OrgAddress.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Form from '#lib/components/ui/form/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { i18n } from '#lib/i18n/index.js';
 	import { formatBytes } from '#lib/files.js';
 	import { createForm } from '#lib/form.js';
 	import { refreshAll } from '#lib/refresh.svelte.js';
 	import { EMPTY_ACCOUNT, OrgMemberSchema } from '#lib/schemas/members.js';
+	import { OrgSeatsSchema } from '#lib/schemas/platform.js';
 	import type { Role } from '#lib/types.js';
 
 	let { data } = $props();
+
+	// One page per organisation: the form starts with what is stored.
+	const seatsForm = createForm(
+		OrgSeatsSchema,
+		{ seats: untrack(() => data.org.seats?.toString() ?? '') },
+		async ({ seats }) => {
+			await setOrgSeats(data.org.id, seats === '' ? null : Number(seats));
+			await refreshAll();
+		},
+		{ failed: 'seats', done: () => toast.success(i18n.t('adminSettings.saved')) }
+	);
+	const { form: own, enhance: savesSeats, submitting: savingSeats } = seatsForm;
 
 	let showAddMember = $state(false);
 	let removeConfirm = $state<string | null>(null);
@@ -140,6 +157,45 @@
 			</Select.Root>
 		</div>
 	</section>
+
+	{#if !isPersonal}
+		<section class="card" style="margin-bottom:var(--s-5)" data-testid="org-seats">
+			<form class="card__hd" method="POST" {@attach savesSeats}>
+				<div>
+					<h3 class="card__title">{i18n.t('admin.org.seatsTitle')}</h3>
+					<p class="card__sub">
+						{data.seats.limit === null
+							? i18n.t('admin.org.seatsOpen', { taken: data.seats.taken })
+							: i18n.t('admin.org.seatsUsage', {
+									taken: data.seats.taken,
+									limit: data.seats.limit
+								})}
+						{i18n.t('admin.org.seatsHint')}
+					</p>
+				</div>
+				<div style="display:flex;gap:8px;align-items:flex-start">
+					<Form.Field form={seatsForm} name="seats" class="space-y-1">
+						<Form.Control>
+							{#snippet children({ props })}
+								<Input
+									{...props}
+									bind:value={$own.seats}
+									inputmode="numeric"
+									class="w-[140px]"
+									aria-label={i18n.t('admin.org.seatsTitle')}
+									placeholder={i18n.t('admin.org.uploads.default')}
+								/>
+							{/snippet}
+						</Form.Control>
+						<Form.FieldErrors />
+					</Form.Field>
+					<Button type="submit" variant="outline" disabled={$savingSeats}>
+						{i18n.t('common.save')}
+					</Button>
+				</div>
+			</form>
+		</section>
+	{/if}
 
 	<table class="table">
 		<thead>

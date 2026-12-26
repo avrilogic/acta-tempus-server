@@ -122,6 +122,7 @@ export function setPlatform(request: APIRequestContext, patch: Record<string, un
 		mcpEnabled: false,
 		agentReportsEnabled: false,
 		personReportsEnabled: false,
+		orgSeats: 0,
 		...patch
 	};
 	return api(request, 'admin.updateSettings', { settings });

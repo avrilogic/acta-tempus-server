@@ -39,7 +39,8 @@ export type JoinState =
 	| 'declined'
 	| 'revoked'
 	| 'expired'
-	| 'used-up';
+	| 'used-up'
+	| 'full';
 
 export interface JoinInvite {
 	state: JoinState;

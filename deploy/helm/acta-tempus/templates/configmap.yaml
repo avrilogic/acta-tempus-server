@@ -26,6 +26,22 @@ data:
   {{- with .Values.agentReports.postgate.url }}
   POSTGATE_URL: {{ . | quote }}
   {{- end }}
+  {{- with .Values.config.seatsUrl }}
+  SEATS_URL: {{ . | quote }}
+  {{- end }}
+  {{- if .Values.mail.host }}
+  SMTP_HOST: {{ .Values.mail.host | quote }}
+  SMTP_TLS: {{ .Values.mail.tls | quote }}
+  {{- with .Values.mail.port }}
+  SMTP_PORT: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.mail.user }}
+  SMTP_USER: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.mail.from }}
+  MAIL_FROM: {{ . | quote }}
+  {{- end }}
+  {{- end }}
   {{- with .Values.config.addressHeader }}
   ADDRESS_HEADER: {{ . | quote }}
   XFF_DEPTH: {{ $.Values.config.xffDepth | quote }}

@@ -2,7 +2,7 @@ import { ConnectError } from '@connectrpc/connect';
 import { org, organization, people } from '#lib/api.js';
 import { Locale, Role } from '#lib/gen/acta/accounts/v1/accounts_pb.js';
 import { InviteStatus as PbInviteStatus } from '#lib/gen/acta/accounts/v1/invites_pb.js';
-import type { Invite as PbInvite } from '#lib/gen/acta/accounts/v1/people_pb.js';
+import type { Invite as PbInvite, Seats as PbSeats } from '#lib/gen/acta/accounts/v1/people_pb.js';
 import type { Organization, Role as RoleWord, User } from '#lib/types.js';
 import { toUser } from './session.js';
 import { msOrNull, valueOf, word } from './wire.js';
@@ -78,17 +78,33 @@ function toInvite(i: PbInvite): Invite {
 	};
 }
 
+/** An open e-mail invitation takes a seat too. */
+export interface Seats {
+	/** `null`: unlimited. */
+	limit: number | null;
+	taken: number;
+}
+
+export function toSeats(s: PbSeats | undefined): Seats {
+	return { limit: s?.limit ?? null, taken: s?.taken ?? 0 };
+}
+
 /** The members, the pending e-mail invitations and the join links. */
 export async function listMembers(): Promise<{
 	members: Member[];
 	invites: Invite[];
 	links: Invite[];
+	seats: Seats;
+	/** Where the seats are managed, if the operator has named an address. */
+	seatsUrl: string | null;
 }> {
 	const res = await people.listMembers({});
 	return {
 		members: res.members.map((m) => ({ ...toUser(m.person!), sharedAccount: m.sharedAccount })),
 		invites: res.invites.map(toInvite),
-		links: res.links.map(toInvite)
+		links: res.links.map(toInvite),
+		seats: toSeats(res.seats),
+		seatsUrl: res.seatsUrl ?? null
 	};
 }
 

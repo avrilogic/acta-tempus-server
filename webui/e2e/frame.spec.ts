@@ -97,11 +97,11 @@ test.describe('The frame of the pages', () => {
 
 	test('the setup goes back and on without making anything twice', async ({ page }) => {
 		await page.goto('/register');
+		await page.getByRole('button', { name: 'Nur für mich' }).click();
 		await page.fill('input[name="firstName"]', 'Wanda');
 		await page.fill('input[name="lastName"]', 'Weiter');
 		await page.fill('input[name="email"]', `wanda-${Date.now()}@example.com`);
 		await page.fill('input[name="password"]', 'geheim-12345');
-		await page.fill('input[name="passwordConfirm"]', 'geheim-12345');
 		await page.click('button[type="submit"]');
 		await expect(page).toHaveURL(/\/onboarding/);
 

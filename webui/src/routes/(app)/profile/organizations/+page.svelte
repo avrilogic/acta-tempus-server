@@ -3,6 +3,7 @@
 	import { refreshAll } from '#lib/refresh.svelte.js';
 	import { resolve } from '$app/paths';
 	import { toast } from 'svelte-sonner';
+	import CreateOrganizationDialog from '#lib/components/CreateOrganizationDialog.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -17,6 +18,7 @@
 
 	const activeOrgId = $derived(data.currentUser?.orgId ?? null);
 	let busy = $state<string | null>(null);
+	let creating = $state(false);
 
 	function orgLabel(m: { kind: string; name: string }) {
 		return m.kind === 'personal' ? i18n.t('userMenu.personalWorkspace') : m.name;
@@ -75,6 +77,11 @@
 				<h3 class="card__title">{i18n.t('orgs.title')}</h3>
 				<p class="card__sub">{i18n.t('orgs.subtitle')}</p>
 			</div>
+			{#if data.mayCreate || data.currentUser?.isSuperadmin}
+				<Button variant="outline" onclick={() => (creating = true)}>
+					{i18n.t('org.new.title')}
+				</Button>
+			{/if}
 		</div>
 		{#if data.memberships.length === 0}
 			<p class="orgs__empty">{i18n.t('orgs.none')}</p>
@@ -173,6 +180,8 @@
 		</form>
 	</section>
 </div>
+
+{#if creating}<CreateOrganizationDialog bind:open={creating} />{/if}
 
 <style>
 	.orgs {

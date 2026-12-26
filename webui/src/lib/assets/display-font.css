@@ -1,0 +1,8 @@
+/* The headlines before the sign-in, as on the start page of the hosted version. */
+@font-face {
+	font-family: 'Schibsted Grotesk';
+	font-weight: 400 900;
+	font-display: swap;
+	src: url('@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2')
+		format('woff2');
+}

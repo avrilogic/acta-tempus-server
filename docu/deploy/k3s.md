@@ -143,7 +143,7 @@ Keep it next to your other infrastructure config (it holds no secrets):
 ```yaml
 # values.prod.yaml
 image:
-  tag: '1.2.3'
+  tag: "1.2.3"
 # imagePullSecrets: [{ name: registry }]   # private registry (step 2)
 
 # Exactly the URL users open. Calls from pages of any other origin are refused.
@@ -351,6 +351,10 @@ API keys are limited per client address. Limits: `config.mcpRequestsPerMinute`,
 `agentReports.postgate.key` (or `agentReports.postgate.existingSecret` with the
 key `POSTGATE_KEY`). The chart has no setting for an internal CA: a postgate
 behind one is best reached over http inside the cluster.
+
+**Mail:** `mail.host`, `mail.user` and `mail.password` (or `mail.existingSecret` with the
+key `SMTP_PASSWORD`). Sign-ups are then confirmed with a code, and people replace a
+forgotten password themselves ([docker.md](../docker.md#mail-and-seats)).
 
 **Switching from `fs` to `s3`** does not move existing files: copy the contents of
 `/data/uploads` into the bucket first, keeping the paths (`documents/…`,

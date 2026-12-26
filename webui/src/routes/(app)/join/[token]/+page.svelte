@@ -5,7 +5,7 @@
 	import { toast } from 'svelte-sonner';
 	import { errorText, isStale } from '#lib/api.js';
 	import { acceptInvite, declineInvite } from '#lib/calls/accounts.js';
-	import AuthCard from '#lib/components/AuthCard.svelte';
+	import AuthCard from '#lib/components/auth/AuthCard.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { i18n } from '#lib/i18n/index.js';
@@ -59,7 +59,7 @@
 					{data.org.name.slice(0, 1).toUpperCase()}
 				</span>
 				<div style="flex:1;min-width:0">
-					<div style="font-weight:600;color:#fff">{data.org.name}</div>
+					<div style="font-weight:600">{data.org.name}</div>
 					{#if data.inviter}
 						<div class="muted">{i18n.t('join.invitedBy', { name: data.inviter })}</div>
 					{/if}
@@ -75,7 +75,7 @@
 			<div class="actions">
 				<Button class="w-full" disabled={busy} onclick={join}>{i18n.t('join.join')}</Button>
 				{#if data.inviteId}
-					<Button variant="ghost" class="w-full text-white/70" disabled={busy} onclick={decline}>
+					<Button variant="ghost" class="w-full" disabled={busy} onclick={decline}>
 						{i18n.t('join.decline')}
 					</Button>
 				{/if}
@@ -90,11 +90,7 @@
 				<Button href="{resolve('/(app)/login')}?redirectTo=/join/{token}" class="w-full">
 					{i18n.t('join.loginAndJoin')}
 				</Button>
-				<Button
-					href="{resolve('/(app)/register')}?invite={token}"
-					variant="outline"
-					class="w-full border-white/20 bg-transparent text-white hover:bg-white/10"
-				>
+				<Button href="{resolve('/(app)/register')}?invite={token}" variant="outline" class="w-full">
 					{i18n.t('join.registerAndJoin')}
 				</Button>
 			</div>
@@ -107,11 +103,7 @@
 	{:else}
 		<p data-testid="join-error">{i18n.t(`join.error.${view}`)}</p>
 		<div class="actions">
-			<Button
-				href={resolve('/(app)')}
-				variant="outline"
-				class="w-full border-white/20 bg-transparent text-white hover:bg-white/10"
-			>
+			<Button href={resolve('/(app)')} variant="outline" class="w-full">
 				{i18n.t('join.toApp')}
 			</Button>
 		</div>
