@@ -47,6 +47,8 @@ enum ApiKeyScope {
   API_KEY_SCOPE_DESCRIBE = 2;
   API_KEY_SCOPE_BOOK = 3;
   API_KEY_SCOPE_MASTERDATA = 4;
+  // Stamps in and out of the Stempeluhr.
+  API_KEY_SCOPE_CLOCK = 5;
 }
 
 enum ApiKeyState {

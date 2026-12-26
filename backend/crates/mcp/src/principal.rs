@@ -51,6 +51,7 @@ fn needs(right: ApiKeyScope) -> &'static [Ability] {
         ApiKeyScope::Read => &[Ability::EntriesReadOwn],
         ApiKeyScope::Describe => &[Ability::EntriesReadOwn, Ability::EntriesEditOwn],
         ApiKeyScope::Book => &[Ability::EntriesReadOwn, Ability::EntriesCreate, Ability::EntriesEditOwn],
+        ApiKeyScope::Clock => &[Ability::AttendanceReadOwn, Ability::AttendanceManageOwn],
         ApiKeyScope::Masterdata => &MASTERDATA_ABILITIES,
     }
 }

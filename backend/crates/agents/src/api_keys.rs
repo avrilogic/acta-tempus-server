@@ -34,18 +34,21 @@ pub enum ApiKeyScope {
     Read,
     Describe,
     Book,
+    /// Stamps in and out of the Stempeluhr.
+    Clock,
     Masterdata,
 }
 
 impl ApiKeyScope {
     /// In the order they are stored and shown.
-    pub const ALL: [Self; 4] = [Self::Read, Self::Describe, Self::Book, Self::Masterdata];
+    pub const ALL: [Self; 5] = [Self::Read, Self::Describe, Self::Book, Self::Clock, Self::Masterdata];
 
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Read => "read",
             Self::Describe => "describe",
             Self::Book => "book",
+            Self::Clock => "clock",
             Self::Masterdata => "masterdata",
         }
     }

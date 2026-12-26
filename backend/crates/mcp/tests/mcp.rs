@@ -32,7 +32,7 @@ async fn service(app: &App) -> Router {
         .await
         .unwrap();
     for (lookup, scopes) in
-        [("00000000000000aa", json!([])), ("00000000000000bb", json!(["describe", "book"]))]
+        [(READER, json!([])), (BOOKER, json!(["describe", "book"])), (STAMPER, json!(["book", "clock"]))]
     {
         db::query(
             "insert into api_keys (id, user_id, org_id, name, lookup, secret_hash, scopes, write_window_days,
@@ -69,6 +69,7 @@ struct Ask<'a> {
 
 const READER: &str = "00000000000000aa";
 const BOOKER: &str = "00000000000000bb";
+const STAMPER: &str = "00000000000000dd";
 
 async fn send(service: &Router, ask: Ask<'_>) -> (StatusCode, String) {
     let mut request = Request::post("/mcp")
@@ -197,6 +198,61 @@ async fn clients_of_before_2026_shake_hands_and_get_events() {
         let ping = |id: i32| json!({ "jsonrpc": "2.0", "id": id, "method": "ping" });
         let (_, text) = old(json!([ping(1), note, ping(2)])).await;
         assert_eq!(text.matches("event: message\n").count(), 2);
+    })
+    .await;
+}
+
+/// A program that was offline yesterday stamps the day afterwards.
+#[tokio::test]
+async fn stamps_arrive_later_and_follow_the_rules_of_the_clock() {
+    with(async |app: App| {
+        let service = service(&app).await;
+        let day = app.zone.today().yesterday().unwrap();
+        let mut n = 0;
+        let mut stamp = async |tool: &'static str, time: &str| {
+            n += 1;
+            let args = json!({ "requestId": format!("s{n}"), "at": format!("{day}T{time}") });
+            call(&service, STAMPER, tool, args).await
+        };
+        let refused = stamp("clock_in", "08:00").await;
+        assert_eq!((&refused["ok"], &refused["reason"]), (&json!(false), &json!("invalid")));
+
+        db::query(
+            "insert into recording_modes (id, org_id, valid_from, mode, created_at)
+             values ('mode-clock', 'org-one', $1, 'clock', 0)",
+        )
+        .bind(app.zone.midnight_of(day))
+        .execute(&app.db)
+        .await
+        .unwrap();
+        assert_eq!(stamp("clock_out", "08:00").await["reason"], "not_found");
+        assert_eq!(stamp("clock_in", "08:00").await["ok"], true);
+        assert_eq!(stamp("clock_in", "09:00").await["reason"], "invalid");
+        // The timer of the morning ends with the presence.
+        db::query(
+            "insert into active_timers (user_id, org_id, project_id, description, state, started_at,
+                                        segment_started_at, accumulated_ms, segments, version, updated_at)
+             values ('u-member', 'org-one', 'p-one', 'Vormittag', 'running', $1, $1, 0, '[]', 1, $1)",
+        )
+        .bind(app.zone.start_of(day) + 9 * 3_600_000)
+        .execute(&app.db)
+        .await
+        .unwrap();
+        assert_eq!(stamp("clock_out", "07:59").await["reason"], "invalid");
+        let out = stamp("clock_out", "12:00").await;
+        assert_eq!((&out["ok"], &out["entries"][0]["durationSec"]), (&json!(true), &json!(10_800)));
+        assert_eq!(stamp("clock_in", "11:00").await["reason"], "overlap");
+        assert_eq!(stamp("clock_in", "13:00").await["ok"], true);
+
+        let seen = call(&service, STAMPER, "get_day", json!({ "day": day })).await;
+        let sessions = seen["clock"]["sessions"].as_array().unwrap();
+        assert_eq!(sessions.len(), 2);
+        assert!(sessions[0]["end"].as_str().unwrap().contains("T12:00") && sessions[1]["end"].is_null());
+        assert_eq!(call(&service, STAMPER, "get_day", json!({})).await["clock"]["unresolved"], true);
+        // Only a key with the right sees and stamps.
+        assert!(call(&service, BOOKER, "get_day", json!({ "day": day })).await["clock"].is_null());
+        let (_, answer) = modern(&service, BOOKER, "tools/call", json!({ "name": "clock_in" })).await;
+        assert_eq!(answer["error"]["message"], "Tool clock_in not found");
     })
     .await;
 }

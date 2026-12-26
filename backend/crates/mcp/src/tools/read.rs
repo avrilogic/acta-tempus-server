@@ -1,5 +1,6 @@
 //! What every key may ask: who it is, a day, a period.
 
+use acta_agents::api_keys::ApiKeyScope;
 use acta_entries::entry_store::EntryRow;
 use acta_platform::db::{self, Executor, FromRow};
 use acta_platform::zone::Zone;
@@ -56,7 +57,7 @@ impl Call<'_> {
                 .fetch_one(&app.db)
                 .await?;
         let range = write_window(zone, p, now);
-        let window = match p.can_write() {
+        let window = match p.can_write() || p.may(ApiKeyScope::Clock) {
             true => json!({
                 "days": p.window_days,
                 "unlimited": p.window_days.is_none(),
@@ -130,8 +131,13 @@ impl Call<'_> {
             Ok((rows, shaped))
         };
         let ids = Ids { user_id: p.user_id(), org_id: p.org_id() };
-        let ((rows, entries), timer, worked) =
-            tokio::try_join!(entries, self.timer_view(&app.db), attendance_days(app, ids, day, day, now))?;
+        // The day before shows a presence that was never ended.
+        let (mut days, (rows, entries), timer) = tokio::try_join!(
+            attendance_days(app, ids, day.yesterday().unwrap_or(day), day, now),
+            entries,
+            self.timer_view(&app.db),
+        )?;
+        let worked = days.pop();
 
         // The running timer counts up to now.
         let (start, end) = (zone.start_of(day), zone.start_of(Zone::next(day)));
@@ -150,7 +156,8 @@ impl Call<'_> {
                 })
             })
             .collect();
-        let worked = worked.first().map(|worked| &worked.day);
+        let clock = worked.as_ref().map(|today| self.clock_of(today, days.first()));
+        let worked = worked.as_ref().map(|worked| &worked.day);
         Ok(answer(json!({
             "day": day,
             "entries": entries,
@@ -160,6 +167,7 @@ impl Call<'_> {
                 "seconds": worked.map_or(0, |day| day.actual_sec),
                 "mode": worked.map_or("entries", |day| day.mode.as_str()),
             },
+            "clock": clock,
             "writable": p.can_write() && is_writable_day(day, write_window(zone, p, now)),
         })))
     }
@@ -201,10 +209,12 @@ impl Call<'_> {
             description: String,
             started_at: i64,
             state: String,
+            segment_started_at: Option<i64>,
+            accumulated_ms: i64,
         }
         let row: Option<Row> = db::query_as(
             "select t.org_id, t.version, t.project_id, p.title as project, t.activity_id, a.name as activity,
-                    t.description, t.started_at, t.state
+                    t.description, t.started_at, t.state, t.segment_started_at, t.accumulated_ms
              from active_timers t join projects p on p.id = t.project_id
              left join activities a on a.id = t.activity_id
              where t.user_id = $1",
@@ -230,6 +240,9 @@ impl Call<'_> {
                     "description": t.description,
                     "since": format_instant(t.started_at, self.app.zone.tz()),
                     "state": t.state,
+                    // Without the pauses.
+                    "elapsedSec": (t.accumulated_ms
+                        + t.segment_started_at.map_or(0, |start| (now_ms() - start).max(0))) / 1000,
                 }),
             },
         })

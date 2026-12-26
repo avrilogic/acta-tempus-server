@@ -5,10 +5,12 @@ use acta_accounts::memberships::get_membership;
 use acta_entries::entry_store::{EntryRow, Writer};
 use acta_entries::timer_booking::{TimerRow, book_timer};
 use acta_leave::leave_requests::{create_leave, withdraw_leave};
-use acta_platform::db;
+use acta_platform::db::{self, Connection};
 use acta_platform::events::UserEvent;
 use acta_platform::ids::new_id;
+use acta_platform::zone::Midnight;
 use acta_platform::{Actor, App, Error, Result, now_ms};
+use acta_rules::agent::{AgentReason, AgentRuleError};
 use acta_rules::leave::days::AbsenceType;
 use acta_rules::leave::requests::LeaveRange;
 use acta_rules::org::Ids;
@@ -218,6 +220,104 @@ pub struct RecordPatch {
     pub clocked_out: Option<i64>,
     pub r#type: Option<RecordType>,
     pub note: Option<String>,
+}
+
+/// Stamps in at a moment that may have passed: a program that was offline sends
+/// it later. The caller has checked the mode of the day. Call under
+/// `lock_persons`.
+pub async fn stamp_in(tx: &mut Connection, ids: Ids<'_>, date: Midnight, at: i64) -> Result<()> {
+    refuse_second_presence(tx, ids, date, at, at).await?;
+    let done = db::query(
+        "insert into attendance_records
+           (id, user_id, org_id, date, type, clocked_in, note, unresolved, created_at, updated_at)
+         values ($1, $2, $3, $4, 'work', $5, '', false, $6, $6)
+         on conflict (user_id, date) where clocked_out is null do nothing",
+    )
+    .bind(new_id("att"))
+    .bind(ids.user_id)
+    .bind(ids.org_id)
+    .bind(date)
+    .bind(at)
+    .bind(now_ms())
+    .execute(tx)
+    .await?;
+    match done {
+        0 => Err(AgentRuleError::new(AgentReason::Invalid, "Bereits eingestempelt.").into()),
+        _ => Ok(()),
+    }
+}
+
+/// Stamps out at a moment that may have passed. A timer that ran then ends with
+/// it and is booked, as [`clock_out`] does; one started later goes on.
+pub async fn stamp_out(
+    tx: &mut Connection,
+    ids: Ids<'_>,
+    date: Midnight,
+    at: i64,
+    writer: &Writer,
+) -> Result<Vec<EntryRow>> {
+    let open: Option<(String, i64)> = db::query_as(
+        "select id, clocked_in from attendance_records
+         where user_id = $1 and org_id = $2 and date = $3 and clocked_out is null and not unresolved",
+    )
+    .bind(ids.user_id)
+    .bind(ids.org_id)
+    .bind(date)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some((id, clocked_in)) = open else {
+        return Err(AgentRuleError::new(AgentReason::NotFound, "Nicht eingestempelt.").into());
+    };
+    if at <= clocked_in {
+        let message = "Das Ausstempeln liegt vor dem Einstempeln.";
+        return Err(AgentRuleError::new(AgentReason::Invalid, message).into());
+    }
+    refuse_second_presence(tx, ids, date, clocked_in, at).await?;
+    db::query("update attendance_records set clocked_out = $2, updated_at = $3 where id = $1")
+        .bind(&id)
+        .bind(at)
+        .bind(now_ms())
+        .execute(&mut *tx)
+        .await?;
+    let timer: Option<TimerRow> = db::query_as(
+        "delete from active_timers where user_id = $1 and org_id = $2 and started_at < $3 returning *",
+    )
+    .bind(ids.user_id)
+    .bind(ids.org_id)
+    .bind(at)
+    .fetch_optional(&mut *tx)
+    .await?;
+    match timer {
+        Some(timer) => book_timer(tx, &timer, at, false, writer, None).await,
+        None => Ok(vec![]),
+    }
+}
+
+/// Refuses a presence from `start` to `end` that another ended one touches.
+async fn refuse_second_presence(
+    tx: &mut Connection,
+    ids: Ids<'_>,
+    date: Midnight,
+    start: i64,
+    end: i64,
+) -> Result<()> {
+    let other: Option<i32> = db::query_scalar(
+        "select 1 from attendance_records
+         where user_id = $1 and date = $2 and clocked_out > $3 and clocked_in <= $4 limit 1",
+    )
+    .bind(ids.user_id)
+    .bind(date)
+    .bind(start)
+    .bind(end)
+    .fetch_optional(tx)
+    .await?;
+    match other {
+        Some(_) => {
+            let message = "In dieser Zeit ist schon eine Anwesenheit erfasst.";
+            Err(AgentRuleError::new(AgentReason::Overlap, message).into())
+        }
+        None => Ok(()),
+    }
 }
 
 pub async fn correct_record(app: &App, user: &Actor, id: &str, patch: &RecordPatch) -> Result<()> {

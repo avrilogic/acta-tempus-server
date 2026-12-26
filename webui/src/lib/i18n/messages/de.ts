@@ -1508,11 +1508,14 @@ export const de = {
 	'apiKeys.scope.read': 'Lesen',
 	'apiKeys.scope.describe': 'Beschreiben',
 	'apiKeys.scope.book': 'Buchen',
+	'apiKeys.scope.clock': 'Stempeln',
 	'apiKeys.scope.masterdata': 'Stammdaten',
 	'apiKeys.scopeHint.read': 'Eigene Einträge, Projekte und Tätigkeiten lesen.',
 	'apiKeys.scopeHint.describe':
 		'Beschreibung und Tätigkeit eigener Einträge und des laufenden Timers setzen.',
 	'apiKeys.scopeHint.book': 'Eigene Einträge anlegen und verschieben, nie löschen.',
+	'apiKeys.scopeHint.clock':
+		'Mit der Stempeluhr ein- und ausstempeln, auch nachträglich im Zeitfenster unten.',
 	'apiKeys.scopeHint.masterdata':
 		'Kunden, Projekte und Tätigkeiten anlegen und ändern, nie löschen.',
 	'apiKeys.window': 'bis {days} Tage zurück',

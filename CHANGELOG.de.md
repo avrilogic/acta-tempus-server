@@ -8,6 +8,16 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Stempeln aus anderen Programmen:** Ein API-Schlüssel kann das neue Recht „Stempeln“ bekommen.
+  ActaTempus Desktop stempelt dich dann ein und aus, auch nachträglich, wenn du offline warst.
+  Das Recht ist aus, bis du es unter **Profil → API-Schlüssel** einschaltest.
+
+### Verbessert
+
+- **Pausen für Programme:** Sie sehen jetzt, wie lange der Timer wirklich lief, ohne seine Pausen.
+
 ## [0.5.0] – 2026-12-26
 
 ### Neu

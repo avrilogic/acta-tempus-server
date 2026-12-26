@@ -368,7 +368,11 @@ grows by exactly the new entry.
 - **FR-030**: Over MCP the agent MUST only reach the key person's own entries
   and timer in the key's organisation. Never over MCP, also with an admin's
   key: other people's entries, deleting entries, settings, members, leave,
-  attendance records, documents, exports, administration.
+  corrections of attendance records, documents, exports, administration.
+  Amended 2026-12-26: a key with the right "Stempeln" (off by default) may
+  stamp its own person in and out of the Stempeluhr, also later within the
+  write window, so that a program that was offline can hand in the stamps of
+  the day. It cannot change or delete a presence that exists.
 - **FR-031**: Writes MUST be limited to entries whose day lies within the
   key's write window (days before today, today included), never in the
   future, and MUST be refused for entries marked "Übertragen". A split or move
