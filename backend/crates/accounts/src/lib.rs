@@ -9,7 +9,9 @@ pub mod admin;
 pub mod auth;
 pub mod deletion;
 pub mod fields;
+pub mod forgotten;
 pub mod invites;
+pub mod mail_codes;
 pub mod me;
 pub mod memberships;
 pub mod new_account;
@@ -18,6 +20,7 @@ pub mod org;
 pub mod people;
 pub mod profile;
 pub mod rpc;
+pub mod seats;
 
 /// Generated from proto/acta/accounts/v1; nothing here is written by hand.
 #[allow(

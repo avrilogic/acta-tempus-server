@@ -1,22 +1,20 @@
 use acta_platform::config::Config;
-use acta_platform::rpc::{actor, session};
+use acta_platform::rpc::{actor, session, spoken};
 use acta_platform::session::{SESSION_COOKIE, load_actor};
-use acta_platform::{Error, cookies, host};
+use acta_platform::{Error, client, cookies, host};
 use acta_rules::i18n::{LOCALE_COOKIE, LocaleSources, resolve_locale};
 use connectrpc::{ConnectError, RequestContext, Response, ServiceRequest, ServiceResult};
-use http::Uri;
 use http::header::{ACCEPT_LANGUAGE, SET_COOKIE};
 
 use super::{Accounts, from_locale};
 use crate::me::{Me, load_me};
 use crate::pb;
-use crate::{auth, org, profile};
+use crate::{auth, forgotten, org, profile};
 
 impl pb::Me {
     fn new(me: Me, ctx: &RequestContext, config: &Config) -> Self {
-        let asked = host::name(ctx.headers(), &Uri::default());
         pb::Me {
-            org_hosts: host::in_front(&asked, &config.site_hosts) == Some("app"),
+            org_hosts: host::is_app_host(ctx.headers(), &config.site_hosts),
             current_user: pb::CurrentUser::from(&me.user).into(),
             organization: me.organization.map(pb::Organization::from).into(),
             uploads: me.uploads.map(pb::UploadPolicy::from).into(),
@@ -71,6 +69,25 @@ impl pb::SessionService for Accounts {
         let me = load_me(&self.app, actor(&ctx)?).await?;
         let me = pb::Me::new(me, &ctx, &self.app.config);
         Response::ok(pb::MeResponse { me: me.into(), ..Default::default() })
+    }
+
+    async fn request_password_code(
+        &self,
+        ctx: RequestContext,
+        r: ServiceRequest<'_, pb::RequestPasswordCodeRequest>,
+    ) -> ServiceResult<pb::RequestPasswordCodeResponse> {
+        let (client, locale) = (client::known(&self.app.config, &ctx), spoken(&ctx));
+        forgotten::request(&self.app, r.email, client.as_deref(), locale).await?;
+        Response::ok(pb::RequestPasswordCodeResponse::default())
+    }
+
+    async fn set_password_by_code(
+        &self,
+        _: RequestContext,
+        r: ServiceRequest<'_, pb::SetPasswordByCodeRequest>,
+    ) -> ServiceResult<pb::SetPasswordByCodeResponse> {
+        forgotten::reset(&self.app, r.email, r.code, r.password).await?;
+        Response::ok(pb::SetPasswordByCodeResponse::default())
     }
 
     async fn get_door(

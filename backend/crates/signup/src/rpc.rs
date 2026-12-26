@@ -4,17 +4,22 @@
 use std::sync::Arc;
 
 use acta_platform::access::{Access, Need};
-use acta_platform::rpc::actor;
-use acta_platform::{App, cookies};
+use acta_platform::platform_settings::{Registration, get_platform_settings};
+use acta_platform::rpc::{actor, spoken};
+use acta_platform::{App, client, cookies, host};
 use connectrpc::{RequestContext, Response, Router, ServiceRequest, ServiceResult};
 
 use crate::pb::{self, SetupServiceExt, SignUpServiceExt};
+use crate::signup::SignedUp;
 use crate::{setup, signup};
 
 /// What each call needs; the server refuses what is not here.
 pub const ACCESS: &Access = &[
     ("acta.signup.v1.SignUpService/Status", Need::Public),
     ("acta.signup.v1.SignUpService/SignUp", Need::Public),
+    // Tells what the address of an organisation tells anyway.
+    ("acta.signup.v1.SignUpService/CheckAddress", Need::Public),
+    ("acta.signup.v1.SignUpService/CreateOrganization", Need::SignedIn),
     ("acta.signup.v1.SetupService/SaveWorktime", Need::SignedIn),
     ("acta.signup.v1.SetupService/Finish", Need::SignedIn),
 ];
@@ -32,16 +37,22 @@ struct SignUps(App);
 impl pb::SignUpService for SignUps {
     async fn status(
         &self,
-        _: RequestContext,
+        ctx: RequestContext,
         _: ServiceRequest<'_, pb::StatusRequest>,
     ) -> ServiceResult<pb::StatusResponse> {
-        let by_invitation_only = signup::by_invitation_only(&self.0).await?;
-        Response::ok(pb::StatusResponse { by_invitation_only, ..Default::default() })
+        let settings = get_platform_settings(&self.0).await?;
+        Response::ok(pb::StatusResponse {
+            by_invitation_only: settings.registration == Registration::Invite,
+            sends_mail: self.0.mail.is_set_up(),
+            org_hosts: host::is_app_host(ctx.headers(), &self.0.config.site_hosts),
+            org_seats: settings.org_seats,
+            ..Default::default()
+        })
     }
 
     async fn sign_up(
         &self,
-        _: RequestContext,
+        ctx: RequestContext,
         r: ServiceRequest<'_, pb::SignUpRequest>,
     ) -> ServiceResult<pb::SignUpResponse> {
         let input = signup::SignUp {
@@ -50,14 +61,43 @@ impl pb::SignUpService for SignUps {
             email: r.email,
             password: r.password,
             invite_token: r.invite_token,
+            org_name: r.org_name,
+            org_slug: r.org_slug,
+            code: r.code,
         };
-        let session = signup::sign_up(&self.0, &input).await?;
+        let client = client::known(&self.0.config, &ctx);
+        let from = signup::From { client: client.as_deref(), locale: Some(spoken(&ctx)) };
+        let session = match signup::sign_up(&self.0, &input, from).await? {
+            SignedUp::Done(session) => session,
+            SignedUp::CodeSent => {
+                return Response::ok(pb::SignUpResponse { code_sent: true, ..Default::default() });
+            }
+        };
         let cookie = session.and_then(|s| cookies::keep_session(&self.0.config, &s.token, s.expires_at));
         let response = Response::new(pb::SignUpResponse::default());
         Ok(match cookie {
             Some(cookie) => response.with_header(http::header::SET_COOKIE, cookie),
             None => response,
         })
+    }
+
+    async fn check_address(
+        &self,
+        _: RequestContext,
+        r: ServiceRequest<'_, pb::CheckAddressRequest>,
+    ) -> ServiceResult<pb::CheckAddressResponse> {
+        let (slug, problem) = signup::check_address(&self.0, r.name, r.slug).await?;
+        let problem = problem.unwrap_or_default().to_owned();
+        Response::ok(pb::CheckAddressResponse { slug, problem, ..Default::default() })
+    }
+
+    async fn create_organization(
+        &self,
+        ctx: RequestContext,
+        r: ServiceRequest<'_, pb::CreateOrganizationRequest>,
+    ) -> ServiceResult<pb::CreateOrganizationResponse> {
+        let org_id = signup::create_organization(&self.0, actor(&ctx)?, r.name, r.slug).await?;
+        Response::ok(pb::CreateOrganizationResponse { org_id, ..Default::default() })
     }
 }
 

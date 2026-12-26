@@ -18,6 +18,7 @@ use crate::admin::SeedActivities;
 use crate::memberships::{Membership, Person};
 use crate::org::Organization;
 use crate::pb;
+use crate::seats::Seats;
 
 mod account;
 mod admin;
@@ -37,6 +38,9 @@ pub const ACCESS: &Access = &[
     ("acta.accounts.v1.SessionService/Me", Need::SignedIn),
     // Stands before the sign-in.
     ("acta.accounts.v1.SessionService/GetDoor", Need::Public),
+    // For whoever has forgotten the password.
+    ("acta.accounts.v1.SessionService/RequestPasswordCode", Need::Public),
+    ("acta.accounts.v1.SessionService/SetPasswordByCode", Need::Public),
     ("acta.accounts.v1.AccountService/Memberships", Need::SignedIn),
     ("acta.accounts.v1.AccountService/SwitchOrg", Need::SignedIn),
     ("acta.accounts.v1.AccountService/LeaveOrg", Need::SignedIn),
@@ -83,6 +87,7 @@ pub const ACCESS: &Access = &[
     ("acta.accounts.v1.AdminService/SetOrgMemberRole", ADMIN),
     ("acta.accounts.v1.AdminService/RemoveOrgMember", ADMIN),
     ("acta.accounts.v1.AdminService/SetOrgUploads", ADMIN),
+    ("acta.accounts.v1.AdminService/SetOrgSeats", ADMIN),
     ("acta.accounts.v1.AdminService/GetSettings", ADMIN),
     ("acta.accounts.v1.AdminService/UpdateSettings", ADMIN),
 ];
@@ -237,6 +242,12 @@ impl From<Organization> for pb::Organization {
             agent_write_window_max: o.agent_write_window_max,
             ..Default::default()
         }
+    }
+}
+
+impl From<Seats> for pb::Seats {
+    fn from(s: Seats) -> Self {
+        pb::Seats { limit: s.limit, taken: s.taken, ..Default::default() }
     }
 }
 

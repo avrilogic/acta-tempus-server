@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file acta/signup/v1/signup.proto.
  */
 export const file_acta_signup_v1_signup: GenFile = /*@__PURE__*/
-  fileDesc("ChthY3RhL3NpZ251cC92MS9zaWdudXAucHJvdG8SDmFjdGEuc2lnbnVwLnYxIg8KDVN0YXR1c1JlcXVlc3QiLAoOU3RhdHVzUmVzcG9uc2USGgoSYnlfaW52aXRhdGlvbl9vbmx5GAEgASgIIoMBCg1TaWduVXBSZXF1ZXN0EhIKCmZpcnN0X25hbWUYASABKAkSEQoJbGFzdF9uYW1lGAIgASgJEg0KBWVtYWlsGAMgASgJEhAKCHBhc3N3b3JkGAQgASgJEhkKDGludml0ZV90b2tlbhgFIAEoCUgAiAEBQg8KDV9pbnZpdGVfdG9rZW4iEAoOU2lnblVwUmVzcG9uc2UiRQoTU2F2ZVdvcmt0aW1lUmVxdWVzdBIbChN3ZWVrbHlfaG91cnNfdGFyZ2V0GAEgASgBEhEKCXdvcmtfZGF5cxgCIAMoBSIWChRTYXZlV29ya3RpbWVSZXNwb25zZSIPCg1GaW5pc2hSZXF1ZXN0IhAKDkZpbmlzaFJlc3BvbnNlMqEBCg1TaWduVXBTZXJ2aWNlEkcKBlN0YXR1cxIdLmFjdGEuc2lnbnVwLnYxLlN0YXR1c1JlcXVlc3QaHi5hY3RhLnNpZ251cC52MS5TdGF0dXNSZXNwb25zZRJHCgZTaWduVXASHS5hY3RhLnNpZ251cC52MS5TaWduVXBSZXF1ZXN0Gh4uYWN0YS5zaWdudXAudjEuU2lnblVwUmVzcG9uc2UysgEKDFNldHVwU2VydmljZRJZCgxTYXZlV29ya3RpbWUSIy5hY3RhLnNpZ251cC52MS5TYXZlV29ya3RpbWVSZXF1ZXN0GiQuYWN0YS5zaWdudXAudjEuU2F2ZVdvcmt0aW1lUmVzcG9uc2USRwoGRmluaXNoEh0uYWN0YS5zaWdudXAudjEuRmluaXNoUmVxdWVzdBoeLmFjdGEuc2lnbnVwLnYxLkZpbmlzaFJlc3BvbnNlYgZwcm90bzM");
+  fileDesc("ChthY3RhL3NpZ251cC92MS9zaWdudXAucHJvdG8SDmFjdGEuc2lnbnVwLnYxIg8KDVN0YXR1c1JlcXVlc3QiZgoOU3RhdHVzUmVzcG9uc2USGgoSYnlfaW52aXRhdGlvbl9vbmx5GAEgASgIEhIKCnNlbmRzX21haWwYAiABKAgSEQoJb3JnX2hvc3RzGAMgASgIEhEKCW9yZ19zZWF0cxgEIAEoBSK1AQoNU2lnblVwUmVxdWVzdBISCgpmaXJzdF9uYW1lGAEgASgJEhEKCWxhc3RfbmFtZRgCIAEoCRINCgVlbWFpbBgDIAEoCRIQCghwYXNzd29yZBgEIAEoCRIZCgxpbnZpdGVfdG9rZW4YBSABKAlIAIgBARIQCghvcmdfbmFtZRgGIAEoCRIQCghvcmdfc2x1ZxgHIAEoCRIMCgRjb2RlGAggASgJQg8KDV9pbnZpdGVfdG9rZW4iIwoOU2lnblVwUmVzcG9uc2USEQoJY29kZV9zZW50GAEgASgIIjEKE0NoZWNrQWRkcmVzc1JlcXVlc3QSDAoEbmFtZRgBIAEoCRIMCgRzbHVnGAIgASgJIjUKFENoZWNrQWRkcmVzc1Jlc3BvbnNlEgwKBHNsdWcYASABKAkSDwoHcHJvYmxlbRgCIAEoCSI3ChlDcmVhdGVPcmdhbml6YXRpb25SZXF1ZXN0EgwKBG5hbWUYASABKAkSDAoEc2x1ZxgCIAEoCSIsChpDcmVhdGVPcmdhbml6YXRpb25SZXNwb25zZRIOCgZvcmdfaWQYASABKAkiRQoTU2F2ZVdvcmt0aW1lUmVxdWVzdBIbChN3ZWVrbHlfaG91cnNfdGFyZ2V0GAEgASgBEhEKCXdvcmtfZGF5cxgCIAMoBSIWChRTYXZlV29ya3RpbWVSZXNwb25zZSIPCg1GaW5pc2hSZXF1ZXN0IhAKDkZpbmlzaFJlc3BvbnNlMukCCg1TaWduVXBTZXJ2aWNlEkcKBlN0YXR1cxIdLmFjdGEuc2lnbnVwLnYxLlN0YXR1c1JlcXVlc3QaHi5hY3RhLnNpZ251cC52MS5TdGF0dXNSZXNwb25zZRJHCgZTaWduVXASHS5hY3RhLnNpZ251cC52MS5TaWduVXBSZXF1ZXN0Gh4uYWN0YS5zaWdudXAudjEuU2lnblVwUmVzcG9uc2USWQoMQ2hlY2tBZGRyZXNzEiMuYWN0YS5zaWdudXAudjEuQ2hlY2tBZGRyZXNzUmVxdWVzdBokLmFjdGEuc2lnbnVwLnYxLkNoZWNrQWRkcmVzc1Jlc3BvbnNlEmsKEkNyZWF0ZU9yZ2FuaXphdGlvbhIpLmFjdGEuc2lnbnVwLnYxLkNyZWF0ZU9yZ2FuaXphdGlvblJlcXVlc3QaKi5hY3RhLnNpZ251cC52MS5DcmVhdGVPcmdhbml6YXRpb25SZXNwb25zZTKyAQoMU2V0dXBTZXJ2aWNlElkKDFNhdmVXb3JrdGltZRIjLmFjdGEuc2lnbnVwLnYxLlNhdmVXb3JrdGltZVJlcXVlc3QaJC5hY3RhLnNpZ251cC52MS5TYXZlV29ya3RpbWVSZXNwb25zZRJHCgZGaW5pc2gSHS5hY3RhLnNpZ251cC52MS5GaW5pc2hSZXF1ZXN0Gh4uYWN0YS5zaWdudXAudjEuRmluaXNoUmVzcG9uc2ViBnByb3RvMw");
 
 /**
  * @generated from message acta.signup.v1.StatusRequest
@@ -33,6 +33,28 @@ export type StatusResponse = Message<"acta.signup.v1.StatusResponse"> & {
    * @generated from field: bool by_invitation_only = 1;
    */
   byInvitationOnly: boolean;
+
+  /**
+   * Sign-ups are confirmed with a code, and a forgotten password can be
+   * replaced with one.
+   *
+   * @generated from field: bool sends_mail = 2;
+   */
+  sendsMail: boolean;
+
+  /**
+   * The organisations are at <slug>.<host> and not at /enter/<slug>.
+   *
+   * @generated from field: bool org_hosts = 3;
+   */
+  orgHosts: boolean;
+
+  /**
+   * People per organisation; 0 = unlimited.
+   *
+   * @generated from field: int32 org_seats = 4;
+   */
+  orgSeats: number;
 };
 
 /**
@@ -72,6 +94,27 @@ export type SignUpRequest = Message<"acta.signup.v1.SignUpRequest"> & {
    * @generated from field: optional string invite_token = 5;
    */
   inviteToken?: string | undefined;
+
+  /**
+   * Sign up a team; empty = for one person.
+   *
+   * @generated from field: string org_name = 6;
+   */
+  orgName: string;
+
+  /**
+   * Its address; empty = made from the name.
+   *
+   * @generated from field: string org_slug = 7;
+   */
+  orgSlug: string;
+
+  /**
+   * From the mail.
+   *
+   * @generated from field: string code = 8;
+   */
+  code: string;
 };
 
 /**
@@ -85,6 +128,12 @@ export const SignUpRequestSchema: GenMessage<SignUpRequest> = /*@__PURE__*/
  * @generated from message acta.signup.v1.SignUpResponse
  */
 export type SignUpResponse = Message<"acta.signup.v1.SignUpResponse"> & {
+  /**
+   * Nothing is made yet: the code is in the mail.
+   *
+   * @generated from field: bool code_sent = 1;
+   */
+  codeSent: boolean;
 };
 
 /**
@@ -93,6 +142,97 @@ export type SignUpResponse = Message<"acta.signup.v1.SignUpResponse"> & {
  */
 export const SignUpResponseSchema: GenMessage<SignUpResponse> = /*@__PURE__*/
   messageDesc(file_acta_signup_v1_signup, 3);
+
+/**
+ * @generated from message acta.signup.v1.CheckAddressRequest
+ */
+export type CheckAddressRequest = Message<"acta.signup.v1.CheckAddressRequest"> & {
+  /**
+   * Without a slug one is proposed from the name.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string slug = 2;
+   */
+  slug: string;
+};
+
+/**
+ * Describes the message acta.signup.v1.CheckAddressRequest.
+ * Use `create(CheckAddressRequestSchema)` to create a new message.
+ */
+export const CheckAddressRequestSchema: GenMessage<CheckAddressRequest> = /*@__PURE__*/
+  messageDesc(file_acta_signup_v1_signup, 4);
+
+/**
+ * @generated from message acta.signup.v1.CheckAddressResponse
+ */
+export type CheckAddressResponse = Message<"acta.signup.v1.CheckAddressResponse"> & {
+  /**
+   * As it would be stored; empty when the name gives none.
+   *
+   * @generated from field: string slug = 1;
+   */
+  slug: string;
+
+  /**
+   * Why it cannot be had; empty = it is free.
+   *
+   * @generated from field: string problem = 2;
+   */
+  problem: string;
+};
+
+/**
+ * Describes the message acta.signup.v1.CheckAddressResponse.
+ * Use `create(CheckAddressResponseSchema)` to create a new message.
+ */
+export const CheckAddressResponseSchema: GenMessage<CheckAddressResponse> = /*@__PURE__*/
+  messageDesc(file_acta_signup_v1_signup, 5);
+
+/**
+ * @generated from message acta.signup.v1.CreateOrganizationRequest
+ */
+export type CreateOrganizationRequest = Message<"acta.signup.v1.CreateOrganizationRequest"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * Empty = made from the name.
+   *
+   * @generated from field: string slug = 2;
+   */
+  slug: string;
+};
+
+/**
+ * Describes the message acta.signup.v1.CreateOrganizationRequest.
+ * Use `create(CreateOrganizationRequestSchema)` to create a new message.
+ */
+export const CreateOrganizationRequestSchema: GenMessage<CreateOrganizationRequest> = /*@__PURE__*/
+  messageDesc(file_acta_signup_v1_signup, 6);
+
+/**
+ * @generated from message acta.signup.v1.CreateOrganizationResponse
+ */
+export type CreateOrganizationResponse = Message<"acta.signup.v1.CreateOrganizationResponse"> & {
+  /**
+   * @generated from field: string org_id = 1;
+   */
+  orgId: string;
+};
+
+/**
+ * Describes the message acta.signup.v1.CreateOrganizationResponse.
+ * Use `create(CreateOrganizationResponseSchema)` to create a new message.
+ */
+export const CreateOrganizationResponseSchema: GenMessage<CreateOrganizationResponse> = /*@__PURE__*/
+  messageDesc(file_acta_signup_v1_signup, 7);
 
 /**
  * @generated from message acta.signup.v1.SaveWorktimeRequest
@@ -116,7 +256,7 @@ export type SaveWorktimeRequest = Message<"acta.signup.v1.SaveWorktimeRequest"> 
  * Use `create(SaveWorktimeRequestSchema)` to create a new message.
  */
 export const SaveWorktimeRequestSchema: GenMessage<SaveWorktimeRequest> = /*@__PURE__*/
-  messageDesc(file_acta_signup_v1_signup, 4);
+  messageDesc(file_acta_signup_v1_signup, 8);
 
 /**
  * @generated from message acta.signup.v1.SaveWorktimeResponse
@@ -129,7 +269,7 @@ export type SaveWorktimeResponse = Message<"acta.signup.v1.SaveWorktimeResponse"
  * Use `create(SaveWorktimeResponseSchema)` to create a new message.
  */
 export const SaveWorktimeResponseSchema: GenMessage<SaveWorktimeResponse> = /*@__PURE__*/
-  messageDesc(file_acta_signup_v1_signup, 5);
+  messageDesc(file_acta_signup_v1_signup, 9);
 
 /**
  * @generated from message acta.signup.v1.FinishRequest
@@ -142,7 +282,7 @@ export type FinishRequest = Message<"acta.signup.v1.FinishRequest"> & {
  * Use `create(FinishRequestSchema)` to create a new message.
  */
 export const FinishRequestSchema: GenMessage<FinishRequest> = /*@__PURE__*/
-  messageDesc(file_acta_signup_v1_signup, 6);
+  messageDesc(file_acta_signup_v1_signup, 10);
 
 /**
  * @generated from message acta.signup.v1.FinishResponse
@@ -155,7 +295,7 @@ export type FinishResponse = Message<"acta.signup.v1.FinishResponse"> & {
  * Use `create(FinishResponseSchema)` to create a new message.
  */
 export const FinishResponseSchema: GenMessage<FinishResponse> = /*@__PURE__*/
-  messageDesc(file_acta_signup_v1_signup, 7);
+  messageDesc(file_acta_signup_v1_signup, 11);
 
 /**
  * SignUpService: making an account of one's own.
@@ -178,6 +318,9 @@ export const SignUpService: GenService<{
    * SignUp makes the account and signs it in (sets the session cookie).
    * Without an invitation it gets a personal organisation with the first
    * activities and goes through the setup; with one it joins that organisation.
+   * With `org_name` it gets a team organisation instead and is its org admin.
+   * Where the installation sends mail, a call without `code` only sends one and
+   * makes nothing; the same call with the code makes the account (specs/023).
    * A refusal carries `acta.accounts.v1.FieldError`s.
    *
    * @generated from rpc acta.signup.v1.SignUpService.SignUp
@@ -186,6 +329,29 @@ export const SignUpService: GenService<{
     methodKind: "unary";
     input: typeof SignUpRequestSchema;
     output: typeof SignUpResponseSchema;
+  },
+  /**
+   * CheckAddress says whether an organisation can have an address, while
+   * somebody types it.
+   *
+   * @generated from rpc acta.signup.v1.SignUpService.CheckAddress
+   */
+  checkAddress: {
+    methodKind: "unary";
+    input: typeof CheckAddressRequestSchema;
+    output: typeof CheckAddressResponseSchema;
+  },
+  /**
+   * CreateOrganization makes a further team organisation, with the caller as
+   * org admin, and opens it. Refused with `aborted` while a timer runs or the
+   * caller is clocked in.
+   *
+   * @generated from rpc acta.signup.v1.SignUpService.CreateOrganization
+   */
+  createOrganization: {
+    methodKind: "unary";
+    input: typeof CreateOrganizationRequestSchema;
+    output: typeof CreateOrganizationResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_acta_signup_v1_signup, 0);

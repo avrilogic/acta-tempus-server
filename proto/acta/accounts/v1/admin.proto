@@ -41,6 +41,8 @@ service AdminService {
   rpc RemoveOrgMember(RemoveOrgMemberRequest) returns (RemoveOrgMemberResponse);
   // SetOrgUploads overrides the platform's upload switch for one organisation.
   rpc SetOrgUploads(SetOrgUploadsRequest) returns (SetOrgUploadsResponse);
+  // SetOrgSeats gives one organisation a number of seats of its own.
+  rpc SetOrgSeats(SetOrgSeatsRequest) returns (SetOrgSeatsResponse);
 
   rpc GetSettings(GetSettingsRequest) returns (GetSettingsResponse);
   rpc UpdateSettings(UpdateSettingsRequest) returns (UpdateSettingsResponse);
@@ -55,6 +57,8 @@ message AdminOrg {
   // Absent = the platform's switch counts.
   optional bool uploads_enabled = 6;
   google.protobuf.Timestamp created_at = 7;
+  // Absent = the platform's number counts; 0 = unlimited.
+  optional int32 seats = 8;
 }
 
 message AdminUser {
@@ -103,6 +107,8 @@ message PlatformSettings {
   bool agent_reports_enabled = 6;
   // "Fehler melden" in the user menu.
   bool person_reports_enabled = 7;
+  // People per team organisation, up to 100,000; 0 = unlimited.
+  int32 org_seats = 8;
 }
 
 message GetOverviewRequest {}
@@ -177,6 +183,8 @@ message GetOrgResponse {
   AdminOrg org = 1;
   repeated Person members = 2;
   UploadPolicy uploads = 3;
+  // What counts for it, its own number or the platform's.
+  Seats seats = 4;
 }
 
 message CreateOrgRequest {
@@ -243,6 +251,14 @@ message SetOrgUploadsRequest {
 }
 
 message SetOrgUploadsResponse {}
+
+message SetOrgSeatsRequest {
+  string org_id = 1;
+  // Absent = the platform's number counts; 0 = unlimited.
+  optional int32 seats = 2;
+}
+
+message SetOrgSeatsResponse {}
 
 message GetSettingsRequest {}
 

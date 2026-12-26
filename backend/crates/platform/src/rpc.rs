@@ -1,11 +1,13 @@
 //! What every Connect service shares: errors as codes, the signed-in person of
 //! a call, instants.
 
+use acta_rules::i18n::{AppLocale, LOCALE_COOKIE, LocaleSources, resolve_locale};
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{ConnectError, ErrorCode, RequestContext};
+use http::header::ACCEPT_LANGUAGE;
 
 use crate::session::{Actor, Session};
-use crate::{Error, Kind};
+use crate::{Error, Kind, cookies};
 
 /// A refusal keeps its text; a fault is logged and answered without details.
 pub fn to_connect(e: Error) -> ConnectError {
@@ -47,6 +49,15 @@ pub fn session(ctx: &RequestContext) -> Result<&Session, ConnectError> {
     ctx.extensions().get::<Session>().ok_or_else(|| {
         tracing::error!(path = ctx.path(), "call without a session");
         ConnectError::internal("internal error")
+    })
+}
+
+/// The language of a page before the sign-in.
+pub fn spoken(ctx: &RequestContext) -> AppLocale {
+    resolve_locale(LocaleSources {
+        cookie: cookies::get(ctx.headers(), LOCALE_COOKIE),
+        accept_language: ctx.header(ACCEPT_LANGUAGE).and_then(|v| v.to_str().ok()),
+        ..Default::default()
     })
 }
 

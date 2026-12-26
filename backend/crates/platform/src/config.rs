@@ -40,6 +40,32 @@ pub struct Config {
     pub mcp_reports_per_day: i64,
     /// Forward reports to postgate; `None` unless URL and key are both set.
     pub postgate: Option<Postgate>,
+    /// Sends codes for the sign-up and for a forgotten password; `None` without
+    /// `SMTP_HOST` (specs/023).
+    pub mail: Option<Mail>,
+    /// Where the seats of an organisation are managed, with `{org}` and `{slug}`
+    /// to fill in (specs/023 FR-008).
+    pub seats_url: Option<String>,
+}
+
+#[derive(Clone)]
+pub struct Mail {
+    pub host: String,
+    pub port: u16,
+    pub tls: MailTls,
+    /// Name and password, a secret; `None` for a server that asks for none.
+    pub login: Option<(String, String)>,
+    /// The sender: `name@example.com` or `ActaTempus <name@example.com>`.
+    pub from: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MailTls {
+    /// Begins without TLS and refuses to go on without it.
+    StartTls,
+    Tls,
+    /// Only for a server on the same machine or network.
+    Off,
 }
 
 #[derive(Clone, Debug)]
@@ -73,6 +99,12 @@ pub struct Postgate {
 impl std::fmt::Debug for S3 {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "S3 {{ endpoint: {:?}, bucket: {:?}, .. }}", self.endpoint, self.bucket)
+    }
+}
+
+impl std::fmt::Debug for Mail {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Mail {{ host: {:?}, from: {:?}, .. }}", self.host, self.from)
     }
 }
 
@@ -207,6 +239,13 @@ impl Config {
             problems.push("POSTGATE_URL must start with http:// or https://".to_owned());
         }
 
+        let mail = mail(&get, &mut problems);
+        let seats_url = Some(get("SEATS_URL").trim().to_owned()).filter(|url| !url.is_empty());
+        if seats_url.as_ref().is_some_and(|url| !(url.starts_with("http://") || url.starts_with("https://")))
+        {
+            problems.push("SEATS_URL must start with http:// or https://".to_owned());
+        }
+
         let site_hosts = list(&get("SITE_HOSTS"));
         let mut mcp_hosts = list(&get("MCP_HOSTS"));
         if mcp_hosts.is_empty() {
@@ -251,6 +290,8 @@ impl Config {
             mcp_writes_per_day: positive(&get("MCP_WRITES_PER_DAY"), 500),
             mcp_reports_per_day: positive(&get("MCP_REPORTS_PER_DAY"), 20),
             postgate,
+            mail,
+            seats_url,
         };
         if problems.is_empty() {
             Ok(config)
@@ -258,6 +299,35 @@ impl Config {
             Err(Error::invalid(format!("Invalid configuration:\n  - {}", problems.join("\n  - "))))
         }
     }
+}
+
+fn mail(get: &dyn Fn(&str) -> String, problems: &mut Vec<String>) -> Option<Mail> {
+    let host = get("SMTP_HOST").trim().to_owned();
+    if host.is_empty() {
+        return None;
+    }
+    let (tls, usual) = match get("SMTP_TLS").to_lowercase().as_str() {
+        "" | "starttls" => (MailTls::StartTls, 587),
+        "tls" => (MailTls::Tls, 465),
+        "off" => (MailTls::Off, 25),
+        other => {
+            problems.push(format!("SMTP_TLS must be \"starttls\", \"tls\" or \"off\", got \"{other}\""));
+            (MailTls::StartTls, 587)
+        }
+    };
+    let (user, password) = (get("SMTP_USER"), get("SMTP_PASSWORD"));
+    if user.is_empty() != password.is_empty() {
+        problems.push("SMTP_USER and SMTP_PASSWORD belong together".to_owned());
+    }
+    // Most mailboxes are named like their address.
+    let from = Some(get("MAIL_FROM")).filter(|from| !from.is_empty());
+    let from =
+        from.or_else(|| user.contains('@').then(|| format!("ActaTempus <{user}>"))).unwrap_or_default();
+    if crate::mail::sender(&from).is_none() {
+        problems.push("MAIL_FROM must be an address, e.g. ActaTempus <no-reply@example.com>".to_owned());
+    }
+    let login = (!user.is_empty()).then_some((user, password));
+    Some(Mail { host, port: positive(&get("SMTP_PORT"), usual), tls, login, from })
 }
 
 fn or(value: String, fallback: &str) -> String {
@@ -319,6 +389,23 @@ mod tests {
             read(&[db, ("SITE_HOSTS", "Acta.example"), ("MCP_HOSTS", "acta.example,old.example")]).unwrap();
         assert_eq!(site.site_hosts, ["acta.example"]);
         assert_eq!(site.mcp_hosts, ["acta.example", "old.example", "app.acta.example"]);
+    }
+
+    #[test]
+    fn mail_needs_a_server_and_a_sender() {
+        let db = ("DATABASE_URL", "postgres://x");
+        assert!(read(&[db, ("MAIL_FROM", "a@b.test")]).unwrap().mail.is_none());
+        let named = [("SMTP_HOST", "mx.test"), ("SMTP_USER", "no-reply@b.test"), ("SMTP_PASSWORD", "geheim")];
+        let config = read(&[&[db], named.as_slice()].concat()).unwrap();
+        let mail = config.mail.clone().unwrap();
+        assert_eq!((mail.port, mail.tls), (587, MailTls::StartTls));
+        assert_eq!(mail.from, "ActaTempus <no-reply@b.test>");
+        assert!(!format!("{config:?}").contains("geheim"));
+        for wrong in [("SMTP_TLS", "ssl"), ("SMTP_USER", "nora")] {
+            assert!(read(&[db, ("SMTP_HOST", "mx.test"), ("MAIL_FROM", "a@b.test"), wrong]).is_err());
+        }
+        assert!(read(&[db, ("SMTP_HOST", "mx.test")]).is_err());
+        assert!(read(&[db, ("SEATS_URL", "shop.test")]).is_err());
     }
 
     #[test]

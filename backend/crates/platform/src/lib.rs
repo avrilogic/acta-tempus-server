@@ -12,6 +12,7 @@ pub mod events;
 pub mod holiday_regions;
 pub mod host;
 pub mod ids;
+pub mod mail;
 pub mod notifications;
 pub mod platform_settings;
 pub mod rpc;
@@ -46,6 +47,8 @@ pub struct App {
     pub http: reqwest::Client,
     /// Uploaded files.
     pub storage: storage::Storage,
+    /// Sends mail where a server for it is named.
+    pub mail: mail::Mailer,
 }
 
 impl App {

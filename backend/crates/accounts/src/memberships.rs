@@ -178,12 +178,11 @@ pub async fn reassign_active_org(
     Ok(())
 }
 
-/// Makes `org_id` the account's active organisation. Refused while a timer or
-/// an open attendance record belongs to another organisation (plan E3).
-pub async fn switch_active_org(app: &App, user_id: &str, org_id: &str) -> Result<()> {
-    let (member, timer, clocked_in): (bool, bool, bool) = db::query_as(
-        "select exists(select 1 from memberships where user_id = $1 and org_id = $2),
-                exists(select 1 from active_timers where user_id = $1 and org_id <> $2),
+/// Refused while a timer or an open attendance record belongs to another
+/// organisation than `org_id` (plan E3).
+pub async fn may_switch_to(app: &App, user_id: &str, org_id: &str) -> Result<()> {
+    let (timer, clocked_in): (bool, bool) = db::query_as(
+        "select exists(select 1 from active_timers where user_id = $1 and org_id <> $2),
                 exists(select 1 from attendance_records where user_id = $1 and org_id <> $2
                        and clocked_out is null and not unresolved)",
     )
@@ -191,15 +190,21 @@ pub async fn switch_active_org(app: &App, user_id: &str, org_id: &str) -> Result
     .bind(org_id)
     .fetch_one(&app.db)
     .await?;
-    if !member {
-        return Err(Error::forbidden(NOT_MEMBER));
-    }
     if timer {
         return Err(Error::conflict(SWITCH_BLOCKED_TIMER));
     }
     if clocked_in {
         return Err(Error::conflict(SWITCH_BLOCKED_ATTENDANCE));
     }
+    Ok(())
+}
+
+/// Makes `org_id` the account's active organisation, see [`may_switch_to`].
+pub async fn switch_active_org(app: &App, user_id: &str, org_id: &str) -> Result<()> {
+    if get_membership(app, user_id, org_id).await?.is_none() {
+        return Err(Error::forbidden(NOT_MEMBER));
+    }
+    may_switch_to(app, user_id, org_id).await?;
     db::query("update users set org_id = $2, updated_at = $3 where id = $1")
         .bind(user_id)
         .bind(org_id)

@@ -5,6 +5,7 @@ use super::{Accounts, from_role};
 use crate::memberships::org_people;
 use crate::pb;
 use crate::people::{self, AccountForm};
+use crate::seats::seats_url;
 
 impl pb::PeopleService for Accounts {
     async fn list_people(
@@ -25,7 +26,9 @@ impl pb::PeopleService for Accounts {
         ctx: RequestContext,
         _: ServiceRequest<'_, pb::ListMembersRequest>,
     ) -> ServiceResult<pb::ListMembersResponse> {
-        let page = people::members_page(&self.app, actor(&ctx)?.org()?).await?;
+        let org_id = actor(&ctx)?.org()?;
+        let page = people::members_page(&self.app, org_id).await?;
+        let seats_url = seats_url(&self.app, org_id).await?;
         let members = page.members.into_iter().map(|(person, shared_account)| pb::Member {
             person: pb::Person::from(person).into(),
             shared_account,
@@ -35,6 +38,8 @@ impl pb::PeopleService for Accounts {
             members: members.collect(),
             invites: page.invites.into_iter().map(Into::into).collect(),
             links: page.links.into_iter().map(Into::into).collect(),
+            seats: pb::Seats::from(page.seats).into(),
+            seats_url,
             ..Default::default()
         })
     }

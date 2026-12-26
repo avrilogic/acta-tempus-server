@@ -4,6 +4,7 @@
 use acta_platform::db;
 use acta_platform::events::UserEvent;
 use acta_platform::notifications::{NotifyOptions, notify, org_admin_ids};
+use acta_platform::platform_settings::get_platform_settings;
 use acta_platform::{Actor, App, Error, Result};
 use acta_rules::agent::text::cut;
 use acta_rules::notifications::NotificationType;
@@ -19,13 +20,14 @@ use crate::memberships::{
 };
 use crate::new_account::{FIELDS_MISSING, NewAccount, insert_account, taken};
 use crate::org::{is_personal_org, org_name};
+use crate::seats::{Seats, claim_seat, seats};
 
 const NOT_CHANGEABLE: &str =
     "Dieses Konto kannst du hier nicht ändern — Superadmin-Konten ändert nur ein Superadmin.";
 const PERSONAL: &str = "Personal-Workspaces können keine weiteren Mitglieder aufnehmen.";
 const SHARED_ACCOUNT: &str =
     "Das Konto gehört auch zu anderen Organisationen — das Passwort kann nur die Person selbst ändern.";
-const PASSWORD_MIN: &str = "Passwort muss mindestens 8 Zeichen haben.";
+pub(crate) const PASSWORD_MIN: &str = "Passwort muss mindestens 8 Zeichen haben.";
 pub(crate) const USER_ID_MISSING: &str = "User-ID fehlt.";
 
 pub struct Members {
@@ -35,6 +37,7 @@ pub struct Members {
     /// Pending e-mail invitations.
     pub invites: Vec<Invite>,
     pub links: Vec<Invite>,
+    pub seats: Seats,
 }
 
 pub async fn members_page(app: &App, org_id: &str) -> Result<Members> {
@@ -49,8 +52,8 @@ pub async fn members_page(app: &App, org_id: &str) -> Result<Members> {
         .await?;
         Ok(ids)
     };
-    let (people, invites, shared) =
-        tokio::try_join!(org_members(app, org_id), list_invites(app, org_id), shared)?;
+    let (people, invites, shared, seats) =
+        tokio::try_join!(org_members(app, org_id), list_invites(app, org_id), shared, seats(app, org_id))?;
     let (invites, links): (Vec<_>, Vec<_>) = invites.into_iter().partition(|i| i.email.is_some());
     let with_shared = |p: Person| {
         let shared = shared.contains(&p.id);
@@ -60,6 +63,7 @@ pub async fn members_page(app: &App, org_id: &str) -> Result<Members> {
         members: people.into_iter().map(with_shared).collect(),
         invites: invites.into_iter().filter(|i| i.status() == InviteStatus::Pending).collect(),
         links,
+        seats,
     })
 }
 
@@ -103,14 +107,19 @@ impl AccountForm<'_> {
     }
 
     /// Makes the account, a member of `org` with its role when there is one.
+    /// `seats` holds an org admin to the number of the platform.
     pub(crate) async fn create(
         &self,
         app: &App,
         is_superadmin: bool,
         org: Option<(&str, Role)>,
+        seats: Option<i32>,
     ) -> Result<String> {
         let password_hash = hash_password(self.password).await?;
         let mut tx = app.db.begin().await?;
+        if let (Some((org_id, _)), Some(seats)) = (org, seats) {
+            claim_seat(&mut tx, org_id, seats).await?;
+        }
         let account = NewAccount {
             email: &self.email(),
             username: self.username.trim(),
@@ -158,7 +167,8 @@ pub async fn create_member(
         let message = "Zu dieser E-Mail gibt es schon ein Konto — lade die Person stattdessen ein.";
         return Err(at("email", Error::invalid(message)));
     }
-    Ok(form.create(app, false, Some((org_id, team_role(role)))).await?)
+    let seats = get_platform_settings(app).await?.org_seats;
+    Ok(form.create(app, false, Some((org_id, team_role(role))), Some(seats)).await?)
 }
 
 /// `^[^\s@]+@[^\s@]+\.[^\s@]+$`

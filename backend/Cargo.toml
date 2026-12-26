@@ -66,6 +66,7 @@ rust_xlsxwriter = "0.107"
 rust-embed = { version = "8", features = ["include-exclude", "mime-guess"] }
 # TLS is rustls on aws-lc-rs everywhere: no OpenSSL in the image.
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "stream"] }
+lettre = { version = "0.11", default-features = false, features = ["aws-lc-rs", "builder", "pool", "rustls-native-certs", "smtp-transport", "tokio1-rustls"] }
 sqlx = { version = "0.9", default-features = false, features = ["macros", "migrate", "postgres", "runtime-tokio", "time", "json", "sqlite-bundled", "tls-rustls-aws-lc-rs-native-roots"] }
 
 [workspace.lints.rust]

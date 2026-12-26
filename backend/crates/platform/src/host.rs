@@ -32,3 +32,9 @@ pub fn in_front<'a>(name: &'a str, site_hosts: &[String]) -> Option<&'a str> {
     let (first, rest) = name.split_once('.')?;
     (!first.is_empty() && site_hosts.iter().any(|site| site == rest)).then_some(first)
 }
+
+/// Whether a call came to the app at `app.<host>`, with the organisations beside
+/// it at `<slug>.<host>`.
+pub fn is_app_host(headers: &HeaderMap, site_hosts: &[String]) -> bool {
+    in_front(&name(headers, &Uri::default()), site_hosts) == Some("app")
+}

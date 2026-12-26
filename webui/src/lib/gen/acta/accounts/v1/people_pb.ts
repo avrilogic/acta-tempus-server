@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file acta/accounts/v1/people.proto.
  */
 export const file_acta_accounts_v1_people: GenFile = /*@__PURE__*/
-  fileDesc("Ch1hY3RhL2FjY291bnRzL3YxL3Blb3BsZS5wcm90bxIQYWN0YS5hY2NvdW50cy52MSKVAgoGUGVyc29uEgoKAmlkGAEgASgJEg0KBWVtYWlsGAIgASgJEhAKCHVzZXJuYW1lGAMgASgJEhIKCmZpcnN0X25hbWUYBCABKAkSEQoJbGFzdF9uYW1lGAUgASgJEiQKBHJvbGUYBiABKA4yFi5hY3RhLmFjY291bnRzLnYxLlJvbGUSFQoNaXNfc3VwZXJhZG1pbhgHIAEoCBIzCgxhY2NvdW50X2tpbmQYCCABKA4yHS5hY3RhLmFjY291bnRzLnYxLkFjY291bnRLaW5kEhAKCGluaXRpYWxzGAkgASgJEg0KBWNvbG9yGAogASgJEhEKCWpvYl90aXRsZRgLIAEoCRIRCglpc19tZW1iZXIYDCABKAgiSgoGTWVtYmVyEigKBnBlcnNvbhgBIAEoCzIYLmFjdGEuYWNjb3VudHMudjEuUGVyc29uEhYKDnNoYXJlZF9hY2NvdW50GAIgASgIIr0CCgZJbnZpdGUSCgoCaWQYASABKAkSDQoFdG9rZW4YAiABKAkSEgoFZW1haWwYAyABKAlIAIgBARIkCgRyb2xlGAQgASgOMhYuYWN0YS5hY2NvdW50cy52MS5Sb2xlEg0KBWxhYmVsGAUgASgJEi4KBnN0YXR1cxgGIAEoDjIeLmFjdGEuYWNjb3VudHMudjEuSW52aXRlU3RhdHVzEhUKCG1heF91c2VzGAcgASgFSAGIAQESEQoJdXNlX2NvdW50GAggASgFEi4KCmNyZWF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmV4cGlyZXNfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQggKBl9lbWFpbEILCglfbWF4X3VzZXMiEwoRTGlzdFBlb3BsZVJlcXVlc3QiPgoSTGlzdFBlb3BsZVJlc3BvbnNlEigKBnBlb3BsZRgBIAMoCzIYLmFjdGEuYWNjb3VudHMudjEuUGVyc29uIhQKEkxpc3RNZW1iZXJzUmVxdWVzdCKUAQoTTGlzdE1lbWJlcnNSZXNwb25zZRIpCgdtZW1iZXJzGAEgAygLMhguYWN0YS5hY2NvdW50cy52MS5NZW1iZXISKQoHaW52aXRlcxgCIAMoCzIYLmFjdGEuYWNjb3VudHMudjEuSW52aXRlEicKBWxpbmtzGAMgAygLMhguYWN0YS5hY2NvdW50cy52MS5JbnZpdGUiqAEKE0NyZWF0ZU1lbWJlclJlcXVlc3QSDQoFZW1haWwYASABKAkSEAoIdXNlcm5hbWUYAiABKAkSEgoKZmlyc3RfbmFtZRgDIAEoCRIRCglsYXN0X25hbWUYBCABKAkSEQoJam9iX3RpdGxlGAUgASgJEhAKCHBhc3N3b3JkGAYgASgJEiQKBHJvbGUYByABKA4yFi5hY3RhLmFjY291bnRzLnYxLlJvbGUiIgoUQ3JlYXRlTWVtYmVyUmVzcG9uc2USCgoCaWQYASABKAkiSgoTSW52aXRlTWVtYmVyUmVxdWVzdBINCgVlbWFpbBgBIAEoCRIkCgRyb2xlGAIgASgOMhYuYWN0YS5hY2NvdW50cy52MS5Sb2xlIkAKFEludml0ZU1lbWJlclJlc3BvbnNlEigKBmludml0ZRgBIAEoCzIYLmFjdGEuYWNjb3VudHMudjEuSW52aXRlInMKEUNyZWF0ZUxpbmtSZXF1ZXN0EiQKBHJvbGUYASABKA4yFi5hY3RhLmFjY291bnRzLnYxLlJvbGUSDQoFbGFiZWwYAiABKAkSFwoPZXhwaXJlc19pbl9kYXlzGAMgASgFEhAKCG1heF91c2VzGAQgASgFIjwKEkNyZWF0ZUxpbmtSZXNwb25zZRImCgRsaW5rGAEgASgLMhguYWN0YS5hY2NvdW50cy52MS5JbnZpdGUiIQoTUmV2b2tlSW52aXRlUmVxdWVzdBIKCgJpZBgBIAEoCSIWChRSZXZva2VJbnZpdGVSZXNwb25zZSI5ChRSZXNldFBhc3N3b3JkUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIhcKFVJlc2V0UGFzc3dvcmRSZXNwb25zZSJNChRTZXRNZW1iZXJSb2xlUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgJEiQKBHJvbGUYAiABKA4yFi5hY3RhLmFjY291bnRzLnYxLlJvbGUiFwoVU2V0TWVtYmVyUm9sZVJlc3BvbnNlIiYKE1JlbW92ZU1lbWJlclJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoCSIWChRSZW1vdmVNZW1iZXJSZXNwb25zZTLdBgoNUGVvcGxlU2VydmljZRJXCgpMaXN0UGVvcGxlEiMuYWN0YS5hY2NvdW50cy52MS5MaXN0UGVvcGxlUmVxdWVzdBokLmFjdGEuYWNjb3VudHMudjEuTGlzdFBlb3BsZVJlc3BvbnNlEloKC0xpc3RNZW1iZXJzEiQuYWN0YS5hY2NvdW50cy52MS5MaXN0TWVtYmVyc1JlcXVlc3QaJS5hY3RhLmFjY291bnRzLnYxLkxpc3RNZW1iZXJzUmVzcG9uc2USXQoMQ3JlYXRlTWVtYmVyEiUuYWN0YS5hY2NvdW50cy52MS5DcmVhdGVNZW1iZXJSZXF1ZXN0GiYuYWN0YS5hY2NvdW50cy52MS5DcmVhdGVNZW1iZXJSZXNwb25zZRJdCgxJbnZpdGVNZW1iZXISJS5hY3RhLmFjY291bnRzLnYxLkludml0ZU1lbWJlclJlcXVlc3QaJi5hY3RhLmFjY291bnRzLnYxLkludml0ZU1lbWJlclJlc3BvbnNlElcKCkNyZWF0ZUxpbmsSIy5hY3RhLmFjY291bnRzLnYxLkNyZWF0ZUxpbmtSZXF1ZXN0GiQuYWN0YS5hY2NvdW50cy52MS5DcmVhdGVMaW5rUmVzcG9uc2USXQoMUmV2b2tlSW52aXRlEiUuYWN0YS5hY2NvdW50cy52MS5SZXZva2VJbnZpdGVSZXF1ZXN0GiYuYWN0YS5hY2NvdW50cy52MS5SZXZva2VJbnZpdGVSZXNwb25zZRJgCg1SZXNldFBhc3N3b3JkEiYuYWN0YS5hY2NvdW50cy52MS5SZXNldFBhc3N3b3JkUmVxdWVzdBonLmFjdGEuYWNjb3VudHMudjEuUmVzZXRQYXNzd29yZFJlc3BvbnNlEmAKDVNldE1lbWJlclJvbGUSJi5hY3RhLmFjY291bnRzLnYxLlNldE1lbWJlclJvbGVSZXF1ZXN0GicuYWN0YS5hY2NvdW50cy52MS5TZXRNZW1iZXJSb2xlUmVzcG9uc2USXQoMUmVtb3ZlTWVtYmVyEiUuYWN0YS5hY2NvdW50cy52MS5SZW1vdmVNZW1iZXJSZXF1ZXN0GiYuYWN0YS5hY2NvdW50cy52MS5SZW1vdmVNZW1iZXJSZXNwb25zZWIGcHJvdG8z", [file_acta_accounts_v1_accounts, file_acta_accounts_v1_invites, file_google_protobuf_timestamp]);
+  fileDesc("Ch1hY3RhL2FjY291bnRzL3YxL3Blb3BsZS5wcm90bxIQYWN0YS5hY2NvdW50cy52MSKVAgoGUGVyc29uEgoKAmlkGAEgASgJEg0KBWVtYWlsGAIgASgJEhAKCHVzZXJuYW1lGAMgASgJEhIKCmZpcnN0X25hbWUYBCABKAkSEQoJbGFzdF9uYW1lGAUgASgJEiQKBHJvbGUYBiABKA4yFi5hY3RhLmFjY291bnRzLnYxLlJvbGUSFQoNaXNfc3VwZXJhZG1pbhgHIAEoCBIzCgxhY2NvdW50X2tpbmQYCCABKA4yHS5hY3RhLmFjY291bnRzLnYxLkFjY291bnRLaW5kEhAKCGluaXRpYWxzGAkgASgJEg0KBWNvbG9yGAogASgJEhEKCWpvYl90aXRsZRgLIAEoCRIRCglpc19tZW1iZXIYDCABKAgiSgoGTWVtYmVyEigKBnBlcnNvbhgBIAEoCzIYLmFjdGEuYWNjb3VudHMudjEuUGVyc29uEhYKDnNoYXJlZF9hY2NvdW50GAIgASgIIr0CCgZJbnZpdGUSCgoCaWQYASABKAkSDQoFdG9rZW4YAiABKAkSEgoFZW1haWwYAyABKAlIAIgBARIkCgRyb2xlGAQgASgOMhYuYWN0YS5hY2NvdW50cy52MS5Sb2xlEg0KBWxhYmVsGAUgASgJEi4KBnN0YXR1cxgGIAEoDjIeLmFjdGEuYWNjb3VudHMudjEuSW52aXRlU3RhdHVzEhUKCG1heF91c2VzGAcgASgFSAGIAQESEQoJdXNlX2NvdW50GAggASgFEi4KCmNyZWF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmV4cGlyZXNfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQggKBl9lbWFpbEILCglfbWF4X3VzZXMiNAoFU2VhdHMSEgoFbGltaXQYASABKAVIAIgBARINCgV0YWtlbhgCIAEoBUIICgZfbGltaXQiEwoRTGlzdFBlb3BsZVJlcXVlc3QiPgoSTGlzdFBlb3BsZVJlc3BvbnNlEigKBnBlb3BsZRgBIAMoCzIYLmFjdGEuYWNjb3VudHMudjEuUGVyc29uIhQKEkxpc3RNZW1iZXJzUmVxdWVzdCLiAQoTTGlzdE1lbWJlcnNSZXNwb25zZRIpCgdtZW1iZXJzGAEgAygLMhguYWN0YS5hY2NvdW50cy52MS5NZW1iZXISKQoHaW52aXRlcxgCIAMoCzIYLmFjdGEuYWNjb3VudHMudjEuSW52aXRlEicKBWxpbmtzGAMgAygLMhguYWN0YS5hY2NvdW50cy52MS5JbnZpdGUSJgoFc2VhdHMYBCABKAsyFy5hY3RhLmFjY291bnRzLnYxLlNlYXRzEhYKCXNlYXRzX3VybBgFIAEoCUgAiAEBQgwKCl9zZWF0c191cmwiqAEKE0NyZWF0ZU1lbWJlclJlcXVlc3QSDQoFZW1haWwYASABKAkSEAoIdXNlcm5hbWUYAiABKAkSEgoKZmlyc3RfbmFtZRgDIAEoCRIRCglsYXN0X25hbWUYBCABKAkSEQoJam9iX3RpdGxlGAUgASgJEhAKCHBhc3N3b3JkGAYgASgJEiQKBHJvbGUYByABKA4yFi5hY3RhLmFjY291bnRzLnYxLlJvbGUiIgoUQ3JlYXRlTWVtYmVyUmVzcG9uc2USCgoCaWQYASABKAkiSgoTSW52aXRlTWVtYmVyUmVxdWVzdBINCgVlbWFpbBgBIAEoCRIkCgRyb2xlGAIgASgOMhYuYWN0YS5hY2NvdW50cy52MS5Sb2xlIkAKFEludml0ZU1lbWJlclJlc3BvbnNlEigKBmludml0ZRgBIAEoCzIYLmFjdGEuYWNjb3VudHMudjEuSW52aXRlInMKEUNyZWF0ZUxpbmtSZXF1ZXN0EiQKBHJvbGUYASABKA4yFi5hY3RhLmFjY291bnRzLnYxLlJvbGUSDQoFbGFiZWwYAiABKAkSFwoPZXhwaXJlc19pbl9kYXlzGAMgASgFEhAKCG1heF91c2VzGAQgASgFIjwKEkNyZWF0ZUxpbmtSZXNwb25zZRImCgRsaW5rGAEgASgLMhguYWN0YS5hY2NvdW50cy52MS5JbnZpdGUiIQoTUmV2b2tlSW52aXRlUmVxdWVzdBIKCgJpZBgBIAEoCSIWChRSZXZva2VJbnZpdGVSZXNwb25zZSI5ChRSZXNldFBhc3N3b3JkUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIhcKFVJlc2V0UGFzc3dvcmRSZXNwb25zZSJNChRTZXRNZW1iZXJSb2xlUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgJEiQKBHJvbGUYAiABKA4yFi5hY3RhLmFjY291bnRzLnYxLlJvbGUiFwoVU2V0TWVtYmVyUm9sZVJlc3BvbnNlIiYKE1JlbW92ZU1lbWJlclJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoCSIWChRSZW1vdmVNZW1iZXJSZXNwb25zZTLdBgoNUGVvcGxlU2VydmljZRJXCgpMaXN0UGVvcGxlEiMuYWN0YS5hY2NvdW50cy52MS5MaXN0UGVvcGxlUmVxdWVzdBokLmFjdGEuYWNjb3VudHMudjEuTGlzdFBlb3BsZVJlc3BvbnNlEloKC0xpc3RNZW1iZXJzEiQuYWN0YS5hY2NvdW50cy52MS5MaXN0TWVtYmVyc1JlcXVlc3QaJS5hY3RhLmFjY291bnRzLnYxLkxpc3RNZW1iZXJzUmVzcG9uc2USXQoMQ3JlYXRlTWVtYmVyEiUuYWN0YS5hY2NvdW50cy52MS5DcmVhdGVNZW1iZXJSZXF1ZXN0GiYuYWN0YS5hY2NvdW50cy52MS5DcmVhdGVNZW1iZXJSZXNwb25zZRJdCgxJbnZpdGVNZW1iZXISJS5hY3RhLmFjY291bnRzLnYxLkludml0ZU1lbWJlclJlcXVlc3QaJi5hY3RhLmFjY291bnRzLnYxLkludml0ZU1lbWJlclJlc3BvbnNlElcKCkNyZWF0ZUxpbmsSIy5hY3RhLmFjY291bnRzLnYxLkNyZWF0ZUxpbmtSZXF1ZXN0GiQuYWN0YS5hY2NvdW50cy52MS5DcmVhdGVMaW5rUmVzcG9uc2USXQoMUmV2b2tlSW52aXRlEiUuYWN0YS5hY2NvdW50cy52MS5SZXZva2VJbnZpdGVSZXF1ZXN0GiYuYWN0YS5hY2NvdW50cy52MS5SZXZva2VJbnZpdGVSZXNwb25zZRJgCg1SZXNldFBhc3N3b3JkEiYuYWN0YS5hY2NvdW50cy52MS5SZXNldFBhc3N3b3JkUmVxdWVzdBonLmFjdGEuYWNjb3VudHMudjEuUmVzZXRQYXNzd29yZFJlc3BvbnNlEmAKDVNldE1lbWJlclJvbGUSJi5hY3RhLmFjY291bnRzLnYxLlNldE1lbWJlclJvbGVSZXF1ZXN0GicuYWN0YS5hY2NvdW50cy52MS5TZXRNZW1iZXJSb2xlUmVzcG9uc2USXQoMUmVtb3ZlTWVtYmVyEiUuYWN0YS5hY2NvdW50cy52MS5SZW1vdmVNZW1iZXJSZXF1ZXN0GiYuYWN0YS5hY2NvdW50cy52MS5SZW1vdmVNZW1iZXJSZXNwb25zZWIGcHJvdG8z", [file_acta_accounts_v1_accounts, file_acta_accounts_v1_invites, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message acta.accounts.v1.Person
@@ -189,6 +189,34 @@ export const InviteSchema: GenMessage<Invite> = /*@__PURE__*/
   messageDesc(file_acta_accounts_v1_people, 2);
 
 /**
+ * How many people the organisation may have (specs/023).
+ *
+ * @generated from message acta.accounts.v1.Seats
+ */
+export type Seats = Message<"acta.accounts.v1.Seats"> & {
+  /**
+   * Absent = unlimited.
+   *
+   * @generated from field: optional int32 limit = 1;
+   */
+  limit?: number | undefined;
+
+  /**
+   * Members and open e-mail invitations; can be more than the limit.
+   *
+   * @generated from field: int32 taken = 2;
+   */
+  taken: number;
+};
+
+/**
+ * Describes the message acta.accounts.v1.Seats.
+ * Use `create(SeatsSchema)` to create a new message.
+ */
+export const SeatsSchema: GenMessage<Seats> = /*@__PURE__*/
+  messageDesc(file_acta_accounts_v1_people, 3);
+
+/**
  * @generated from message acta.accounts.v1.ListPeopleRequest
  */
 export type ListPeopleRequest = Message<"acta.accounts.v1.ListPeopleRequest"> & {
@@ -199,7 +227,7 @@ export type ListPeopleRequest = Message<"acta.accounts.v1.ListPeopleRequest"> & 
  * Use `create(ListPeopleRequestSchema)` to create a new message.
  */
 export const ListPeopleRequestSchema: GenMessage<ListPeopleRequest> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 3);
+  messageDesc(file_acta_accounts_v1_people, 4);
 
 /**
  * @generated from message acta.accounts.v1.ListPeopleResponse
@@ -216,7 +244,7 @@ export type ListPeopleResponse = Message<"acta.accounts.v1.ListPeopleResponse"> 
  * Use `create(ListPeopleResponseSchema)` to create a new message.
  */
 export const ListPeopleResponseSchema: GenMessage<ListPeopleResponse> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 4);
+  messageDesc(file_acta_accounts_v1_people, 5);
 
 /**
  * @generated from message acta.accounts.v1.ListMembersRequest
@@ -229,7 +257,7 @@ export type ListMembersRequest = Message<"acta.accounts.v1.ListMembersRequest"> 
  * Use `create(ListMembersRequestSchema)` to create a new message.
  */
 export const ListMembersRequestSchema: GenMessage<ListMembersRequest> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 5);
+  messageDesc(file_acta_accounts_v1_people, 6);
 
 /**
  * @generated from message acta.accounts.v1.ListMembersResponse
@@ -249,6 +277,18 @@ export type ListMembersResponse = Message<"acta.accounts.v1.ListMembersResponse"
    * @generated from field: repeated acta.accounts.v1.Invite links = 3;
    */
   links: Invite[];
+
+  /**
+   * @generated from field: acta.accounts.v1.Seats seats = 4;
+   */
+  seats?: Seats | undefined;
+
+  /**
+   * Where the seats are managed, if the operator has named an address.
+   *
+   * @generated from field: optional string seats_url = 5;
+   */
+  seatsUrl?: string | undefined;
 };
 
 /**
@@ -256,7 +296,7 @@ export type ListMembersResponse = Message<"acta.accounts.v1.ListMembersResponse"
  * Use `create(ListMembersResponseSchema)` to create a new message.
  */
 export const ListMembersResponseSchema: GenMessage<ListMembersResponse> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 6);
+  messageDesc(file_acta_accounts_v1_people, 7);
 
 /**
  * @generated from message acta.accounts.v1.CreateMemberRequest
@@ -305,7 +345,7 @@ export type CreateMemberRequest = Message<"acta.accounts.v1.CreateMemberRequest"
  * Use `create(CreateMemberRequestSchema)` to create a new message.
  */
 export const CreateMemberRequestSchema: GenMessage<CreateMemberRequest> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 7);
+  messageDesc(file_acta_accounts_v1_people, 8);
 
 /**
  * @generated from message acta.accounts.v1.CreateMemberResponse
@@ -322,7 +362,7 @@ export type CreateMemberResponse = Message<"acta.accounts.v1.CreateMemberRespons
  * Use `create(CreateMemberResponseSchema)` to create a new message.
  */
 export const CreateMemberResponseSchema: GenMessage<CreateMemberResponse> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 8);
+  messageDesc(file_acta_accounts_v1_people, 9);
 
 /**
  * @generated from message acta.accounts.v1.InviteMemberRequest
@@ -344,7 +384,7 @@ export type InviteMemberRequest = Message<"acta.accounts.v1.InviteMemberRequest"
  * Use `create(InviteMemberRequestSchema)` to create a new message.
  */
 export const InviteMemberRequestSchema: GenMessage<InviteMemberRequest> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 9);
+  messageDesc(file_acta_accounts_v1_people, 10);
 
 /**
  * @generated from message acta.accounts.v1.InviteMemberResponse
@@ -361,7 +401,7 @@ export type InviteMemberResponse = Message<"acta.accounts.v1.InviteMemberRespons
  * Use `create(InviteMemberResponseSchema)` to create a new message.
  */
 export const InviteMemberResponseSchema: GenMessage<InviteMemberResponse> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 10);
+  messageDesc(file_acta_accounts_v1_people, 11);
 
 /**
  * @generated from message acta.accounts.v1.CreateLinkRequest
@@ -397,7 +437,7 @@ export type CreateLinkRequest = Message<"acta.accounts.v1.CreateLinkRequest"> & 
  * Use `create(CreateLinkRequestSchema)` to create a new message.
  */
 export const CreateLinkRequestSchema: GenMessage<CreateLinkRequest> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 11);
+  messageDesc(file_acta_accounts_v1_people, 12);
 
 /**
  * @generated from message acta.accounts.v1.CreateLinkResponse
@@ -414,7 +454,7 @@ export type CreateLinkResponse = Message<"acta.accounts.v1.CreateLinkResponse"> 
  * Use `create(CreateLinkResponseSchema)` to create a new message.
  */
 export const CreateLinkResponseSchema: GenMessage<CreateLinkResponse> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 12);
+  messageDesc(file_acta_accounts_v1_people, 13);
 
 /**
  * @generated from message acta.accounts.v1.RevokeInviteRequest
@@ -431,7 +471,7 @@ export type RevokeInviteRequest = Message<"acta.accounts.v1.RevokeInviteRequest"
  * Use `create(RevokeInviteRequestSchema)` to create a new message.
  */
 export const RevokeInviteRequestSchema: GenMessage<RevokeInviteRequest> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 13);
+  messageDesc(file_acta_accounts_v1_people, 14);
 
 /**
  * @generated from message acta.accounts.v1.RevokeInviteResponse
@@ -444,7 +484,7 @@ export type RevokeInviteResponse = Message<"acta.accounts.v1.RevokeInviteRespons
  * Use `create(RevokeInviteResponseSchema)` to create a new message.
  */
 export const RevokeInviteResponseSchema: GenMessage<RevokeInviteResponse> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 14);
+  messageDesc(file_acta_accounts_v1_people, 15);
 
 /**
  * @generated from message acta.accounts.v1.ResetPasswordRequest
@@ -466,7 +506,7 @@ export type ResetPasswordRequest = Message<"acta.accounts.v1.ResetPasswordReques
  * Use `create(ResetPasswordRequestSchema)` to create a new message.
  */
 export const ResetPasswordRequestSchema: GenMessage<ResetPasswordRequest> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 15);
+  messageDesc(file_acta_accounts_v1_people, 16);
 
 /**
  * @generated from message acta.accounts.v1.ResetPasswordResponse
@@ -479,7 +519,7 @@ export type ResetPasswordResponse = Message<"acta.accounts.v1.ResetPasswordRespo
  * Use `create(ResetPasswordResponseSchema)` to create a new message.
  */
 export const ResetPasswordResponseSchema: GenMessage<ResetPasswordResponse> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 16);
+  messageDesc(file_acta_accounts_v1_people, 17);
 
 /**
  * @generated from message acta.accounts.v1.SetMemberRoleRequest
@@ -501,7 +541,7 @@ export type SetMemberRoleRequest = Message<"acta.accounts.v1.SetMemberRoleReques
  * Use `create(SetMemberRoleRequestSchema)` to create a new message.
  */
 export const SetMemberRoleRequestSchema: GenMessage<SetMemberRoleRequest> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 17);
+  messageDesc(file_acta_accounts_v1_people, 18);
 
 /**
  * @generated from message acta.accounts.v1.SetMemberRoleResponse
@@ -514,7 +554,7 @@ export type SetMemberRoleResponse = Message<"acta.accounts.v1.SetMemberRoleRespo
  * Use `create(SetMemberRoleResponseSchema)` to create a new message.
  */
 export const SetMemberRoleResponseSchema: GenMessage<SetMemberRoleResponse> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 18);
+  messageDesc(file_acta_accounts_v1_people, 19);
 
 /**
  * @generated from message acta.accounts.v1.RemoveMemberRequest
@@ -531,7 +571,7 @@ export type RemoveMemberRequest = Message<"acta.accounts.v1.RemoveMemberRequest"
  * Use `create(RemoveMemberRequestSchema)` to create a new message.
  */
 export const RemoveMemberRequestSchema: GenMessage<RemoveMemberRequest> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 19);
+  messageDesc(file_acta_accounts_v1_people, 20);
 
 /**
  * @generated from message acta.accounts.v1.RemoveMemberResponse
@@ -544,7 +584,7 @@ export type RemoveMemberResponse = Message<"acta.accounts.v1.RemoveMemberRespons
  * Use `create(RemoveMemberResponseSchema)` to create a new message.
  */
 export const RemoveMemberResponseSchema: GenMessage<RemoveMemberResponse> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_people, 20);
+  messageDesc(file_acta_accounts_v1_people, 21);
 
 /**
  * PeopleService: the people of the active organisation. Their contracts and

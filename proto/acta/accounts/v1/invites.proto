@@ -13,7 +13,7 @@ service InvitesService {
   rpc GetInvite(GetInviteRequest) returns (GetInviteResponse);
   // Accept joins the organisation and makes it the active one. A refusal is
   // `aborted` with the reason as its message: `not-found`, `personal`,
-  // `wrong-email`, `accepted`, `declined`, `revoked`, `expired`, `used-up`.
+  // `wrong-email`, `accepted`, `declined`, `revoked`, `expired`, `used-up`, `full`.
   rpc Accept(AcceptRequest) returns (AcceptResponse);
   // Decline tells the inviter. Without effect on a join link.
   rpc Decline(DeclineRequest) returns (DeclineResponse);
@@ -47,6 +47,8 @@ enum JoinState {
   JOIN_STATE_REVOKED = 7;
   JOIN_STATE_EXPIRED = 8;
   JOIN_STATE_USED_UP = 9;
+  // Every seat of the organisation is taken (specs/023).
+  JOIN_STATE_FULL = 10;
 }
 
 message GetInviteRequest {

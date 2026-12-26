@@ -59,6 +59,7 @@ fn to_join_state(state: JoinState) -> EnumValue<pb::JoinState> {
         JoinState::NotFound => pb::JoinState::JOIN_STATE_NOT_FOUND,
         JoinState::Member => pb::JoinState::JOIN_STATE_MEMBER,
         JoinState::WrongEmail => pb::JoinState::JOIN_STATE_WRONG_EMAIL,
+        JoinState::Full => pb::JoinState::JOIN_STATE_FULL,
         JoinState::Invite(InviteStatus::Pending) => pb::JoinState::JOIN_STATE_OPEN,
         JoinState::Invite(InviteStatus::Accepted) => pb::JoinState::JOIN_STATE_ACCEPTED,
         JoinState::Invite(InviteStatus::Declined) => pb::JoinState::JOIN_STATE_DECLINED,

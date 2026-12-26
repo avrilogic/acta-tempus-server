@@ -42,6 +42,7 @@ pub fn context(config: Config, shutdown: watch::Receiver<bool>) -> Result<App> {
         events: Events::start(db.clone()),
         db,
         storage: acta_platform::storage::Storage::new(&config.storage, http.clone())?,
+        mail: acta_platform::mail::Mailer::new(config.mail.as_ref())?,
         config: Arc::new(config),
         shutdown,
         http,
