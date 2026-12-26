@@ -1,0 +1,89 @@
+//! One's own account (`routes/profile`).
+
+use acta_platform::db;
+use acta_platform::{Actor, App, Error, Result, now_ms};
+use acta_rules::agent::text::cut;
+use acta_rules::i18n::{AppLocale, t};
+use acta_rules::user_colors::USER_PROFILE_COLORS;
+
+use crate::auth::{set_password, verify_password};
+use crate::fields::{FormResult, at, length};
+use crate::new_account;
+
+pub struct Profile<'a> {
+    pub first_name: &'a str,
+    pub last_name: &'a str,
+    pub job_title: &'a str,
+    pub initials: &'a str,
+    pub color: &'a str,
+    /// `None` keeps the stored one.
+    pub locale: Option<AppLocale>,
+}
+
+/// `speak`: the language of a refusal.
+pub async fn update_profile(app: &App, user: &Actor, input: &Profile<'_>, speak: AppLocale) -> Result<()> {
+    let (first_name, last_name) = (input.first_name.trim(), input.last_name.trim());
+    if first_name.is_empty() || last_name.is_empty() {
+        return Err(Error::invalid(t(speak, "profile.requiredNames", &[])));
+    }
+    let initials = input.initials.trim().to_uppercase();
+    let initials = match cut(&initials, 3) {
+        "" => new_account::initials(first_name, last_name),
+        some => some.to_owned(),
+    };
+    // Colours of the seed (superadmin #1a1a2e) are not in the palette; then the
+    // form sends none, and the stored one stays.
+    let color = input.color.trim();
+    let color = USER_PROFILE_COLORS.contains(&color).then_some(color);
+    let done = db::query(
+        "update users set first_name = $2, last_name = $3, job_title = $4, initials = $5,
+           color = coalesce($6, nullif(color, ''), $7), locale = coalesce($8, locale), updated_at = $9
+         where id = $1",
+    )
+    .bind(&user.id)
+    .bind(first_name)
+    .bind(last_name)
+    .bind(input.job_title.trim())
+    .bind(initials)
+    .bind(color)
+    .bind(USER_PROFILE_COLORS[0])
+    .bind(input.locale.map(AppLocale::as_str))
+    .bind(now_ms())
+    .execute(&app.db)
+    .await?;
+    if done == 0 {
+        return Err(Error::not_found(t(speak, "errors.notFound", &[])));
+    }
+    Ok(())
+}
+
+/// `session`: the current one (its stored id); the others end.
+pub async fn change_password(
+    app: &App,
+    user: &Actor,
+    session: &str,
+    current: &str,
+    new: &str,
+    confirm: &str,
+) -> FormResult<()> {
+    if current.is_empty() || new.is_empty() || confirm.is_empty() {
+        return Err(Error::invalid("Alle Passwortfelder ausfüllen.").into());
+    }
+    if length(new) < 8 {
+        let message = "Neues Passwort muss mindestens 8 Zeichen haben.";
+        return Err(at("newPassword", Error::invalid(message)));
+    }
+    if new != confirm {
+        let message = "Neues Passwort und Bestätigung stimmen nicht überein.";
+        return Err(at("confirmPassword", Error::invalid(message)));
+    }
+    let hash: Option<String> = db::query_scalar("select password_hash from users where id = $1")
+        .bind(&user.id)
+        .fetch_optional(&app.db)
+        .await?;
+    let hash = hash.ok_or_else(|| Error::not_found("Benutzer nicht gefunden."))?;
+    if !verify_password(&hash, current).await? {
+        return Err(at("currentPassword", Error::invalid("Aktuelles Passwort ist falsch.")));
+    }
+    Ok(set_password(app, &user.id, new, Some(session)).await?)
+}

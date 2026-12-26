@@ -1,0 +1,65 @@
+{
+  "people": [
+    {"id": "u-nora", "email": "nora@example.com", "username": "nora", "first_name": "Nora", "last_name": "Fabel", "initials": "NF", "color": "#2B6CB0", "job_title": "Senior Engineer"},
+    {"id": "u-kai", "email": "kai@example.com", "username": "kai", "first_name": "Kai", "last_name": "Sample", "initials": "KS", "color": "#3D5A73", "job_title": "Tech Lead"},
+    {"id": "u-mira", "email": "mira@example.com", "username": "mira", "first_name": "Mira", "last_name": "Probe", "initials": "MP", "color": "#A8312E", "job_title": "Product Lead"},
+    {"id": "u-lina", "email": "lina@example.com", "username": "lina", "first_name": "Lina", "last_name": "Muster", "initials": "LM", "color": "#2E7D5B", "job_title": "Software Engineer"},
+    {"id": "u-finn", "email": "finn@example.com", "username": "finn", "first_name": "Finn", "last_name": "Beispiel", "initials": "FB", "color": "#C58A12", "job_title": "DevOps Engineer"}
+  ],
+  "activities": [
+    {"id": "act-dev", "name": "Entwicklung", "color": "#2B6CB0"},
+    {"id": "act-meet", "name": "Meeting", "color": "#3D5A73"},
+    {"id": "act-plan", "name": "Planung", "color": "#2E7D5B"},
+    {"id": "act-doc", "name": "Dokumentation", "color": "#44546A"},
+    {"id": "act-sup", "name": "Support", "color": "#A8312E"},
+    {"id": "act-rev", "name": "Review", "color": "#C58A12"},
+    {"id": "act-dep", "name": "Deployment", "color": "#C0266B"},
+    {"id": "act-des", "name": "Design", "color": "#5B7C92"}
+  ],
+  "customers": [
+    {"id": "c-mustertal", "name": "Stadt Mustertal", "short_name": "MT", "city": "Mustertal", "color": "#2B6CB0", "initials": "SM"},
+    {"id": "c-dekorwerk", "name": "Dekorwerk Nord AG", "short_name": "DKN", "city": "Nordhaven", "color": "#3D5A73", "initials": "DN"},
+    {"id": "c-alpenblick", "name": "Alpenblick Medien", "short_name": "ABM", "city": "Bergstadt", "color": "#A8312E", "initials": "AM"},
+    {"id": "c-circulo", "name": "Circulo Holding", "short_name": "CIR", "city": "Westport", "color": "#2E7D5B", "initials": "CH"},
+    {"id": "c-elektronix", "name": "Elektronix Gruppe", "short_name": "ELX", "city": "Hafenstadt", "color": "#C58A12", "initials": "EG"},
+    {"id": "c-voltara", "name": "Voltara Elektronik", "short_name": "VOL", "city": "Stromfeld", "color": "#C0266B", "initials": "VE"},
+    {"id": "c-ampere", "name": "Ampere Systems", "short_name": "AMP", "city": "Musterstadt", "color": "#44546A", "initials": "AS"},
+    {"id": "c-textilia", "name": "Textilia Service", "short_name": "TEX", "city": "Webendorf", "color": "#9D174D", "initials": "TS"},
+    {"id": "c-drehmotor", "name": "Drehmotor Technik", "short_name": "DMT", "city": "Zahnrad", "color": "#5B7C92", "initials": "DT"}
+  ],
+  "projects": [
+    {"id": "p-6510", "title": "Cache Optimization", "customer_id": "c-mustertal", "status": "active", "budget_hours": 80, "billable": true, "lead": "u-nora", "description": "Performance-Optimierung des Datenmodell-Caches."},
+    {"id": "p-6503", "title": "Refactor Consumer Data Model", "customer_id": "c-mustertal", "status": "active", "budget_hours": 160, "billable": true, "lead": "u-nora", "description": "Mehrere Strom-/Wasserzähler & Verantwortlichkeitsverfolgung."},
+    {"id": "p-7211", "title": "MES-Anbindung Phase 2", "customer_id": "c-dekorwerk", "status": "active", "budget_hours": 320, "billable": true, "lead": "u-kai", "description": "Anbindung neuer Maschinen an die zentrale MES-Plattform."},
+    {"id": "p-7050", "title": "Redaktions-CMS Migration", "customer_id": "c-alpenblick", "status": "active", "budget_hours": 240, "billable": true, "lead": "u-mira", "description": "Migration des Redaktionssystems auf Headless-CMS-Architektur."},
+    {"id": "p-6890", "title": "Recycling-Disposition", "customer_id": "c-circulo", "status": "active", "budget_hours": 200, "billable": true, "lead": "u-kai", "description": "Tourenplanung und Dispositions-Dashboard."},
+    {"id": "p-5512", "title": "ERP-Schnittstelle", "customer_id": "c-elektronix", "status": "active", "budget_hours": 480, "billable": true, "lead": "u-mira", "description": "Bi-direktionale Schnittstelle ERP ↔ Warenwirtschaft."},
+    {"id": "p-7331", "title": "Produkt-Konfigurator", "customer_id": "c-voltara", "status": "active", "budget_hours": 140, "billable": true, "lead": "u-nora", "description": "Web-Konfigurator für Hochspannungs-Netzgeräte."},
+    {"id": "p-7422", "title": "Cloud-Migration", "customer_id": "c-ampere", "status": "active", "budget_hours": 360, "billable": true, "lead": "u-kai", "description": "Migration der On-Prem-Systeme in die Cloud."},
+    {"id": "p-7100", "title": "IoT-Pilot Tracking", "customer_id": "c-textilia", "status": "paused", "budget_hours": 60, "billable": true, "lead": "u-nora", "description": "RFID-Tracking-Pilot für Berufskleidung."},
+    {"id": "p-int-1", "title": "Interne Tools", "customer_id": null, "status": "internal", "budget_hours": 200, "billable": false, "lead": "u-mira", "description": "Interne Werkzeuge, Onboarding, Dokumentation."}
+  ],
+  "entries": [
+    {"day": 0, "hour": 8, "minute": 30, "minutes": 90, "project_id": "p-6510", "activity_id": "act-dev", "description": "Cache-Schicht refactor, Tests durchgegangen", "user_id": "u-nora", "billable": true},
+    {"day": 0, "hour": 10, "minute": 15, "minutes": 45, "project_id": "p-6510", "activity_id": "act-dev", "description": "Bug-Reproduktion erstellt", "user_id": "u-nora", "billable": true},
+    {"day": 0, "hour": 11, "minute": 30, "minutes": 60, "project_id": "p-int-1", "activity_id": "act-rev", "description": "Code-Review PR #284", "user_id": "u-nora", "billable": false},
+    {"day": 0, "hour": 14, "minute": 0, "minutes": 120, "project_id": "p-6503", "activity_id": "act-dev", "description": "Mehrere Zähler — Migrations-Script Entwurf", "user_id": "u-nora", "billable": true},
+    {"day": -1, "hour": 8, "minute": 0, "minutes": 240, "project_id": "p-6503", "activity_id": "act-dev", "description": "Datenmodell-Refactor begonnen, Schema-Diff erstellt", "user_id": "u-nora", "billable": true},
+    {"day": -1, "hour": 13, "minute": 0, "minutes": 180, "project_id": "p-7211", "activity_id": "act-meet", "description": "OPC-UA Adapter Spezifikation reviewt", "user_id": "u-nora", "billable": true},
+    {"day": -1, "hour": 16, "minute": 30, "minutes": 90, "project_id": "p-int-1", "activity_id": "act-meet", "description": "Onboarding-Termin Lina M.", "user_id": "u-nora", "billable": false},
+    {"day": -4, "hour": 9, "minute": 0, "minutes": 240, "project_id": "p-6510", "activity_id": "act-plan", "description": "Cache-Strategy Diskussion mit K. Sample", "user_id": "u-nora", "billable": true},
+    {"day": -4, "hour": 14, "minute": 0, "minutes": 180, "project_id": "p-7331", "activity_id": "act-dev", "description": "3D-Komponente: erste lauffähige Version", "user_id": "u-nora", "billable": true},
+    {"day": -5, "hour": 8, "minute": 30, "minutes": 270, "project_id": "p-6503", "activity_id": "act-meet", "description": "Datenmodell mit Kunde abgestimmt", "user_id": "u-nora", "billable": true},
+    {"day": -5, "hour": 14, "minute": 0, "minutes": 150, "project_id": "p-6510", "activity_id": "act-dev", "description": "Layout Fixes Dashboard", "user_id": "u-nora", "billable": true},
+    {"day": -6, "hour": 9, "minute": 0, "minutes": 210, "project_id": "p-7211", "activity_id": "act-dev", "description": "OPC-UA POC mit Demo-Maschine", "user_id": "u-nora", "billable": true},
+    {"day": -6, "hour": 13, "minute": 30, "minutes": 240, "project_id": "p-7211", "activity_id": "act-dev", "description": "Connector-Timeout untersucht", "user_id": "u-nora", "billable": true},
+    {"day": -7, "hour": 8, "minute": 30, "minutes": 480, "project_id": "p-5512", "activity_id": "act-meet", "description": "IDoc Mapping Workshop Elektronix", "user_id": "u-nora", "billable": true},
+    {"day": -8, "hour": 8, "minute": 0, "minutes": 300, "project_id": "p-6503", "activity_id": "act-dev", "description": "Mehrere Zähler — API-Entwurf", "user_id": "u-nora", "billable": true},
+    {"day": -8, "hour": 14, "minute": 30, "minutes": 180, "project_id": "p-int-1", "activity_id": "act-rev", "description": "Code-Review Sprint 21", "user_id": "u-nora", "billable": false},
+    {"day": 0, "hour": 9, "minute": 0, "minutes": 180, "project_id": "p-7050", "activity_id": "act-dev", "description": "CMS Editor Plugin Portierung", "user_id": "u-lina", "billable": true},
+    {"day": 0, "hour": 13, "minute": 30, "minutes": 150, "project_id": "p-7050", "activity_id": "act-dev", "description": "Performance-Profiling", "user_id": "u-lina", "billable": true},
+    {"day": 0, "hour": 8, "minute": 0, "minutes": 240, "project_id": "p-7211", "activity_id": "act-dev", "description": "MES-Anbindung Konfigurator", "user_id": "u-kai", "billable": true},
+    {"day": -1, "hour": 9, "minute": 0, "minutes": 360, "project_id": "p-5512", "activity_id": "act-meet", "description": "Lieferanten-Workshop", "user_id": "u-mira", "billable": true},
+    {"day": -2, "hour": 8, "minute": 0, "minutes": 420, "project_id": "p-6890", "activity_id": "act-dev", "description": "Tourenoptimierung Phase 1", "user_id": "u-finn", "billable": true}
+  ]
+}

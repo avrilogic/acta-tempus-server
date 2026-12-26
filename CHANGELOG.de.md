@@ -1,0 +1,203 @@
+# Changelog (Deutsch)
+
+Was sich in ActaTempus ändert, für die Menschen, die damit arbeiten. Die
+Versionen folgen [Semantic Versioning](https://semver.org/lang/de/). Die
+englische Fassung steht in [CHANGELOG.md](CHANGELOG.md); beide haben dieselben
+Versionen. Ein Tag `vX.Y.Z` auf `main` baut das Image und legt das Release in
+Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
+
+## [Unveröffentlicht]
+
+### Neu
+
+- **ActaTempus unter Windows:** ein Programm, ohne Docker und ohne Datenbankserver.
+  Ein Doppelklick startet es und öffnet den Browser; `install` richtet es als Dienst
+  ein, auch für andere im lokalen Netz. Es kopiert seine Datenbank jeden Tag, und
+  `backup` schreibt alles auf eine andere Platte.
+- **Ohne PostgreSQL:** Eine einzelne Installation behält ihre Daten in einer Datei, wenn
+  du keine Datenbank nennst. Für mehrere Server nebeneinander bleibt es PostgreSQL.
+- **Von der Datei zu PostgreSQL:** `acta-tempus move-to postgres://…` nimmt alles mit, wenn
+  eine Installation wächst: Menschen, Einträge mit ihrem Verlauf, Urlaub, API-Schlüssel.
+  Alles oder nichts, und die Datei bleibt, wie sie war.
+
+- **Eine Adresse für eure Organisation:** Dort melden sich eure Leute mit eurem Namen
+  und Logo an und landen gleich in eurer Organisation, egal welche vorher offen
+  war. Die Adresse steht unter _Einstellungen_, fertig zum Kopieren.
+
+- **Bilder zur Buchung:** ActaTempus DVR schickt Bildschirmbilder, die du in
+  seiner Galerie merkst, beim Buchen dieser Zeit mit. Sie liegen am Eintrag wie
+  jeder andere Anhang. Der Schlüssel braucht das Recht „Buchen“.
+
+### Verbessert
+
+- **Schriften aus dem eigenen Haus:** ActaTempus lädt seine Schriften nicht mehr
+  von Google.
+
+### Behoben
+
+- **Leere Seite während eines Updates:** Wer ActaTempus in den Sekunden öffnete,
+  in denen eine neue Version übernahm, konnte eine leere Seite bekommen. Sie
+  lädt sich jetzt von selbst neu.
+
+## [0.4.0] – 2026-12-26
+
+### Neu
+
+- **Konten sperren:** Superadmins sperren und entsperren Konten unter
+  Admin → Nutzer. Eine gesperrte Person ist sofort überall abgemeldet, kann
+  sich nicht anmelden, und ihre API-Schlüssel gelten nicht, bis das Konto
+  entsperrt ist. Gelöscht wird nichts, ein laufender Timer läuft weiter.
+
+### Verbessert
+
+- **Deutlich schneller:** ActaTempus hat einen neuen Motor. Eine Seite lädt
+  jetzt nur noch, was sie zeigt, und ein Klick holt nicht mehr jedes Mal die
+  Einträge der letzten 90 Tage. An der Bedienung ändert sich nichts, und
+  niemand muss sich neu anmelden.
+
+- **Einfacher zu betreiben:** ActaTempus ist jetzt ein einziges kleines
+  Programm mit PostgreSQL daneben; Node und Valkey braucht es nicht mehr. Eine
+  vorhandene Datenbank wird beim ersten Start übernommen.
+
+- **Datumsauswahl:** Monat und Jahr wählst du jetzt in derselben Auswahlliste
+  wie überall sonst, und in niedrigen Fenstern bleibt der Kalender ganz
+  erreichbar.
+
+- **Ein neues Passwort meldet deine anderen Geräte ab:** Änderst du dein
+  Passwort, enden alle deine anderen Anmeldungen; das Gerät, an dem du es
+  änderst, bleibt angemeldet. Setzt ein Admin das Passwort einer Person, ist
+  sie überall abgemeldet. Ein laufender Timer läuft weiter.
+
+### Behoben
+
+- **Anmeldungen in der Datenbank:** Die Datenbank enthielt den Schlüssel jeder
+  offenen Anmeldung im Klartext, eine Kopie davon genügte, um sie zu benutzen.
+  Jetzt steht dort nur noch ein Hash. Deshalb muss sich niemand neu anmelden.
+
+- **Geheimnisse in Meldungen:** Passwörter und Schlüssel in einer Meldung an
+  die Entwickler werden jetzt vollständig geschwärzt, auch mit Leerzeichen
+  oder Kommas darin, in verschachtelten Daten und unter Namen wie
+  `db_password`. Bisher konnte ein Teil davon lesbar bleiben.
+
+- **Tätigkeiten anderer Organisationen:** Einträge und Timer nehmen nur noch
+  Tätigkeiten der eigenen Organisation an und keine negative Dauer.
+
+- **API-Schlüssel:** Ist der Agent-Zugriff ausgeschaltet, sagt die Seite jetzt,
+  wo er eingeschaltet wird; Org-Admins kommen mit einem Klick dorthin. Ein
+  neuer Schlüssel bringt den fertigen Befehl für Claude Code mit, jeder Teil
+  hat seinen eigenen Kopieren-Knopf.
+
+- **Einrichtung:** Ein zweiter Kunde oder ein zweites Projekt, das du dort
+  eintippst, wird jetzt auch angelegt; bisher ging es ohne Hinweis verloren.
+
+- **Tagesübersicht auf Englisch:** Die Übersicht des Tages in der Navigation
+  fehlte in der englischen Oberfläche.
+
+- **Live-Abgleich nach einem Update der App:** Seiten, die während eines
+  Updates von ActaTempus offen waren, bekamen Änderungen von anderen Geräten
+  erst nach dem Neuladen mit. Sie verbinden sich jetzt selbst wieder und
+  zeigen den aktuellen Stand.
+
+- **Anmeldung:** Ein präparierter Link auf die Anmeldeseite konnte nach dem
+  Anmelden auf eine fremde Website führen. Die Anmeldung führt jetzt immer auf
+  eine Seite von ActaTempus.
+
+## [0.3.0] – 2026-12-11
+
+### Neu
+
+- **Agenten pflegen Stammdaten:** Mit dem neuen Recht „Stammdaten“ legen
+  Agenten Kunden, Projekte und Tätigkeiten an und ändern sie; gelöscht wird
+  über Agenten nichts. In Team-Organisationen dürfen das nur Personen, die
+  Stammdaten selbst verwalten. Jeder Schlüssel liest Projekte jetzt mit
+  Budget, gebuchten Stunden, Leitung und Beschreibung, dazu Kunden und
+  Tätigkeiten.
+- **Verlauf der Stammdaten:** Projekte, Kunden und Tätigkeiten zeigen im
+  Bearbeiten-Dialog, wer wann was geändert hat. Änderungen eines Agenten sind
+  markiert und lassen sich zurücknehmen, solange niemand die Zeile seitdem
+  geändert hat und nichts ein neu angelegtes Projekt, einen Kunden oder eine
+  Tätigkeit schon verwendet.
+- **Antworten auf deine Meldungen:** Meldungen gehen an postgate, das
+  Postfach der Entwickler. Antworten sie, erledigen oder verwerfen sie eine
+  Meldung, bekommst du eine Benachrichtigung, und die Antwort steht unter der
+  Meldung in deinem Profil („Deine Meldungen“).
+
+### Verbessert
+
+- **Meldungen gehen nicht mehr von selbst nach Gitea:** Meldungen von Agenten
+  und aus „Fehler melden“ landen zuerst in postgate. Dort prüft eine Person
+  jede auf personenbezogene Daten (bearbeitet den Text, schwärzt den
+  Screenshot) und leitet sie erst dann an Gitea weiter. Agenten der
+  Entwickler sehen eine Meldung erst nach dieser Weiterleitung.
+  Wiederholungen derselben Meldung werden ihr angehängt. Frühere Meldungen
+  behalten ihr Gitea-Issue.
+- **Schreibfenster in der persönlichen Organisation:** Ein Schlüssel darf dort
+  jeden vergangenen Tag bearbeiten („Unbegrenzt“, für neue Schlüssel
+  voreingestellt); nie die Zukunft und nie übertragene Einträge.
+- **Kalender:** Die Stundenleiste der Woche zoomt wie die Achse eines
+  Diagramms: nach unten ziehen streckt die Zeitachse, nach oben staucht sie,
+  ein Doppelklick setzt sie auf 100 %. Ziehen auf freier Fläche oder mit der
+  mittleren Maustaste verschiebt die Woche; ein Eintrag wird weiter selbst
+  verschoben.
+- Ändern sich Kunden, Projekte oder Tätigkeiten, laden die offenen Seiten
+  aller Mitglieder der Organisation neu.
+
+### Behoben
+
+- Zeiterfassung: Die Einträge eines Tages im Wochenraster öffnen sich in
+  einer Karte an der Zelle. Die Spalten verschieben sich nicht mehr, und auch
+  bei langen Beschreibungen wird nichts abgeschnitten.
+- Ein Projekt nimmt nur noch Kunden und Leitungen der eigenen Organisation
+  an. Namen, Kürzel, Orte, Farben, Budgets und Beschreibungen werden auf ihre
+  Grenzen geprüft, und das Kürzel eines Kunden entsteht beim Anlegen und
+  Ändern auf dieselbe Weise.
+
+## [0.2.0] – 2026-12-11
+
+### Neu
+
+- **Agenten:** Mit einem persönlichen API-Schlüssel (Profil → API-Schlüssel)
+  arbeitet ein Agent wie Claude in ActaTempus mit: Er liest deinen Tag,
+  beschreibt und teilt Einträge, bucht Lücken und startet, stoppt und wechselt
+  den Timer. Was er ändert, trägt das Agenten-Zeichen und lässt sich
+  zurücknehmen.
+- **Fehler melden:** im Benutzermenü, auf Wunsch mit Bildschirmfoto. Meldungen
+  von Menschen und Agenten gehen als Issue an die Entwickler.
+- **Kalender:** Woche, Monat und Jahr mit deinen Einträgen. Einträge lassen
+  sich mit der Maus verschieben, das Kontextmenü kann alles rückgängig machen.
+  Die Zeitachse der Woche lässt sich strecken (bis 800 %), und beim Überfahren
+  eines Eintrags zeigt eine Karte Projekt, Kunde, Zeiten und Beschreibung.
+- **Urlaub:** Urlaub im Kalender eintragen, Urlaubskonto mit Übertrag und
+  Jahreswechsel, Genehmigung durch die Organisation, Teamansicht und
+  Urlaubsbescheinigung zum Drucken.
+- **Arbeitszeit:** je Person Stempeluhr oder Erfassung aus den Einträgen. Der
+  Wechsel zur nächsten Aufgabe lässt keine Lücke, Pausen bleiben Pausen, und
+  die Tagesbilanz weist auf die Pausenregeln des Arbeitszeitgesetzes hin.
+- **Timer:** läuft auf allen Geräten gleich, lässt sich mit einer früheren
+  Startzeit beginnen und im Lauf ändern.
+- **Datum und Uhrzeit:** eigene Eingabefelder, die Kurzformen über die Tastatur
+  verstehen, mit Kalender und Zeitauswahl, auf dem Telefon als Blatt von
+  unten.
+- **Organisationen:** mehrere Organisationen je Konto, Einladungen und
+  Beitrittslinks, Dokumente, Benachrichtigungen.
+- **Sprache:** Oberfläche auf Deutsch und Englisch.
+
+### Verbessert
+
+- ActaTempus läuft mit PostgreSQL und Valkey in mehreren Instanzen
+  nebeneinander (Docker Compose oder Kubernetes).
+- Passwortmanager füllen nur noch die Anmeldung aus, keine anderen Felder.
+
+### Behoben
+
+- Abwesenheitstage gleichen sich auf null aus, halbe Feiertage halbieren das
+  Soll.
+- Nach der Registrierung geht es wieder auf die richtige Seite.
+
+## [0.1.0] – 2026-09-05
+
+### Neu
+
+- Zeiterfassung mit Wochenraster und Timer, Projekte und Kunden mit Budget,
+  Anwesenheit mit Stempeluhr, Feiertage, Export als Stundenzettel und
+  Kostenkontrolle (Excel), Rollen und Rechte, Einrichtungsassistent.

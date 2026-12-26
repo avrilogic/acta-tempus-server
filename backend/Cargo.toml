@@ -1,0 +1,94 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+default-members = ["crates/server"]
+
+[workspace.package]
+# The version of a release is in webui/package.json; the program gets it as APP_VERSION.
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.99"
+license = "AGPL-3.0-only"
+publish = false
+
+[workspace.dependencies]
+acta-rules = { path = "crates/rules" }
+acta-platform = { path = "crates/platform" }
+acta-accounts = { path = "crates/accounts" }
+acta-entries = { path = "crates/entries" }
+acta-leave = { path = "crates/leave" }
+acta-worktime = { path = "crates/worktime" }
+acta-agents = { path = "crates/agents" }
+acta-mcp = { path = "crates/mcp" }
+acta-files = { path = "crates/files" }
+acta-signup = { path = "crates/signup" }
+
+# The contract: Connect on axum; buffa is its protobuf runtime.
+connectrpc = { version = "0.10", features = ["axum", "server"] }
+connectrpc-build = "0.10"
+buffa = { version = "0.9", features = ["json"] }
+buffa-types = { version = "0.9", features = ["json"] }
+
+axum = { version = "0.8", default-features = false, features = ["http1", "http2", "json", "multipart", "query", "tokio"] }
+bytes = "1"
+futures = { version = "0.3", default-features = false, features = ["std"] }
+http = "1"
+# Days, zones and daylight saving; brings the zone table along (no tzdata in the image).
+jiff = { version = "1", features = ["tzdb-bundle-always"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["fs", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+tokio-util = { version = "0.7", features = ["io"] }
+tower = { version = "0.5", features = ["util"] }
+# The language of the person at the console.
+sys-locale = "0.3"
+time = "0.3"
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+url = "2"
+# The service of Windows.
+windows-service = "0.8"
+uuid = { version = "1", features = ["v4"] }
+
+argon2 = "0.6"
+base64 = "0.23"
+hex = "0.4"
+hmac = "0.13"
+rand = "0.10"
+sha2 = "0.11"
+# Compares hashes of keys without telling by the time how much was right.
+subtle = "2"
+# Exports as .xlsx, and names in the order `localeCompare` gives them.
+icu_collator = "2"
+rust_xlsxwriter = "0.107"
+rust-embed = { version = "8", features = ["include-exclude", "mime-guess"] }
+# TLS is rustls on aws-lc-rs everywhere: no OpenSSL in the image.
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "stream"] }
+sqlx = { version = "0.9", default-features = false, features = ["macros", "migrate", "postgres", "runtime-tokio", "time", "json", "sqlite-bundled", "tls-rustls-aws-lc-rs-native-roots"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+# A password hash takes half a second without optimisation.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

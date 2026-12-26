@@ -1,0 +1,129 @@
+syntax = "proto3";
+
+package acta.leave.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// HolidaysService: public holidays, imported from openholidaysapi.org by the
+// platform's administrators; an organisation subscribes to regions.
+service HolidaysService {
+  // Overview returns every region and the schedule of the import
+  // (platform administrators).
+  rpc Overview(HolidaysServiceOverviewRequest) returns (HolidaysServiceOverviewResponse);
+  // Preview returns the imported holidays of one region and year.
+  rpc Preview(HolidaysServicePreviewRequest) returns (HolidaysServicePreviewResponse);
+  // UpdateConfig changes the schedule; every replica follows it within a minute.
+  rpc UpdateConfig(HolidaysServiceUpdateConfigRequest) returns (HolidaysServiceUpdateConfigResponse);
+  // Sync imports the holidays of all regions now. It takes minutes; a failure
+  // is an answer, not an error.
+  rpc Sync(HolidaysServiceSyncRequest) returns (HolidaysServiceSyncResponse);
+  // RefreshRegions imports the countries and their parts.
+  rpc RefreshRegions(HolidaysServiceRefreshRegionsRequest) returns (HolidaysServiceRefreshRegionsResponse);
+  // Regions returns every region, those the active organisation subscribes to
+  // and the holidays that come with them.
+  rpc Regions(HolidaysServiceRegionsRequest) returns (HolidaysServiceRegionsResponse);
+  rpc SetSubscription(HolidaysServiceSetSubscriptionRequest) returns (HolidaysServiceSetSubscriptionResponse);
+}
+
+// A country, or a part of it with holidays of its own.
+message HolidayRegion {
+  // `DE`, `DE-BY`
+  string id = 1;
+  string country_code = 2;
+  string country_name = 3;
+  // Absent for the country itself.
+  optional string subdivision_code = 4;
+  optional string subdivision_name = 5;
+  google.protobuf.Timestamp last_synced_at = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message ImportedHoliday {
+  string id = 1;
+  string region_id = 2;
+  // YYYY-MM-DD
+  string date = 3;
+  string name = 4;
+  // As the source has it, e.g. `public`.
+  string type = 5;
+  // A special day of the whole organisation on this day replaces it. Only in
+  // Regions.
+  bool is_overridden = 6;
+}
+
+enum SyncStatus {
+  SYNC_STATUS_UNSPECIFIED = 0;
+  SYNC_STATUS_SUCCESS = 1;
+  SYNC_STATUS_ERROR = 2;
+}
+
+message HolidaySyncConfig {
+  // Five fields, or six with seconds first; in the server's zone.
+  string cron_schedule = 1;
+  bool is_active = 2;
+  // Years to import beyond the current one.
+  int32 years_ahead = 3;
+  google.protobuf.Timestamp last_run_at = 4;
+  SyncStatus last_run_status = 5;
+  optional string last_run_message = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message HolidaysServiceOverviewRequest {}
+
+message HolidaysServiceOverviewResponse {
+  // By country and part; a country follows its parts.
+  repeated HolidayRegion regions = 1;
+  HolidaySyncConfig sync_config = 2;
+}
+
+message HolidaysServicePreviewRequest {
+  string region_id = 1;
+  // Default: this year.
+  optional int32 year = 2;
+}
+
+message HolidaysServicePreviewResponse {
+  HolidayRegion region = 1;
+  repeated ImportedHoliday holidays = 2;
+  int32 year = 3;
+}
+
+// Absent fields stay as they are.
+message HolidaysServiceUpdateConfigRequest {
+  optional string cron_schedule = 1;
+  optional bool is_active = 2;
+  optional int32 years_ahead = 3;
+}
+
+message HolidaysServiceUpdateConfigResponse {}
+
+message HolidaysServiceSyncRequest {}
+
+message HolidaysServiceSyncResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message HolidaysServiceRefreshRegionsRequest {}
+
+message HolidaysServiceRefreshRegionsResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message HolidaysServiceRegionsRequest {}
+
+message HolidaysServiceRegionsResponse {
+  repeated HolidayRegion all_regions = 1;
+  repeated string subscribed_region_ids = 2;
+  // Of the subscribed regions, by day.
+  repeated ImportedHoliday imported_holidays = 3;
+}
+
+message HolidaysServiceSetSubscriptionRequest {
+  string region_id = 1;
+  bool subscribed = 2;
+}
+
+message HolidaysServiceSetSubscriptionResponse {}

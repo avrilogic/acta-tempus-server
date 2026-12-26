@@ -1,0 +1,102 @@
+{{- $fullname := include "acta.fullname" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}
+  labels: {{- include "acta.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels: {{- include "acta.selector" (dict "Release" .Release "component" "app") | nindent 6 }}
+  strategy:
+    # Never drop below the desired count while rolling.
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels:
+        {{- include "acta.labels" . | nindent 8 }}
+        app.kubernetes.io/component: app
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      # Spread the pods over nodes when there are several.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {{- include "acta.selector" (dict "Release" .Release "component" "app") | nindent 14 }}
+      # preStop (5 s) + 20 s for requests in flight + margin.
+      terminationGracePeriodSeconds: 35
+      initContainers:
+        # Applies pending migrations before the app starts. Several pods starting
+        # at once are serialised by an advisory lock; a failing migration keeps the
+        # new pod in Init while the old pods keep serving (maxUnavailable: 0).
+        - name: migrate
+          image: {{ include "acta.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ['migrate']
+          {{- include "acta.appEnv" . | nindent 10 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+      containers:
+        - name: app
+          image: {{ include "acta.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - { name: http, containerPort: 3000 }
+          {{- include "acta.appEnv" . | nindent 10 }}
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 2
+            failureThreshold: 60
+          # Ready only while PostgreSQL answers and the pod is not draining.
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 2
+          # The process only — a database outage must not restart every pod.
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            # Give endpoint removal time to reach every proxy before draining.
+            preStop:
+              sleep: { seconds: 5 }
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          {{- if eq .Values.storage.driver "fs" }}
+          volumeMounts:
+            - { name: uploads, mountPath: /data }
+          {{- end }}
+      {{- if eq .Values.storage.driver "fs" }}
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: {{ .Values.storage.fs.existingClaim | default (printf "%s-uploads" $fullname) }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}

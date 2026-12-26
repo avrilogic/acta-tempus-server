@@ -1,0 +1,16 @@
+# Only what the image is built from (Dockerfile).
+*
+!backend
+!webui
+!CHANGELOG.md
+!CHANGELOG.de.md
+
+backend/target*
+backend/crates/server/dist/*
+webui/node_modules
+webui/build
+webui/.svelte-kit
+webui/e2e
+webui/test-results
+**/*.log
+**/.env*

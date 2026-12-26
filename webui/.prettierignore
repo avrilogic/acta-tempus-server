@@ -1,0 +1,12 @@
+# Generated
+package-lock.json
+src/lib/gen/
+
+# Build output
+build/
+.svelte-kit/
+test-results/
+playwright-report/
+
+# Assets
+static/

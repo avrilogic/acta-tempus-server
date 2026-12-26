@@ -1,0 +1,91 @@
+syntax = "proto3";
+
+package acta.accounts.v1;
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// NotificationsService: the bell and the notification settings of the
+// signed-in account (docu/feat/collaboration N1–N6).
+service NotificationsService {
+  // List returns the newest first.
+  rpc List(NotificationsServiceListRequest) returns (NotificationsServiceListResponse);
+  rpc UnreadCount(UnreadCountRequest) returns (UnreadCountResponse);
+  rpc MarkRead(MarkReadRequest) returns (MarkReadResponse);
+  rpc MarkAllRead(MarkAllReadRequest) returns (MarkAllReadResponse);
+  rpc Delete(NotificationsServiceDeleteRequest) returns (NotificationsServiceDeleteResponse);
+  rpc Preferences(PreferencesRequest) returns (PreferencesResponse);
+  rpc SetPreferences(SetPreferencesRequest) returns (SetPreferencesResponse);
+}
+
+message Notification {
+  string id = 1;
+  // `invite.received`, `entry.changedByAdmin`, …: the client writes the text in
+  // the reader's language from the type and the data.
+  string type = 2;
+  // Strings and numbers.
+  google.protobuf.Struct data = 3;
+  // Where a click leads; absent = nowhere.
+  optional string link = 4;
+  optional string org_id = 5;
+  optional string org_name = 6;
+  // Absent = unread.
+  google.protobuf.Timestamp read_at = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+// NotificationPrefs: what the account switched off, and when a running
+// stopwatch is worth a reminder.
+message NotificationPrefs {
+  // Of `team`, `entries`, `budget`, `leave`, `reminder.timer`,
+  // `reminder.attendance`, `reminder.missingTime`.
+  repeated string disabled = 1;
+  // 1 to 24.
+  int32 timer_hours = 2;
+}
+
+message NotificationsServiceListRequest {
+  bool unread_only = 1;
+  // Only older ones.
+  google.protobuf.Timestamp before = 2;
+  // 1 to 100; 30 when absent.
+  optional int32 limit = 3;
+}
+
+message NotificationsServiceListResponse {
+  repeated Notification notifications = 1;
+}
+
+message UnreadCountRequest {}
+
+message UnreadCountResponse {
+  int32 count = 1;
+}
+
+message MarkReadRequest {
+  repeated string ids = 1;
+}
+
+message MarkReadResponse {}
+
+message MarkAllReadRequest {}
+
+message MarkAllReadResponse {}
+
+message NotificationsServiceDeleteRequest {
+  string id = 1;
+}
+
+message NotificationsServiceDeleteResponse {}
+
+message PreferencesRequest {}
+
+message PreferencesResponse {
+  NotificationPrefs preferences = 1;
+}
+
+message SetPreferencesRequest {
+  NotificationPrefs preferences = 1;
+}
+
+message SetPreferencesResponse {}

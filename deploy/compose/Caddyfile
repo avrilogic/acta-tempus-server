@@ -1,0 +1,11 @@
+# Strict round-robin over both app containers: consecutive requests land on
+# different pods, so any state kept in one process shows up as a failure.
+:80 {
+	reverse_proxy app-1:3000 app-2:3000 {
+		lb_policy round_robin
+		health_uri /readyz
+		health_interval 2s
+		# Which container answered — makes the alternation visible in curl -i.
+		header_down X-Served-By {http.reverse_proxy.upstream.hostport}
+	}
+}

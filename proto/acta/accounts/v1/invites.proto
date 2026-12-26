@@ -1,0 +1,98 @@
+syntax = "proto3";
+
+package acta.accounts.v1;
+
+import "acta/accounts/v1/accounts.proto";
+import "google/protobuf/timestamp.proto";
+
+// InvitesService: answering e-mail invitations and join links
+// (docu/feat/collaboration I1–I7). Sending them is in PeopleService.
+service InvitesService {
+  // GetInvite is what the page of /join/<token> shows, also to somebody who is
+  // not signed in: the token is the secret.
+  rpc GetInvite(GetInviteRequest) returns (GetInviteResponse);
+  // Accept joins the organisation and makes it the active one. A refusal is
+  // `aborted` with the reason as its message: `not-found`, `personal`,
+  // `wrong-email`, `accepted`, `declined`, `revoked`, `expired`, `used-up`.
+  rpc Accept(AcceptRequest) returns (AcceptResponse);
+  // Decline tells the inviter. Without effect on a join link.
+  rpc Decline(DeclineRequest) returns (DeclineResponse);
+  // ListPending lists the open e-mail invitations for the account's address,
+  // newest first.
+  rpc ListPending(ListPendingRequest) returns (ListPendingResponse);
+}
+
+enum InviteStatus {
+  INVITE_STATUS_UNSPECIFIED = 0;
+  INVITE_STATUS_PENDING = 1;
+  INVITE_STATUS_ACCEPTED = 2;
+  INVITE_STATUS_DECLINED = 3;
+  INVITE_STATUS_REVOKED = 4;
+  INVITE_STATUS_EXPIRED = 5;
+  INVITE_STATUS_USED_UP = 6;
+}
+
+// What the join page can offer.
+enum JoinState {
+  JOIN_STATE_UNSPECIFIED = 0;
+  // The caller can join, or register first.
+  JOIN_STATE_OPEN = 1;
+  JOIN_STATE_NOT_FOUND = 2;
+  // The caller is a member already.
+  JOIN_STATE_MEMBER = 3;
+  // The invitation is for another address than the caller's.
+  JOIN_STATE_WRONG_EMAIL = 4;
+  JOIN_STATE_ACCEPTED = 5;
+  JOIN_STATE_DECLINED = 6;
+  JOIN_STATE_REVOKED = 7;
+  JOIN_STATE_EXPIRED = 8;
+  JOIN_STATE_USED_UP = 9;
+}
+
+message GetInviteRequest {
+  string token = 1;
+}
+
+message GetInviteResponse {
+  JoinState state = 1;
+  // The rest is empty when there is no such invitation.
+  string org_name = 2;
+  string org_color = 3;
+  Role role = 4;
+  // Who sent it, by full name.
+  optional string inviter = 5;
+  // Of an e-mail invitation; a join link has neither.
+  optional string email = 6;
+  optional string invite_id = 7;
+}
+
+message AcceptRequest {
+  string token = 1;
+}
+
+message AcceptResponse {
+  string org_id = 1;
+}
+
+message DeclineRequest {
+  string id = 1;
+}
+
+message DeclineResponse {}
+
+message ListPendingRequest {}
+
+message PendingInvite {
+  string id = 1;
+  string token = 2;
+  Role role = 3;
+  string org_name = 4;
+  // Absent when the inviter's account is gone.
+  optional string inviter_first = 5;
+  optional string inviter_last = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message ListPendingResponse {
+  repeated PendingInvite invites = 1;
+}

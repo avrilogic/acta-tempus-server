@@ -1,0 +1,13 @@
+# The site address is ORIGIN from .env:
+#   https://zeit.example.com → certificate from Let's Encrypt (public DNS name,
+#                              ports 80 and 443 reachable from the internet)
+#   http://zeit.lan          → plain HTTP, no certificate
+{$ORIGIN} {
+	# Host names without public DNS: use Caddy's own CA …
+	# tls internal
+	# … or your certificate (mount the files under /certs in compose.yml).
+	# tls /certs/cert.pem /certs/key.pem
+
+	# Streams the live events (timer on several devices) without buffering.
+	reverse_proxy app:3000
+}

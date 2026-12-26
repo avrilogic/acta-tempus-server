@@ -1,0 +1,225 @@
+syntax = "proto3";
+
+package acta.entries.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// EntriesService: time entries, their sums, their history. Everything is of
+// the active organisation; without one there is nothing to see.
+service EntriesService {
+  // List returns the caller's own entries that start in a range, by start: the
+  // calendar's week and month, today on the dashboard.
+  rpc List(EntriesServiceListRequest) returns (EntriesServiceListResponse);
+  // Summary returns sums instead of entries, for pages that show no entries.
+  rpc Summary(EntriesServiceSummaryRequest) returns (EntriesServiceSummaryResponse);
+  // Create books an entry for the caller. An id of the client makes it safe to
+  // send again; the id of somebody else's entry is `aborted`.
+  rpc Create(EntriesServiceCreateRequest) returns (EntriesServiceCreateResponse);
+  // Update changes the fields that are given. `aborted` when `version` is not
+  // the stored one.
+  rpc Update(EntriesServiceUpdateRequest) returns (EntriesServiceUpdateResponse);
+  rpc Delete(EntriesServiceDeleteRequest) returns (EntriesServiceDeleteResponse);
+  // History returns the changes of one entry, newest first (specs/013 US5).
+  rpc History(EntriesServiceHistoryRequest) returns (EntriesServiceHistoryResponse);
+  // Revert takes back one operation of an agent. `aborted` with
+  // `changed_since:<ids>` names the entries that changed since.
+  rpc Revert(EntriesServiceRevertRequest) returns (EntriesServiceRevertResponse);
+  // RevertAgentDay takes back what agents changed on one day, newest first.
+  rpc RevertAgentDay(EntriesServiceRevertAgentDayRequest) returns (EntriesServiceRevertAgentDayResponse);
+}
+
+message Entry {
+  string id = 1;
+  string user_id = 2;
+  string project_id = 3;
+  optional string activity_id = 4;
+  // The day it starts on in the server's zone, YYYY-MM-DD.
+  string date = 5;
+  google.protobuf.Timestamp started_at = 6;
+  int32 duration_sec = 7;
+  string description = 8;
+  bool billable = 9;
+  bool transferred = 10;
+  // Raised by every write; goes along with Update.
+  int32 version = 11;
+  // `mcp/<client>` when an agent made the last change (specs/013 R10).
+  optional string agent_via = 12;
+  // Attachments; only where entries are listed.
+  int32 document_count = 13;
+}
+
+message EntriesServiceListRequest {
+  // At most 43 days: a little more than a month view of six weeks.
+  google.protobuf.Timestamp from = 1;
+  // Exclusive.
+  google.protobuf.Timestamp to = 2;
+}
+
+message EntriesServiceListResponse {
+  repeated Entry entries = 1;
+}
+
+enum SummaryDimension {
+  SUMMARY_DIMENSION_UNSPECIFIED = 0;
+  SUMMARY_DIMENSION_DAY = 1;
+  SUMMARY_DIMENSION_PERSON = 2;
+  SUMMARY_DIMENSION_PROJECT = 3;
+  SUMMARY_DIMENSION_ACTIVITY = 4;
+}
+
+message EntriesServiceSummaryRequest {
+  // What one row is about, e.g. DAY and PROJECT for a week's grid. Without any
+  // there are no rows.
+  repeated SummaryDimension by = 1;
+  // Entries that start in this range; an absent end is open.
+  google.protobuf.Timestamp from = 2;
+  // Exclusive.
+  google.protobuf.Timestamp to = 3;
+  // Only the caller's own. Who may not read all entries gets no others anyway.
+  bool mine = 4;
+  // Also `spent`.
+  bool spent = 5;
+}
+
+// SummaryRow sums the entries that agree in the requested dimensions; the
+// others are absent.
+message SummaryRow {
+  // YYYY-MM-DD in the server's zone.
+  optional string day = 1;
+  optional string user_id = 2;
+  optional string project_id = 3;
+  // Absent also for entries without an activity.
+  optional string activity_id = 4;
+  int32 duration_sec = 5;
+  int32 billable_sec = 6;
+  int32 count = 7;
+  google.protobuf.Timestamp last_started_at = 8;
+  // An agent (`mcp/<client>`) that changed one of the entries last.
+  optional string agent_via = 9;
+}
+
+message ProjectSpent {
+  string project_id = 1;
+  int32 spent_sec = 2;
+}
+
+message EntriesServiceSummaryResponse {
+  repeated SummaryRow rows = 1;
+  // Seconds per project over all time and all people, for budgets, whoever
+  // asks. Projects without entries are missing.
+  repeated ProjectSpent spent = 2;
+}
+
+message EntriesServiceCreateRequest {
+  optional string id = 1;
+  string project_id = 2;
+  optional string activity_id = 3;
+  // Default: now.
+  google.protobuf.Timestamp started_at = 4;
+  int32 duration_sec = 5;
+  string description = 6;
+  // Default: true.
+  optional bool billable = 7;
+}
+
+message EntriesServiceCreateResponse {
+  string id = 1;
+}
+
+// Absent fields stay as they are.
+message EntriesServiceUpdateRequest {
+  string id = 1;
+  optional string project_id = 2;
+  // Empty: no activity.
+  optional string activity_id = 3;
+  // The entry moves to the day of its new start.
+  google.protobuf.Timestamp started_at = 4;
+  optional int32 duration_sec = 5;
+  optional string description = 6;
+  optional bool billable = 7;
+  // The version the client read (specs/013).
+  optional int32 version = 8;
+}
+
+message EntriesServiceUpdateResponse {}
+
+message EntriesServiceDeleteRequest {
+  string id = 1;
+}
+
+message EntriesServiceDeleteResponse {}
+
+enum ChangeKind {
+  CHANGE_KIND_UNSPECIFIED = 0;
+  CHANGE_KIND_CREATED = 1;
+  CHANGE_KIND_UPDATED = 2;
+  CHANGE_KIND_DELETED = 3;
+}
+
+message EntrySnapshot {
+  string project_id = 1;
+  optional string activity_id = 2;
+  google.protobuf.Timestamp started_at = 3;
+  int32 duration_sec = 4;
+  string description = 5;
+  bool billable = 6;
+  bool transferred = 7;
+  int32 version = 8;
+  optional string agent_via = 9;
+}
+
+message EntryChange {
+  // The order of the changes.
+  int32 seq = 1;
+  // Changes of one action share it; Revert takes it.
+  string operation_id = 2;
+  ChangeKind kind = 3;
+  google.protobuf.Timestamp at = 4;
+  // `app`, `timer` or `mcp/<client>`.
+  string via = 5;
+  // The API key's name, for an agent's change.
+  optional string key_name = 6;
+  optional string actor_name = 7;
+  // The operation this one took back.
+  optional string revert_of = 8;
+  EntrySnapshot before = 9;
+  EntrySnapshot after = 10;
+  // Revert would take it.
+  bool revertible = 11;
+}
+
+message EntriesServiceHistoryRequest {
+  string id = 1;
+}
+
+message EntriesServiceHistoryResponse {
+  repeated EntryChange changes = 1;
+}
+
+message EntriesServiceRevertRequest {
+  string operation_id = 1;
+}
+
+message EntriesServiceRevertResponse {
+  // Ids of the entries that are as before again.
+  repeated string entries = 1;
+  // Ids of the entries the operation had created.
+  repeated string removed = 2;
+}
+
+message EntriesServiceRevertAgentDayRequest {
+  // YYYY-MM-DD
+  string day = 1;
+}
+
+message SkippedEntry {
+  string entry_id = 1;
+  // Why its operation stays, e.g. `changed_since`.
+  string reason = 2;
+}
+
+message EntriesServiceRevertAgentDayResponse {
+  // Operations taken back.
+  int32 reverted = 1;
+  repeated SkippedEntry skipped = 2;
+}

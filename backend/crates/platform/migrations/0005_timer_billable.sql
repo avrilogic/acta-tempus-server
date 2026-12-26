@@ -1,0 +1,1 @@
+ALTER TABLE "active_timers" ADD COLUMN "billable" boolean;

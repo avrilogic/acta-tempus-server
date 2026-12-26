@@ -1,0 +1,24 @@
+# Dependencies and build output
+node_modules
+/backend/target*/
+/backend/crates/server/dist/*
+!/backend/crates/server/dist/.gitkeep
+/webui/.svelte-kit
+/webui/build
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Runtime uploads (documents, logos, screenshots)
+uploads/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/

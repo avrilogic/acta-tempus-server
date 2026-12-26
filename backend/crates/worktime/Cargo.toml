@@ -1,0 +1,38 @@
+[package]
+name = "acta-worktime"
+description = "Attendance, recording modes and models, contracts, special days, reminders"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+acta-rules.workspace = true
+acta-platform.workspace = true
+acta-accounts.workspace = true
+acta-entries.workspace = true
+acta-leave.workspace = true
+futures.workspace = true
+jiff.workspace = true
+buffa.workspace = true
+buffa-types.workspace = true
+connectrpc.workspace = true
+http.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+acta-platform = { workspace = true, features = ["testdb"] }
+
+[lints]
+workspace = true
+
+[build-dependencies]
+connectrpc-build.workspace = true

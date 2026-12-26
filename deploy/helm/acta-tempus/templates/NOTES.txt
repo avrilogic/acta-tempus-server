@@ -1,0 +1,19 @@
+ActaTempus {{ include "acta.image" . }} — {{ .Values.replicaCount }} app pods.
+
+URL: {{ .Values.origin }}
+{{- if .Values.ingress.enabled }} (ingress host: {{ .Values.ingress.host | default "any" }}){{ end }}
+
+Status:
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+  kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "acta.fullname" . }} -c migrate
+
+{{- if and (eq .Values.storage.driver "fs") (eq .Values.storage.fs.accessMode "ReadWriteOnce") }}
+
+Uploads use a ReadWriteOnce volume: all app pods must run on the same node.
+On several nodes use storage.fs.accessMode=ReadWriteMany or storage.driver=s3.
+{{- end }}
+{{- if .Values.postgresql.enabled }}
+
+PostgreSQL runs as a single bundled pod (no HA). Back it up, e.g.:
+  kubectl -n {{ .Release.Namespace }} exec {{ include "acta.fullname" . }}-postgresql-0 -- pg_dump -U {{ .Values.postgresql.username }} -Fc {{ .Values.postgresql.database }} > backup.dump
+{{- end }}

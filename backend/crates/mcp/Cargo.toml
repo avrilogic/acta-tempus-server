@@ -1,0 +1,40 @@
+[package]
+name = "acta-mcp"
+description = "The MCP service for agents"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+acta-rules.workspace = true
+acta-platform.workspace = true
+acta-entries.workspace = true
+acta-agents.workspace = true
+acta-worktime.workspace = true
+axum.workspace = true
+base64.workspace = true
+bytes.workspace = true
+futures.workspace = true
+hex.workspace = true
+# Days in answers are written as YYYY-MM-DD.
+jiff = { workspace = true, features = ["serde"] }
+sha2.workspace = true
+http.workspace = true
+serde.workspace = true
+# The answers keep the order in which their fields are written.
+serde_json = { workspace = true, features = ["preserve_order"] }
+sqlx.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+acta-platform = { workspace = true, features = ["testdb"] }
+tower.workspace = true
+
+[lints]
+workspace = true

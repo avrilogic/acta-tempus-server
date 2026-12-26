@@ -1,0 +1,163 @@
+# Builds the production image and pushes it to a container registry
+# (docu/docker.md, "Published image").
+#
+# Why this setup and not the obvious one:
+#
+#   * `runs-on: ubuntu-latest` (a Node image), NOT the `docker` label.
+#     That label maps to `docker:dind`, where every step fails with exit 127 —
+#     the image has no environment the Actions runtime can run in. Measured,
+#     not guessed.
+#   * No dind and no privileged mode needed in the job: the runner passes a
+#     Docker socket into the job container as `/var/run/docker.sock` and the
+#     job runs as root. Give the runner a Docker daemon of its own, not the one
+#     that runs deployments.
+#   * Only the static docker CLI binary instead of `apt-get install docker.io`
+#     — the latter would pull in containerd and a second daemon that nobody
+#     needs here.
+#   * Plus the buildx plugin, so `docker build` uses BuildKit. Without it the
+#     CLI falls back to the legacy builder, which leaves the container of every
+#     failed step behind (up to 1.2 GB each).
+#
+# Registry and image name are repository variables (Settings → Actions →
+# Variables): REGISTRY is required, IMAGE_NAME has a default.
+name: image
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+# Several runners take jobs side by side. Without this group the older of two quick
+# pushes can be published last, and a deployment would leave it running. One group
+# per branch or tag: a waiting run is dropped when a newer one joins its group,
+# and the push after a tag once took the release's image that way (v0.4.0).
+concurrency:
+  group: image-${{ gitea.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ${{ vars.REGISTRY }}
+  # Hyphenated like package.json, not ActaTempus like the repository: OCI names
+  # must be lower case, and hyphens are the usual spelling for images.
+  IMAGE_NAME: ${{ vars.IMAGE_NAME || 'acta-tempus' }}
+  DOCKER_CLI_VERSION: '27.5.1'
+  BUILDX_VERSION: 'v0.37.2'
+  # sha256 of buildx-${BUILDX_VERSION}.linux-amd64 from the release's checksums.txt
+  BUILDX_SHA256: '982ca20490b45ed1ec8d99795974d3d874a358f75938c9c237305010e6b7e548'
+
+jobs:
+  image:
+    name: Build image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Provide the docker CLI
+        run: |
+          set -eux
+          curl -fsSL "https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_CLI_VERSION}.tgz" \
+            | tar -xz -C /usr/local/bin --strip-components=1 docker/docker
+          plugin=/usr/local/lib/docker/cli-plugins/docker-buildx
+          mkdir -p "$(dirname "$plugin")"
+          curl -fsSL -o "$plugin" \
+            "https://github.com/docker/buildx/releases/download/${BUILDX_VERSION}/buildx-${BUILDX_VERSION}.linux-amd64"
+          echo "${BUILDX_SHA256}  ${plugin}" | sha256sum -c -
+          chmod +x "$plugin"
+          docker version --format '{{.Client.Version}}'
+          docker buildx version
+          # Fails early and clearly when the socket is missing.
+          docker info --format 'Daemon: {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Determine tags
+        id: tags
+        run: |
+          set -eu
+          : "${REGISTRY:?set the repository variable REGISTRY}"
+          owner=$(echo "${{ gitea.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          image="${REGISTRY}/${owner}/${IMAGE_NAME}"
+          short=$(echo "${{ gitea.sha }}" | cut -c1-7)
+
+          # Every build gets an immutable commit tag, except a release: a webhook
+          # may roll out each push of `sha-*`, and a tag is often older than main.
+          tags="${image}:sha-${short}"
+          case "${{ gitea.ref }}" in
+            refs/heads/main)
+              # `edge` is the latest main, explicitly not `latest`: whoever
+              # installs a tool expects `latest` to be the newest *release*,
+              # not a branch state.
+              tags="${tags} ${image}:edge" ;;
+            refs/tags/v*)
+              v="${{ gitea.ref_name }}"; v="${v#v}"
+              tags="${image}:${v}"
+              # Only a stable version gets the moving tags (latest, major,
+              # major.minor). A pre-release like v2.0.0-rc.1 must not take
+              # over `:2` — otherwise everyone on `:2` suddenly pulls a
+              # release candidate.
+              case "$v" in
+                *-*)
+                  echo "pre-release ${v}: exact tag only" ;;
+                *.*.*)
+                  tags="${tags} ${image}:${v%.*} ${image}:${v%%.*} ${image}:latest" ;;
+                *)
+                  tags="${tags} ${image}:latest" ;;
+              esac ;;
+          esac
+
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
+          echo "Tags: ${tags}"
+
+      - name: Log in to the registry
+        # Pull requests only build, they do not publish — so no login either.
+        #
+        # Not `secrets.GITEA_TOKEN`: the automatic Actions token is limited to
+        # the repository API and the registry rejects it with `unauthorized`.
+        # The secrets REGISTRY_USER and REGISTRY_TOKEN are required
+        # (Settings → Actions → Secrets); the token needs only `write:package`.
+        if: gitea.event_name != 'pull_request'
+        run: |
+          set -eu
+          echo "${{ secrets.REGISTRY_TOKEN }}" \
+            | docker login "${REGISTRY}" -u "${{ secrets.REGISTRY_USER }}" --password-stdin
+
+      - name: Build
+        run: |
+          set -eux
+          args=""
+          for t in ${{ steps.tags.outputs.tags }}; do args="${args} -t ${t}"; done
+          # The version the app reports (docu/release.md): a tag names it
+          # exactly (`0.2.0`), every other build is webui/package.json's version
+          # plus the commit (`0.2.0+2e3721d`). It also becomes kit.version.name,
+          # so open tabs notice the new build.
+          short=$(echo "${{ gitea.sha }}" | cut -c1-7)
+          case "${{ gitea.ref }}" in
+            refs/tags/v*) app_version="${{ gitea.ref_name }}"; app_version="${app_version#v}" ;;
+            *) app_version="$(node -p "require('./webui/package.json').version")+${short}" ;;
+          esac
+          # shellcheck disable=SC2086
+          docker build ${args} \
+            --build-arg "APP_VERSION=${app_version}" \
+            --label "org.opencontainers.image.source=${{ gitea.server_url }}/${{ gitea.repository }}" \
+            --label "org.opencontainers.image.revision=${{ gitea.sha }}" \
+            --label "org.opencontainers.image.created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            .
+
+      - name: Publish
+        if: gitea.event_name != 'pull_request'
+        run: |
+          set -eu
+          for t in ${{ steps.tags.outputs.tags }}; do
+            echo "--> ${t}"
+            docker push "${t}"
+          done
+
+      - name: Clean up
+        # The daemon is shared by all jobs; without this, every build's tags
+        # pile up there.
+        if: always()
+        run: |
+          set -eu
+          for t in ${{ steps.tags.outputs.tags }}; do docker rmi "${t}" || true; done
+          docker logout "${REGISTRY}" || true

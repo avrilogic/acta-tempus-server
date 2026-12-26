@@ -1,0 +1,706 @@
+syntax = "proto3";
+
+package acta.worktime.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// AttendanceService: the attendance days and the Stempeluhr. `user_id` of a
+// query names another member; that needs `attendance:read:all`.
+service AttendanceService {
+  // History lists the days between two instants on which something happened.
+  rpc History(HistoryRequest) returns (HistoryResponse);
+  // Today is what the header shows on every page: the one clock and the day so
+  // far, the running timer and the open session counted up to `server_now`.
+  rpc Today(TodayRequest) returns (TodayResponse);
+  // CalendarMonth lists every day of a month.
+  rpc CalendarMonth(CalendarMonthRequest) returns (CalendarMonthResponse);
+  // ClockIn is refused with `aborted` when the day is recorded from entries or
+  // a session is open.
+  rpc ClockIn(ClockInRequest) returns (ClockInResponse);
+  // ClockOut also books a running timer, at the same instant.
+  rpc ClockOut(ClockOutRequest) returns (ClockOutResponse);
+  // ResolveUnresolved settles a session of an earlier day that was never closed.
+  rpc ResolveUnresolved(ResolveUnresolvedRequest) returns (ResolveUnresolvedResponse);
+  rpc CorrectRecord(CorrectRecordRequest) returns (CorrectRecordResponse);
+  rpc DeleteRecord(DeleteRecordRequest) returns (DeleteRecordResponse);
+  // AddAbsence records a single day of the caller; `vacation` becomes a leave
+  // of one day.
+  rpc AddAbsence(AddAbsenceRequest) returns (AddAbsenceResponse);
+  // DeleteAbsence removes a day of absence or withdraws a leave.
+  rpc DeleteAbsence(DeleteAbsenceRequest) returns (DeleteAbsenceResponse);
+}
+
+// WorktimeService: contracts and the work-time settings of an organisation.
+service WorktimeService {
+  // GetSettings is what the work-time settings and the profile show, besides
+  // the holiday regions (HolidaysService/Regions). Special days and members are
+  // filled for whoever keeps the special days.
+  rpc GetSettings(GetSettingsRequest) returns (GetSettingsResponse);
+  // GetOwnContracts lists the caller's contracts for the profile.
+  rpc GetOwnContracts(GetOwnContractsRequest) returns (GetOwnContractsResponse);
+  // ListMemberWorktimes says for each member how they record today and what
+  // contract is valid.
+  rpc ListMemberWorktimes(ListMemberWorktimesRequest) returns (ListMemberWorktimesResponse);
+  // UpsertContract replaces the row that starts on the same day.
+  rpc UpsertContract(UpsertContractRequest) returns (UpsertContractResponse);
+  rpc DeleteContract(DeleteContractRequest) returns (DeleteContractResponse);
+  rpc ContractsForUser(ContractsForUserRequest) returns (ContractsForUserResponse);
+  // ContractDefaults proposes the values of a new contract row.
+  rpc ContractDefaults(ContractDefaultsRequest) returns (ContractDefaultsResponse);
+  rpc UpdateSettings(UpdateSettingsRequest) returns (UpdateSettingsResponse);
+  // UpdateLeaveSettings changes the fields that are set.
+  rpc UpdateLeaveSettings(UpdateLeaveSettingsRequest) returns (UpdateLeaveSettingsResponse);
+  // AddHoliday and DeleteHoliday are the short forms of WorktimeSpecialDaysService.
+  rpc AddHoliday(AddHolidayRequest) returns (AddHolidayResponse);
+  rpc DeleteHoliday(DeleteHolidayRequest) returns (DeleteHolidayResponse);
+}
+
+// WorktimeSpecialDaysService: holidays and closures of the organisation or of
+// one person (specs/010 D7).
+service WorktimeSpecialDaysService {
+  rpc List(WorktimeSpecialDaysServiceListRequest) returns (WorktimeSpecialDaysServiceListResponse);
+  rpc Add(WorktimeSpecialDaysServiceAddRequest) returns (WorktimeSpecialDaysServiceAddResponse);
+  rpc Delete(WorktimeSpecialDaysServiceDeleteRequest) returns (WorktimeSpecialDaysServiceDeleteResponse);
+}
+
+// WorktimeRecordingService: how working time is recorded from which day on, for
+// the organisation and for a person (specs/012 R4).
+service WorktimeRecordingService {
+  rpc Get(WorktimeRecordingServiceGetRequest) returns (WorktimeRecordingServiceGetResponse);
+  rpc SetDefault(SetDefaultRequest) returns (SetDefaultResponse);
+  rpc DeleteDefault(DeleteDefaultRequest) returns (DeleteDefaultResponse);
+  // SetPerson replaces the person's row that starts on the same day.
+  rpc SetPerson(SetPersonRequest) returns (SetPersonResponse);
+  rpc DeletePerson(DeletePersonRequest) returns (DeletePersonResponse);
+}
+
+// WorktimeModelsService: the work-time models of a team organisation (specs/012 Q1).
+service WorktimeModelsService {
+  rpc List(WorktimeModelsServiceListRequest) returns (WorktimeModelsServiceListResponse);
+  rpc Create(WorktimeModelsServiceCreateRequest) returns (WorktimeModelsServiceCreateResponse);
+  // Update changes the fields that are set.
+  rpc Update(WorktimeModelsServiceUpdateRequest) returns (WorktimeModelsServiceUpdateResponse);
+  rpc SetMode(SetModeRequest) returns (SetModeResponse);
+  rpc DeleteMode(DeleteModeRequest) returns (DeleteModeResponse);
+  rpc Delete(WorktimeModelsServiceDeleteRequest) returns (WorktimeModelsServiceDeleteResponse);
+}
+
+// NotificationRemindersService: the reminder job, for operations and tests.
+service NotificationRemindersService {
+  // Run sends what is due now; a reminder already sent is not sent again.
+  rpc Run(RunRequest) returns (RunResponse);
+}
+
+enum RecordingMode {
+  RECORDING_MODE_UNSPECIFIED = 0;
+  RECORDING_MODE_ENTRIES = 1;
+  RECORDING_MODE_CLOCK = 2;
+}
+
+// ModeSource: which timeline decided the mode of a day.
+enum ModeSource {
+  MODE_SOURCE_UNSPECIFIED = 0;
+  MODE_SOURCE_PERSON = 1;
+  MODE_SOURCE_MODEL = 2;
+  MODE_SOURCE_ORGANISATION = 3;
+  MODE_SOURCE_DEFAULT = 4;
+}
+
+enum RecordType {
+  RECORD_TYPE_UNSPECIFIED = 0;
+  RECORD_TYPE_WORK = 1;
+  RECORD_TYPE_BUSINESS_TRIP = 2;
+}
+
+enum AbsenceType {
+  ABSENCE_TYPE_UNSPECIFIED = 0;
+  ABSENCE_TYPE_VACATION = 1;
+  ABSENCE_TYPE_HOLIDAY = 2;
+  ABSENCE_TYPE_SICK = 3;
+  ABSENCE_TYPE_OTHER = 4;
+}
+
+enum AbsenceKind {
+  ABSENCE_KIND_UNSPECIFIED = 0;
+  // Leave from a company closure: shown, not deleted by the person.
+  ABSENCE_KIND_CLOSURE = 1;
+}
+
+enum DayHint {
+  DAY_HINT_UNSPECIFIED = 0;
+  // The breaks are shorter than the law asks for.
+  DAY_HINT_BREAK = 1;
+  // More than six hours without a break.
+  DAY_HINT_CONTINUOUS = 2;
+  // The timer runs since an earlier day.
+  DAY_HINT_OPEN_TIMER = 3;
+  // More project time than presence.
+  DAY_HINT_PROJECTS_OVER_PRESENCE = 4;
+}
+
+enum SpecialDayKind {
+  SPECIAL_DAY_KIND_UNSPECIFIED = 0;
+  SPECIAL_DAY_KIND_HOLIDAY = 1;
+  SPECIAL_DAY_KIND_CLOSURE = 2;
+}
+
+enum DefaultsSource {
+  DEFAULTS_SOURCE_UNSPECIFIED = 0;
+  DEFAULTS_SOURCE_MODEL = 1;
+  DEFAULTS_SOURCE_CONTRACT = 2;
+  DEFAULTS_SOURCE_ORGANISATION = 3;
+}
+
+message AttendanceRecord {
+  string id = 1;
+  string user_id = 2;
+  string org_id = 3;
+  // YYYY-MM-DD, the day of the clock-in.
+  string date = 4;
+  RecordType type = 5;
+  google.protobuf.Timestamp clocked_in = 6;
+  // Absent: still clocked in.
+  google.protobuf.Timestamp clocked_out = 7;
+  string note = 8;
+  bool unresolved = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+}
+
+message WorkAbsence {
+  string id = 1;
+  string org_id = 2;
+  // Absent: for the whole organisation, the person cannot delete it.
+  optional string user_id = 3;
+  // YYYY-MM-DD
+  string date = 4;
+  AbsenceType type = 5;
+  bool half_day = 6;
+  string note = 7;
+  AbsenceKind kind = 8;
+}
+
+message Block {
+  google.protobuf.Timestamp start = 1;
+  google.protobuf.Timestamp end = 2;
+}
+
+message AttendanceDay {
+  // YYYY-MM-DD
+  string date = 1;
+  repeated AttendanceRecord records = 2;
+  WorkAbsence absence = 3;
+  bool is_work_day = 4;
+  // A contract is valid on this day.
+  bool is_employed = 5;
+  // Daily target, 0 on holidays and weekends, halved on half holidays.
+  int32 target_sec = 6;
+  // The part of the target that leave, sickness or another absence covers.
+  int32 credit_sec = 7;
+  // Worked time in the day's mode.
+  int32 actual_sec = 8;
+  // actual_sec + credit_sec - target_sec
+  int32 saldo_sec = 9;
+  RecordingMode mode = 10;
+  ModeSource mode_source = 11;
+  optional string model_name = 12;
+  int32 presence_sec = 13;
+  int32 entries_sec = 14;
+  // The counted source as merged blocks.
+  repeated Block blocks = 15;
+  google.protobuf.Timestamp first_start = 16;
+  google.protobuf.Timestamp last_end = 17;
+  int32 break_sec = 18;
+  repeated DayHint hints = 19;
+}
+
+message HistoryRequest {
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to = 2;
+  optional string user_id = 3;
+}
+
+message HistoryResponse {
+  repeated AttendanceDay days = 1;
+}
+
+message TodayRequest {}
+
+message TodayResponse {
+  // Absent without an organisation. Its mode, records and absence are what the
+  // header and the clock show.
+  AttendanceDay day = 1;
+  google.protobuf.Timestamp server_now = 2;
+  // Today's session without an end.
+  AttendanceRecord open_record = 3;
+  // Yesterday's session without an end that nobody has settled.
+  AttendanceRecord unresolved_prev = 4;
+  // What is still to be worked today: half a day of leave covers half.
+  int32 daily_target_sec = 5;
+}
+
+message CalendarMonthRequest {
+  int32 year = 1;
+  // 1 to 12
+  int32 month = 2;
+  optional string user_id = 3;
+}
+
+message CalendarMonthResponse {
+  repeated AttendanceDay days = 1;
+}
+
+message ClockInRequest {
+  // Unspecified: work.
+  RecordType type = 1;
+  string note = 2;
+}
+
+message ClockInResponse {
+  string id = 1;
+  google.protobuf.Timestamp clocked_in = 2;
+}
+
+message ClockOutRequest {
+  string id = 1;
+  // Absent: the note stays.
+  optional string note = 2;
+}
+
+// BookedEntry: a time entry the running task became.
+message BookedEntry {
+  string id = 1;
+  string project_id = 2;
+  google.protobuf.Timestamp started_at = 3;
+  int32 duration_sec = 4;
+}
+
+message ClockOutResponse {
+  google.protobuf.Timestamp clocked_out = 1;
+  repeated BookedEntry entries = 2;
+}
+
+enum ResolveAction {
+  RESOLVE_ACTION_UNSPECIFIED = 0;
+  // The end was at `clocked_out`.
+  RESOLVE_ACTION_CORRECT = 1;
+  RESOLVE_ACTION_BUSINESS_TRIP = 2;
+  // The session does not count.
+  RESOLVE_ACTION_IGNORE = 3;
+}
+
+message ResolveUnresolvedRequest {
+  string id = 1;
+  ResolveAction action = 2;
+  google.protobuf.Timestamp clocked_out = 3;
+}
+
+message ResolveUnresolvedResponse {}
+
+// CorrectRecordRequest: what is absent stays as it is.
+message CorrectRecordRequest {
+  string id = 1;
+  google.protobuf.Timestamp clocked_in = 2;
+  google.protobuf.Timestamp clocked_out = 3;
+  RecordType type = 4;
+  optional string note = 5;
+}
+
+message CorrectRecordResponse {}
+
+message DeleteRecordRequest {
+  string id = 1;
+}
+
+message DeleteRecordResponse {}
+
+message AddAbsenceRequest {
+  // YYYY-MM-DD
+  string date = 1;
+  // Vacation, sick or other.
+  AbsenceType type = 2;
+  bool half_day = 3;
+  string note = 4;
+}
+
+message AddAbsenceResponse {
+  string id = 1;
+}
+
+message DeleteAbsenceRequest {
+  string id = 1;
+}
+
+message DeleteAbsenceResponse {}
+
+message WorkTimeContract {
+  string id = 1;
+  string user_id = 2;
+  string org_id = 3;
+  // Local midnight of the first day.
+  google.protobuf.Timestamp valid_from = 4;
+  // 0 = left the organisation.
+  double weekly_hours_target = 5;
+  string note = 6;
+  // Absent: no leave account.
+  optional double leave_days_per_year = 7;
+  // ISO weekdays; empty: those of the organisation.
+  repeated int32 work_days = 8;
+  // Personal organisations: another employer starts a new employment.
+  string employer = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+
+message SpecialDay {
+  string id = 1;
+  // Absent: for everybody in the organisation.
+  optional string user_id = 2;
+  SpecialDayKind kind = 3;
+  bool half_day = 4;
+  // YYYY-MM-DD
+  string date_from = 5;
+  string date_to = 6;
+  // Repeats every year from its own year on.
+  bool yearly = 7;
+  string note = 8;
+}
+
+message MemberName {
+  string id = 1;
+  string name = 2;
+}
+
+message GetSettingsRequest {}
+
+message GetSettingsResponse {
+  double weekly_hours_target = 1;
+  // ISO weekdays.
+  repeated int32 work_days = 2;
+  bool leave_approval = 3;
+  // MM-DD; empty: no deadline.
+  string leave_carryover_until = 4;
+  // Proposed for new contracts; absent: none.
+  optional double default_leave_days = 5;
+  repeated SpecialDay special_days = 6;
+  repeated MemberName members = 7;
+}
+
+message GetOwnContractsRequest {}
+
+message GetOwnContractsResponse {
+  // By their first day.
+  repeated WorkTimeContract contracts = 1;
+  // Members see their contracts; admins and the owner of a personal
+  // organisation keep them.
+  bool contracts_editable = 2;
+  // Of the contract valid today; absent: none.
+  optional double active_weekly_hours = 3;
+}
+
+message RecordingToday {
+  RecordingMode mode = 1;
+  ModeSource source = 2;
+  optional string model_id = 3;
+  optional string model_name = 4;
+}
+
+message MemberWorktime {
+  string user_id = 1;
+  RecordingToday recording = 2;
+  bool has_contract = 3;
+  // Of the contract valid today; absent: none.
+  optional double active_weekly_hours = 4;
+  optional string active_contract_id = 5;
+}
+
+message ListMemberWorktimesRequest {}
+
+message ListMemberWorktimesResponse {
+  repeated MemberWorktime members = 1;
+}
+
+message UpsertContractRequest {
+  // Absent: the caller.
+  optional string user_id = 1;
+  // YYYY-MM-DD
+  string valid_from = 2;
+  double weekly_hours_target = 3;
+  string note = 4;
+  // Absent: no leave account.
+  optional double leave_days_per_year = 5;
+  // ISO weekdays; empty: those of the organisation.
+  repeated int32 work_days = 6;
+  // Kept in personal organisations only.
+  string employer = 7;
+}
+
+message UpsertContractResponse {
+  string id = 1;
+}
+
+message DeleteContractRequest {
+  string id = 1;
+}
+
+message DeleteContractResponse {}
+
+message ContractsForUserRequest {
+  string user_id = 1;
+}
+
+message ContractsForUserResponse {
+  // By their first day.
+  repeated WorkTimeContract contracts = 1;
+}
+
+message ContractDefaultsRequest {
+  // Absent: the caller.
+  optional string user_id = 1;
+  // YYYY-MM-DD
+  string valid_from = 2;
+}
+
+message ContractDefaultsResponse {
+  double weekly_hours = 1;
+  // ISO weekdays; empty: those of the organisation.
+  repeated int32 work_days = 2;
+  optional double leave_days = 3;
+  DefaultsSource source = 4;
+}
+
+message UpdateSettingsRequest {
+  // Kept in team organisations only.
+  double weekly_hours_target = 1;
+  // ISO weekdays.
+  repeated int32 work_days = 2;
+}
+
+message UpdateSettingsResponse {}
+
+message UpdateLeaveSettingsRequest {
+  optional bool leave_approval = 1;
+  // MM-DD; empty: no deadline.
+  optional string leave_carryover_until = 2;
+  optional double default_leave_days = 3;
+  // New contracts get no proposal any more.
+  bool clear_default_leave_days = 4;
+}
+
+message UpdateLeaveSettingsResponse {}
+
+message AddHolidayRequest {
+  // YYYY-MM-DD
+  string date = 1;
+  string note = 2;
+  bool half_day = 3;
+}
+
+message AddHolidayResponse {
+  string id = 1;
+}
+
+message DeleteHolidayRequest {
+  string id = 1;
+}
+
+message DeleteHolidayResponse {}
+
+message WorktimeSpecialDaysServiceListRequest {}
+
+message WorktimeSpecialDaysServiceListResponse {
+  // By their first day.
+  repeated SpecialDay special_days = 1;
+}
+
+message WorktimeSpecialDaysServiceAddRequest {
+  SpecialDayKind kind = 1;
+  bool half_day = 2;
+  // YYYY-MM-DD
+  string date_from = 3;
+  // Absent: one day.
+  optional string date_to = 4;
+  // Every year from this one on; a single day only.
+  bool yearly = 5;
+  string note = 6;
+  // Absent: for everybody in the organisation.
+  optional string user_id = 7;
+}
+
+message WorktimeSpecialDaysServiceAddResponse {
+  string id = 1;
+}
+
+message WorktimeSpecialDaysServiceDeleteRequest {
+  string id = 1;
+}
+
+message WorktimeSpecialDaysServiceDeleteResponse {}
+
+// ModeRow: a row of a timeline, valid from its day on.
+message ModeRow {
+  string id = 1;
+  // Absent: the organisation's default.
+  optional string model_id = 2;
+  // YYYY-MM-DD
+  string valid_from = 3;
+  RecordingMode mode = 4;
+}
+
+// Assignment: a person's setting from a day on.
+message Assignment {
+  string id = 1;
+  string user_id = 2;
+  // YYYY-MM-DD
+  string valid_from = 3;
+  // Absent: no model.
+  optional string model_id = 4;
+  // Unspecified: as the model or the organisation has it.
+  RecordingMode mode = 5;
+}
+
+message ModelName {
+  string id = 1;
+  string name = 2;
+}
+
+message WorktimeRecordingServiceGetRequest {
+  // Absent: the caller.
+  optional string user_id = 1;
+}
+
+message WorktimeRecordingServiceGetResponse {
+  RecordingToday today = 1;
+  repeated ModeRow organisation = 2;
+  repeated Assignment person = 3;
+  repeated ModelName models = 4;
+  // The caller may change the person's rows.
+  bool editable = 5;
+  // The caller may change the organisation's rows.
+  bool default_editable = 6;
+}
+
+message SetDefaultRequest {
+  // YYYY-MM-DD
+  string valid_from = 1;
+  RecordingMode mode = 2;
+}
+
+message SetDefaultResponse {
+  string id = 1;
+}
+
+message DeleteDefaultRequest {
+  string id = 1;
+}
+
+message DeleteDefaultResponse {}
+
+message SetPersonRequest {
+  string user_id = 1;
+  // YYYY-MM-DD
+  string valid_from = 2;
+  // Absent: no model.
+  optional string model_id = 3;
+  // Unspecified: as the model or the organisation has it.
+  RecordingMode mode = 4;
+  // Also a contract row from that day with the model's defaults.
+  bool create_contract = 5;
+}
+
+message SetPersonResponse {
+  string id = 1;
+}
+
+message DeletePersonRequest {
+  string id = 1;
+}
+
+message DeletePersonResponse {}
+
+message WorkModel {
+  string id = 1;
+  string name = 2;
+  // Valid today.
+  RecordingMode mode = 3;
+  repeated ModeRow modes = 4;
+  // What a new contract starts with; absent or empty: as the organisation has it.
+  optional double weekly_hours = 5;
+  repeated int32 work_days = 6;
+  optional double leave_days = 7;
+  // Assigned to it today.
+  int32 people = 8;
+}
+
+message WorktimeModelsServiceListRequest {}
+
+message WorktimeModelsServiceListResponse {
+  // By name.
+  repeated WorkModel models = 1;
+}
+
+message WorktimeModelsServiceCreateRequest {
+  string name = 1;
+  RecordingMode mode = 2;
+  optional double weekly_hours = 3;
+  repeated int32 work_days = 4;
+  optional double leave_days = 5;
+}
+
+message WorktimeModelsServiceCreateResponse {
+  string id = 1;
+}
+
+message WorktimeModelsServiceUpdateRequest {
+  string id = 1;
+  optional string name = 2;
+  optional double weekly_hours = 3;
+  repeated int32 work_days = 4;
+  optional double leave_days = 5;
+  // Back to what the organisation has.
+  bool clear_weekly_hours = 6;
+  bool clear_work_days = 7;
+  bool clear_leave_days = 8;
+}
+
+message WorktimeModelsServiceUpdateResponse {}
+
+message SetModeRequest {
+  // The model.
+  string id = 1;
+  // YYYY-MM-DD
+  string valid_from = 2;
+  RecordingMode mode = 3;
+}
+
+message SetModeResponse {
+  // The row.
+  string id = 1;
+}
+
+message DeleteModeRequest {
+  // The row.
+  string id = 1;
+}
+
+message DeleteModeResponse {}
+
+message WorktimeModelsServiceDeleteRequest {
+  string id = 1;
+}
+
+message WorktimeModelsServiceDeleteResponse {}
+
+message RunRequest {
+  // As of another moment; absent: now.
+  google.protobuf.Timestamp now = 1;
+}
+
+// RunResponse: how many reminders went out, by kind.
+message RunResponse {
+  int32 timers = 1;
+  int32 attendance = 2;
+  int32 missing = 3;
+  int32 carryover = 4;
+  // Old notifications removed.
+  int32 pruned = 5;
+}

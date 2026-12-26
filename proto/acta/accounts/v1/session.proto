@@ -1,0 +1,93 @@
+syntax = "proto3";
+
+package acta.accounts.v1;
+
+import "acta/accounts/v1/accounts.proto";
+import "acta/accounts/v1/organization.proto";
+
+// SessionService: signing in and out, and who is signed in.
+service SessionService {
+  // SignIn opens a session and sets its cookie. Five failures for one address
+  // block it for 15 minutes (`resource_exhausted`).
+  rpc SignIn(SignInRequest) returns (SignInResponse);
+  // SignOut ends the session of the cookie, if there is one, and the cookie.
+  rpc SignOut(SignOutRequest) returns (SignOutResponse);
+  // Me returns what the frame of every page needs. It runs on every start of
+  // the app; entries, projects, people and the clock have calls of their own.
+  rpc Me(MeRequest) returns (MeResponse);
+  // GetDoor is what the address of an organisation, /enter/<slug>, shows
+  // before the sign-in (specs/020).
+  rpc GetDoor(GetDoorRequest) returns (GetDoorResponse);
+}
+
+// The account with the role it holds in its active organisation.
+message CurrentUser {
+  string id = 1;
+  string email = 2;
+  string username = 3;
+  string first_name = 4;
+  string last_name = 5;
+  Role role = 6;
+  bool is_superadmin = 7;
+  AccountKind account_kind = 8;
+  // Absent without an organisation.
+  optional string org_id = 9;
+  string initials = 10;
+  string color = 11;
+  string job_title = 12;
+  Locale locale = 13;
+}
+
+message Me {
+  CurrentUser current_user = 1;
+  // The active organisation; absent without one, as are its uploads.
+  Organization organization = 2;
+  UploadPolicy uploads = 3;
+  repeated Membership memberships = 4;
+  int32 unread_notifications = 5;
+  // The person goes through the setup first.
+  bool needs_onboarding = 6;
+  // Open reports to the developers; 0 for everybody but platform admins.
+  int32 open_agent_reports = 7;
+  // "Fehler melden" in the user menu.
+  bool person_reports_enabled = 8;
+  // The app is at app.<host> and the organisations are at <slug>.<host>.
+  // Without it their address is the path /enter/<slug>.
+  bool org_hosts = 9;
+}
+
+message SignInRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message SignInResponse {
+  // The same as from Me, so the app starts without a second call.
+  Me me = 1;
+}
+
+message SignOutRequest {}
+
+message SignOutResponse {}
+
+message MeRequest {}
+
+message MeResponse {
+  Me me = 1;
+}
+
+message GetDoorRequest {
+  string slug = 1;
+}
+
+message GetDoorResponse {
+  // Absent for an unknown address, and for a personal space, which looks the same.
+  Door door = 1;
+}
+
+message Door {
+  string name = 1;
+  string color = 2;
+  // The picture is at /api/org/logo/<slug>.
+  bool has_logo = 3;
+}

@@ -1,0 +1,109 @@
+# The checks of CLAUDE.md on every push and pull request. A runner may take only
+# one job at a time, so each job does all it can in one place.
+#
+# This workflow does NOT gate the image: image.yml builds and publishes it without
+# waiting (docu/docker.md).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  RUST_VERSION: '1.99.1'
+  CARGO_TERM_COLOR: never
+
+jobs:
+  web:
+    name: Contract and web app
+    runs-on: ubuntu-latest
+    # The lock file is written by npm 11; the runner's own image has npm 10.
+    container: node:26-bookworm
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+        working-directory: webui
+      - name: buf lint and generate
+        run: npm run gen
+        working-directory: webui
+      - name: Generated code is checked in
+        run: |
+          git config --global --add safe.directory "$PWD"
+          changes=$(git status --porcelain)
+          if [ -n "$changes" ]; then
+            echo "::error::npm run gen changed checked-in files"
+            echo "$changes"
+            exit 1
+          fi
+      - run: npm run check
+        working-directory: webui
+      - run: npm run lint
+        working-directory: webui
+      - run: npm test
+        working-directory: webui
+
+  # The program with the web app inside: the tests of the crates, then the
+  # Playwright suite (webui/e2e/), both on PostgreSQL and on SQLite.
+  backend:
+    name: Backend and browser tests
+    runs-on: ubuntu-latest
+    container: node:26-bookworm
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: acta
+          POSTGRES_PASSWORD: acta
+          POSTGRES_DB: acta_tempus_e2e
+    env:
+      # Day boundaries in the tests and the app are local time.
+      TZ: Europe/Berlin
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust
+        run: |
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal \
+            -c clippy -c rustfmt --default-toolchain "$RUST_VERSION"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            backend/target
+          key: cargo-${{ env.RUST_VERSION }}-${{ hashFiles('backend/Cargo.lock') }}
+          restore-keys: cargo-${{ env.RUST_VERSION }}-
+      - run: cargo fmt --all --check
+        working-directory: backend
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        working-directory: backend
+      - name: cargo test on SQLite
+        run: cargo test --workspace --locked --no-fail-fast
+        working-directory: backend
+      # Each test makes a database of its own on this server.
+      - name: cargo test on PostgreSQL
+        run: cargo test --workspace --exclude acta-rules --locked --no-fail-fast
+        working-directory: backend
+        env:
+          TEST_DATABASE_URL: postgres://acta:acta@postgres:5432
+      - run: npm ci
+        working-directory: webui
+      # Puts the web app where the program embeds it.
+      - run: npm run build:embed
+        working-directory: webui
+      - run: cargo build --locked
+        working-directory: backend
+      # For the fixtures of the browser tests on SQLite.
+      - run: cargo build --locked -p acta-platform --features testdb --example sql
+        working-directory: backend
+      - run: npx playwright install --with-deps chromium
+        working-directory: webui
+      - name: Browser tests on PostgreSQL
+        run: npm run test:e2e
+        working-directory: webui
+        env:
+          E2E_DATABASE_URL: postgres://acta:acta@postgres:5432/acta_tempus_e2e
+      - name: Browser tests on SQLite
+        run: npm run test:e2e
+        working-directory: webui
+        env:
+          E2E_DATABASE_URL: sqlite:/tmp/acta_e2e

@@ -1,0 +1,150 @@
+syntax = "proto3";
+
+package acta.accounts.v1;
+
+import "acta/accounts/v1/accounts.proto";
+import "acta/accounts/v1/invites.proto";
+import "google/protobuf/timestamp.proto";
+
+// PeopleService: the people of the active organisation. Their contracts and
+// how they record working time are in the area `worktime`.
+service PeopleService {
+  // ListPeople lists the members and the former members who still have
+  // bookings here: their names stay in the reports. By first name.
+  rpc ListPeople(ListPeopleRequest) returns (ListPeopleResponse);
+  // ListMembers is the members page of an org admin: the members, the pending
+  // e-mail invitations and the join links.
+  rpc ListMembers(ListMembersRequest) returns (ListMembersResponse);
+  // CreateMember makes an account in this organisation, for people without
+  // access to their e-mail.
+  rpc CreateMember(CreateMemberRequest) returns (CreateMemberResponse);
+  // InviteMember invites an address; a pending invitation for the same address
+  // is replaced. An existing account is told in the app.
+  rpc InviteMember(InviteMemberRequest) returns (InviteMemberResponse);
+  rpc CreateLink(CreateLinkRequest) returns (CreateLinkResponse);
+  // RevokeInvite withdraws an invitation or a join link.
+  rpc RevokeInvite(RevokeInviteRequest) returns (RevokeInviteResponse);
+  // ResetPassword sets a member's password and signs them out everywhere.
+  // Refused for an account that also belongs to another organisation.
+  rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse);
+  rpc SetMemberRole(SetMemberRoleRequest) returns (SetMemberRoleResponse);
+  // RemoveMember ends a membership; the account and its bookings stay.
+  rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse);
+}
+
+message Person {
+  string id = 1;
+  string email = 2;
+  string username = 3;
+  string first_name = 4;
+  string last_name = 5;
+  // `member` also for somebody who is none any more.
+  Role role = 6;
+  bool is_superadmin = 7;
+  AccountKind account_kind = 8;
+  string initials = 9;
+  string color = 10;
+  string job_title = 11;
+  // False: has left, but has bookings here.
+  bool is_member = 12;
+}
+
+message Member {
+  Person person = 1;
+  // Also a member elsewhere: password and account stay with the person.
+  bool shared_account = 2;
+}
+
+// An e-mail invitation (`email` set, single use) or a join link.
+message Invite {
+  string id = 1;
+  // The secret part of /join/<token>.
+  string token = 2;
+  optional string email = 3;
+  Role role = 4;
+  string label = 5;
+  InviteStatus status = 6;
+  // Absent = unlimited.
+  optional int32 max_uses = 7;
+  int32 use_count = 8;
+  google.protobuf.Timestamp created_at = 9;
+  // Absent = never.
+  google.protobuf.Timestamp expires_at = 10;
+}
+
+message ListPeopleRequest {}
+
+message ListPeopleResponse {
+  repeated Person people = 1;
+}
+
+message ListMembersRequest {}
+
+message ListMembersResponse {
+  repeated Member members = 1;
+  repeated Invite invites = 2;
+  repeated Invite links = 3;
+}
+
+message CreateMemberRequest {
+  string email = 1;
+  string username = 2;
+  string first_name = 3;
+  string last_name = 4;
+  string job_title = 5;
+  string password = 6;
+  // Org admin or member; anything else is a member.
+  Role role = 7;
+}
+
+message CreateMemberResponse {
+  string id = 1;
+}
+
+message InviteMemberRequest {
+  string email = 1;
+  Role role = 2;
+}
+
+message InviteMemberResponse {
+  Invite invite = 1;
+}
+
+message CreateLinkRequest {
+  Role role = 1;
+  string label = 2;
+  // 0 = never.
+  int32 expires_in_days = 3;
+  // 0 = unlimited.
+  int32 max_uses = 4;
+}
+
+message CreateLinkResponse {
+  Invite link = 1;
+}
+
+message RevokeInviteRequest {
+  string id = 1;
+}
+
+message RevokeInviteResponse {}
+
+message ResetPasswordRequest {
+  string user_id = 1;
+  string password = 2;
+}
+
+message ResetPasswordResponse {}
+
+message SetMemberRoleRequest {
+  string user_id = 1;
+  Role role = 2;
+}
+
+message SetMemberRoleResponse {}
+
+message RemoveMemberRequest {
+  string user_id = 1;
+}
+
+message RemoveMemberResponse {}

@@ -1,0 +1,541 @@
+//! Personal API keys for the MCP service (specs/013 US1, research R3). A key
+//! is `atk_<lookup>_<secret>`: the lookup finds the row, only SHA-256 of the
+//! secret is stored. 256 random bits make guessing pointless, so a fast hash is
+//! enough and no request can be turned into CPU work.
+
+use std::fmt;
+
+use acta_platform::db::{self, AssertSqlSafe, FromRow, Json};
+use acta_platform::ids::new_id;
+use acta_platform::{App, Error, Result, now_ms};
+use acta_rules::agent::text::{trim, utf16_len};
+use acta_rules::permissions::{Ability, Role, Standing, can};
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use sha2::{Digest, Sha256};
+use subtle::ConstantTimeEq;
+
+pub const KEY_PREFIX: &str = "atk_";
+pub const MAX_ACTIVE_KEYS: i64 = 20;
+pub const EXPIRY_DAYS: [i32; 4] = [30, 90, 180, 365];
+/// A personal organisation has no setting; its ceiling is the maximum (FR-031).
+pub const PERSONAL_CEILING: i32 = 90;
+/// The abilities the right "Stammdaten" needs in the key's organisation (specs/015 R2).
+pub const MASTERDATA_ABILITIES: [Ability; 3] =
+    [Ability::ProjectsManage, Ability::CustomersManage, Ability::ActivitiesManage];
+const DAY_MS: i64 = 24 * 60 * 60 * 1000;
+const TOUCH_MS: i64 = 60 * 1000;
+const LOOKUP_LEN: usize = 16;
+const SECRET_LEN: usize = 43;
+
+/// What a key may do.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ApiKeyScope {
+    Read,
+    Describe,
+    Book,
+    Masterdata,
+}
+
+impl ApiKeyScope {
+    /// In the order they are stored and shown.
+    pub const ALL: [Self; 4] = [Self::Read, Self::Describe, Self::Book, Self::Masterdata];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Read => "read",
+            Self::Describe => "describe",
+            Self::Book => "book",
+            Self::Masterdata => "masterdata",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|scope| scope.as_str() == s)
+    }
+}
+
+/// A stored key without the hash of its secret, which stays in [`verify_key`].
+#[derive(Clone, Debug, FromRow)]
+pub struct KeyRow {
+    pub id: String,
+    pub user_id: String,
+    pub org_id: String,
+    pub name: String,
+    /// The public half; `atk_<lookup>` is shown.
+    pub lookup: String,
+    /// As stored; [`normalize_scopes`] reads them.
+    pub scopes: Json<Vec<String>>,
+    pub write_window_days: i32,
+    pub write_window_unlimited: bool,
+    pub expires_at: i64,
+    pub created_at: i64,
+    pub last_used_at: Option<i64>,
+    pub revoked_at: Option<i64>,
+}
+
+impl KeyRow {
+    pub fn prefix(&self) -> String {
+        format!("{KEY_PREFIX}{}", self.lookup)
+    }
+}
+
+const COLUMNS: &str = "k.id, k.user_id, k.org_id, k.name, k.lookup, k.scopes, k.write_window_days,
+    k.write_window_unlimited, k.expires_at, k.created_at, k.last_used_at, k.revoked_at";
+
+fn hash_secret(secret: &str) -> String {
+    hex::encode(Sha256::digest(secret.as_bytes()))
+}
+
+/// The two halves of a key.
+#[derive(Clone)]
+pub struct KeyParts {
+    pub lookup: String,
+    secret: String,
+}
+
+impl fmt::Debug for KeyParts {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "KeyParts {{ lookup: {:?}, .. }}", self.lookup)
+    }
+}
+
+impl KeyParts {
+    /// The whole key, to be shown once.
+    fn key(&self) -> String {
+        format!("{KEY_PREFIX}{}_{}", self.lookup, self.secret)
+    }
+}
+
+fn generate_key() -> KeyParts {
+    KeyParts {
+        lookup: hex::encode(rand::random::<[u8; 8]>()),
+        secret: URL_SAFE_NO_PAD.encode(rand::random::<[u8; 32]>()),
+    }
+}
+
+/// The parts of a bearer key, or `None` when the `Authorization` header is not
+/// a key at all.
+pub fn parse_key(authorization: Option<&str>) -> Option<KeyParts> {
+    let (scheme, token) = trim(authorization?).split_once(char::is_whitespace)?;
+    let (lookup, secret) = token.trim_start().strip_prefix(KEY_PREFIX)?.split_once('_')?;
+    let hex = |b: u8| matches!(b, b'0'..=b'9' | b'a'..=b'f');
+    let base64 = |b: u8| b.is_ascii_alphanumeric() || b == b'-' || b == b'_';
+    let known = scheme.eq_ignore_ascii_case("bearer")
+        && lookup.len() == LOOKUP_LEN
+        && lookup.bytes().all(hex)
+        && secret.len() == SECRET_LEN
+        && secret.bytes().all(base64);
+    known.then(|| KeyParts { lookup: lookup.to_owned(), secret: secret.to_owned() })
+}
+
+/// The key's row when the secret matches, the key is neither revoked nor
+/// expired and the account is not locked.
+pub async fn verify_key(app: &App, parts: &KeyParts) -> Result<Option<KeyRow>> {
+    #[derive(FromRow)]
+    struct Stored {
+        #[sqlx(flatten)]
+        key: KeyRow,
+        secret_hash: String,
+        locked: bool,
+    }
+    let sql = format!(
+        "select {COLUMNS}, k.secret_hash, u.disabled_at is not null as locked
+         from api_keys k join users u on u.id = k.user_id where k.lookup = $1"
+    );
+    let row: Option<Stored> =
+        db::query_as(AssertSqlSafe(sql)).bind(&parts.lookup).fetch_optional(&app.db).await?;
+    let presented = hash_secret(&parts.secret);
+    Ok(row
+        .filter(|r| bool::from(r.secret_hash.as_bytes().ct_eq(presented.as_bytes())))
+        .filter(|r| !r.locked && r.key.revoked_at.is_none() && r.key.expires_at > now_ms())
+        .map(|r| r.key))
+}
+
+/// Writes `last_used_at` at most once a minute.
+pub async fn touch_last_used(app: &App, key: &KeyRow) -> Result<()> {
+    let now = now_ms();
+    if key.last_used_at.is_some_and(|at| now - at < TOUCH_MS) {
+        return Ok(());
+    }
+    db::query(
+        "update api_keys set last_used_at = $2
+         where id = $1 and (last_used_at is null or last_used_at < $3)",
+    )
+    .bind(&key.id)
+    .bind(now)
+    .bind(now - TOUCH_MS)
+    .execute(&app.db)
+    .await?;
+    Ok(())
+}
+
+/// Rights as stored: `read` always, the rest in a fixed order.
+pub fn normalize_scopes(scopes: &[impl AsRef<str>]) -> Vec<ApiKeyScope> {
+    let has = |scope: ApiKeyScope| scopes.iter().any(|s| s.as_ref() == scope.as_str());
+    ApiKeyScope::ALL.into_iter().filter(|s| *s == ApiKeyScope::Read || has(*s)).collect()
+}
+
+/// The person may manage master data in the organisation of that membership
+/// (specs/015 R2).
+pub fn may_manage_master_data(role: Option<Role>, personal: bool) -> bool {
+    role.is_some_and(|role| {
+        let standing = Standing { role, solo: personal, has_org: true, superadmin: false };
+        MASTERDATA_ABILITIES.into_iter().all(|ability| can(standing, ability))
+    })
+}
+
+/// The key's window counts as unlimited only in a personal organisation
+/// (specs/015 R1). An unlimited key is stored with the flag and 90 days (R2): a
+/// pod of the previous release that changes the window keeps the flag but
+/// writes other days, so only both together mean unlimited.
+pub fn is_unlimited(key: &KeyRow, personal: bool) -> bool {
+    personal && key.write_window_unlimited && key.write_window_days == PERSONAL_CEILING
+}
+
+/// An organisation of the person and what a key may do there.
+#[derive(Clone, Debug, Default)]
+pub struct OrgOption {
+    pub id: String,
+    pub name: String,
+    pub personal: bool,
+    pub allowed: bool,
+    pub ceiling: i32,
+    /// "Unbegrenzt" may be chosen: personal organisations only (specs/015).
+    pub unlimited_allowed: bool,
+    /// The right "Stammdaten" may be granted (specs/015 R2).
+    pub masterdata_allowed: bool,
+}
+
+/// The person's organisations, whether keys are allowed there and their
+/// ceiling (FR-005).
+pub async fn key_options(app: &App, user_id: &str) -> Result<Vec<OrgOption>> {
+    #[derive(FromRow)]
+    struct Row {
+        id: String,
+        name: String,
+        personal: bool,
+        agent_access: bool,
+        ceiling: i32,
+        role: String,
+    }
+    let rows: Vec<Row> = db::query_as(
+        "select o.id, o.name, o.kind = 'personal' as personal, o.agent_access,
+                o.agent_write_window_max as ceiling, m.role
+         from memberships m join organizations o on o.id = m.org_id
+         where m.user_id = $1 order by personal desc, o.name",
+    )
+    .bind(user_id)
+    .fetch_all(&app.db)
+    .await?;
+    let option = |r: Row| OrgOption {
+        allowed: r.personal || r.agent_access,
+        ceiling: if r.personal { PERSONAL_CEILING } else { r.ceiling },
+        unlimited_allowed: r.personal,
+        masterdata_allowed: may_manage_master_data(Role::parse(&r.role), r.personal),
+        id: r.id,
+        name: r.name,
+        personal: r.personal,
+    };
+    Ok(rows.into_iter().map(option).collect())
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InactiveReason {
+    /// The person has left the organisation.
+    Membership,
+    /// The organisation has switched agents off.
+    AgentAccess,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ApiKeyState {
+    Active,
+    Expired,
+    Revoked,
+    Inactive(InactiveReason),
+}
+
+#[derive(Clone, Debug)]
+pub struct KeyListItem {
+    pub id: String,
+    pub name: String,
+    pub prefix: String,
+    pub org_id: String,
+    pub org_name: String,
+    pub scopes: Vec<ApiKeyScope>,
+    /// `None`: unbegrenzt (specs/015).
+    pub write_window_days: Option<i32>,
+    pub effective_window_days: Option<i32>,
+    pub expires_at: i64,
+    pub created_at: i64,
+    pub last_used_at: Option<i64>,
+    pub revoked_at: Option<i64>,
+    pub state: ApiKeyState,
+}
+
+pub async fn list_keys(app: &App, user_id: &str) -> Result<Vec<KeyListItem>> {
+    #[derive(FromRow)]
+    struct Row {
+        #[sqlx(flatten)]
+        key: KeyRow,
+        org_name: String,
+        personal: bool,
+        agent_access: bool,
+        ceiling: i32,
+        member: bool,
+    }
+    let sql = format!(
+        "select {COLUMNS}, o.name as org_name, o.kind = 'personal' as personal, o.agent_access,
+                o.agent_write_window_max as ceiling, m.user_id is not null as member
+         from api_keys k join organizations o on o.id = k.org_id
+         left join memberships m on m.user_id = k.user_id and m.org_id = k.org_id
+         where k.user_id = $1 order by k.created_at desc, k.id desc"
+    );
+    let rows: Vec<Row> = db::query_as(AssertSqlSafe(sql)).bind(user_id).fetch_all(&app.db).await?;
+    let now = now_ms();
+    let item = |r: Row| {
+        let key = r.key;
+        let state = if key.revoked_at.is_some() {
+            ApiKeyState::Revoked
+        } else if key.expires_at <= now {
+            ApiKeyState::Expired
+        } else if !r.member {
+            ApiKeyState::Inactive(InactiveReason::Membership)
+        } else if !r.personal && !r.agent_access {
+            ApiKeyState::Inactive(InactiveReason::AgentAccess)
+        } else {
+            ApiKeyState::Active
+        };
+        let ceiling = if r.personal { PERSONAL_CEILING } else { r.ceiling };
+        let days = (!is_unlimited(&key, r.personal)).then_some(key.write_window_days);
+        KeyListItem {
+            prefix: key.prefix(),
+            scopes: normalize_scopes(&key.scopes),
+            write_window_days: days,
+            effective_window_days: days.map(|d| d.min(ceiling)),
+            state,
+            id: key.id,
+            name: key.name,
+            org_id: key.org_id,
+            org_name: r.org_name,
+            expires_at: key.expires_at,
+            created_at: key.created_at,
+            last_used_at: key.last_used_at,
+            revoked_at: key.revoked_at,
+        }
+    };
+    Ok(rows.into_iter().map(item).collect())
+}
+
+fn clean_name(name: &str) -> Result<String> {
+    let value = trim(name);
+    if !(1..=60).contains(&utf16_len(value)) {
+        return Err(Error::invalid("Der Name braucht 1 bis 60 Zeichen."));
+    }
+    Ok(value.to_owned())
+}
+
+/// The stored window, days and flag: a number of days, or `None` for
+/// unbegrenzt, which keeps 90 days so the previous release reads at most 90
+/// (specs/015 R1).
+fn check_window(days: Option<i32>, option: &OrgOption) -> Result<(i32, bool)> {
+    let Some(days) = days else {
+        if !option.unlimited_allowed {
+            return Err(Error::invalid(
+                "Ein unbegrenztes Schreibfenster gibt es nur in der persönlichen Organisation.",
+            ));
+        }
+        return Ok((PERSONAL_CEILING, true));
+    };
+    if !(0..=PERSONAL_CEILING).contains(&days) {
+        return Err(Error::invalid("Das Schreibfenster muss zwischen 0 und 90 Tagen liegen."));
+    }
+    if days > option.ceiling {
+        return Err(Error::invalid(format!("Deine Organisation erlaubt höchstens {} Tage.", option.ceiling)));
+    }
+    Ok((days, false))
+}
+
+/// "Stammdaten" only where the person manages master data (specs/015 R2).
+fn check_scopes(scopes: &[ApiKeyScope], option: &OrgOption) -> Result<Json<Vec<&'static str>>> {
+    if scopes.contains(&ApiKeyScope::Masterdata) && !option.masterdata_allowed {
+        return Err(Error::forbidden("Stammdaten darfst du in dieser Organisation nicht verwalten."));
+    }
+    let names: Vec<&str> = scopes.iter().map(|s| s.as_str()).collect();
+    Ok(Json(normalize_scopes(&names).into_iter().map(ApiKeyScope::as_str).collect()))
+}
+
+#[derive(Clone, Debug)]
+pub struct NewKey {
+    pub name: String,
+    pub org_id: String,
+    pub scopes: Vec<ApiKeyScope>,
+    /// `None`: unbegrenzt.
+    pub write_window_days: Option<i32>,
+    pub expires_in_days: i32,
+}
+
+pub struct CreatedKey {
+    pub id: String,
+    /// The whole key; it exists only here.
+    pub key: String,
+    pub prefix: String,
+}
+
+impl fmt::Debug for CreatedKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "CreatedKey {{ id: {:?}, prefix: {:?}, .. }}", self.id, self.prefix)
+    }
+}
+
+pub async fn create_key(app: &App, user_id: &str, input: &NewKey) -> Result<CreatedKey> {
+    let options = key_options(app, user_id).await?;
+    let option = options
+        .iter()
+        .find(|o| o.id == input.org_id)
+        .ok_or_else(|| Error::not_found("Organisation nicht gefunden."))?;
+    if !option.allowed {
+        return Err(Error::forbidden("Agent-Zugriff ist in dieser Organisation ausgeschaltet."));
+    }
+    if !EXPIRY_DAYS.contains(&input.expires_in_days) {
+        return Err(Error::invalid("Ungültige Laufzeit."));
+    }
+    let name = clean_name(&input.name)?;
+    let (days, unlimited) = check_window(input.write_window_days, option)?;
+    let scopes = check_scopes(&input.scopes, option)?;
+
+    let now = now_ms();
+    let mut tx = app.db.begin().await?;
+    // One at a time per person: two calls at once must not both be the twentieth.
+    db::lock(&mut tx, &[format!("api-keys:{user_id}")]).await?;
+    let active: i64 = db::query_scalar(
+        "select count(*) from api_keys where user_id = $1 and revoked_at is null and expires_at > $2",
+    )
+    .bind(user_id)
+    .bind(now)
+    .fetch_one(&mut *tx)
+    .await?;
+    if active >= MAX_ACTIVE_KEYS {
+        return Err(Error::conflict(format!(
+            "Höchstens {MAX_ACTIVE_KEYS} aktive Schlüssel; widerrufe einen alten."
+        )));
+    }
+    let parts = generate_key();
+    let id = new_id("key");
+    db::query(
+        "insert into api_keys (id, user_id, org_id, name, lookup, secret_hash, scopes, write_window_days,
+                               write_window_unlimited, expires_at, created_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+    )
+    .bind(&id)
+    .bind(user_id)
+    .bind(&option.id)
+    .bind(name)
+    .bind(&parts.lookup)
+    .bind(hash_secret(&parts.secret))
+    .bind(scopes)
+    .bind(days)
+    .bind(unlimited)
+    .bind(now + i64::from(input.expires_in_days) * DAY_MS)
+    .bind(now)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(CreatedKey { id, key: parts.key(), prefix: format!("{KEY_PREFIX}{}", parts.lookup) })
+}
+
+async fn own_key(app: &App, user_id: &str, id: &str) -> Result<KeyRow> {
+    let sql = format!("select {COLUMNS} from api_keys k where k.id = $1 and k.user_id = $2");
+    db::query_as(AssertSqlSafe(sql))
+        .bind(id)
+        .bind(user_id)
+        .fetch_optional(&app.db)
+        .await?
+        .ok_or_else(|| Error::not_found("Schlüssel nicht gefunden."))
+}
+
+/// What is `None` stays.
+#[derive(Clone, Debug, Default)]
+pub struct KeyPatch {
+    pub name: Option<String>,
+    pub scopes: Option<Vec<ApiKeyScope>>,
+    /// `Some(None)`: unbegrenzt.
+    pub write_window_days: Option<Option<i32>>,
+}
+
+pub async fn update_key(app: &App, user_id: &str, id: &str, patch: &KeyPatch) -> Result<()> {
+    let key = own_key(app, user_id, id).await?;
+    if key.revoked_at.is_some() {
+        return Err(Error::conflict("Der Schlüssel ist widerrufen."));
+    }
+    let name = patch.name.as_deref().map(clean_name).transpose()?;
+    let (mut scopes, mut window) = (None, None);
+    if patch.scopes.is_some() || patch.write_window_days.is_some() {
+        // Without a membership nothing may be widened.
+        let options = key_options(app, user_id).await?;
+        let option = options.into_iter().find(|o| o.id == key.org_id).unwrap_or_default();
+        scopes = patch.scopes.as_deref().map(|s| check_scopes(s, &option)).transpose()?;
+        window = patch.write_window_days.map(|days| check_window(days, &option)).transpose()?;
+    }
+    db::query(
+        "update api_keys set name = coalesce($2, name), scopes = coalesce($3, scopes),
+           write_window_days = coalesce($4, write_window_days),
+           write_window_unlimited = coalesce($5, write_window_unlimited)
+         where id = $1",
+    )
+    .bind(id)
+    .bind(name)
+    .bind(scopes)
+    .bind(window.map(|(days, _)| days))
+    .bind(window.map(|(_, unlimited)| unlimited))
+    .execute(&app.db)
+    .await?;
+    Ok(())
+}
+
+pub async fn revoke_key(app: &App, user_id: &str, id: &str) -> Result<()> {
+    if own_key(app, user_id, id).await?.revoked_at.is_none() {
+        db::query("update api_keys set revoked_at = $2 where id = $1")
+            .bind(id)
+            .bind(now_ms())
+            .execute(&app.db)
+            .await?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_whole_key_is_a_key() {
+        let made = generate_key();
+        let key = made.key();
+        let parsed = parse_key(Some(&format!(" bearer   {key} "))).unwrap();
+        assert_eq!((&parsed.lookup, &parsed.secret), (&made.lookup, &made.secret));
+        assert!(!format!("{parsed:?}").contains(&made.secret));
+        for bad in [
+            key.clone(),
+            format!("Basic {key}"),
+            format!("Bearer {key}x"),
+            format!("Bearer {key} x"),
+            format!("Bearer {}", &key[..key.len() - 1]),
+            format!("Bearer {}", key.replacen("atk_", "pgk_", 1)),
+            format!("Bearer atk_{}_{}", "A".repeat(16), made.secret),
+            format!("Bearer atk_{}_{}", made.lookup, "ä".repeat(43)),
+            "Bearer".into(),
+        ] {
+            assert!(parse_key(Some(&bad)).is_none(), "{bad}");
+        }
+        assert!(parse_key(None).is_none());
+    }
+
+    #[test]
+    fn read_always_and_a_fixed_order() {
+        use ApiKeyScope::*;
+        assert_eq!(normalize_scopes(&["masterdata", "describe", "admin"]), [Read, Describe, Masterdata]);
+        assert_eq!(normalize_scopes(&[""; 0]), [Read]);
+    }
+}

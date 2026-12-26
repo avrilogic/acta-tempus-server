@@ -1,0 +1,119 @@
+# make deps     → PostgreSQL for `make run`
+# make docker   → plus one app container, prod-like, on :3000 (uploads on a volume)
+# make cluster  → two app containers behind a round-robin proxy on :3100,
+#                 uploads in S3 (RustFS) — local stand-in for Kubernetes
+
+x-app: &app
+  build:
+    context: .
+    args:
+      APP_VERSION: ${APP_VERSION:-dev}
+  # To use the published image instead, replace build: with
+  #   image: registry.example.com/you/acta-tempus:edge
+  image: acta-tempus:latest
+  restart: unless-stopped
+  environment: &app-env
+    DATABASE_URL: postgres://acta:acta@postgres:5432/acta_tempus
+    # Single node: apply migrations at start (serialised by an advisory lock).
+    MIGRATE_ON_START: '1'
+    # Day boundaries and cron slots; the same for every container (plan E12).
+    TZ: ${TZ:-Europe/Berlin}
+    ORIGIN: http://localhost:3000
+    # Never auto-seed demo users in production unless explicitly set:
+    # ALLOW_DEMO_SEED: "1"
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: acta
+      POSTGRES_PASSWORD: acta
+      POSTGRES_DB: acta_tempus
+    ports:
+      - '${POSTGRES_PORT:-5433}:5432'
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./deploy/compose/postgres-init.sql:/docker-entrypoint-initdb.d/10-e2e.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U acta -d acta_tempus']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # S3-compatible object storage for STORAGE_DRIVER=s3 (RustFS, Apache-2.0).
+  s3:
+    image: rustfs/rustfs:1.0.1
+    restart: unless-stopped
+    profiles: [s3, cluster]
+    environment:
+      RUSTFS_ACCESS_KEY: acta-access
+      RUSTFS_SECRET_KEY: acta-secret-key
+    ports:
+      - '${S3_PORT:-9100}:9000'
+    volumes:
+      - s3-data:/data
+
+  # Creates the bucket once S3 answers (idempotent).
+  s3-init:
+    image: curlimages/curl:8.16.0
+    profiles: [s3, cluster]
+    depends_on: [s3]
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - |
+        auth="--aws-sigv4 aws:amz:us-east-1:s3 --user acta-access:acta-secret-key"
+        for i in $$(seq 1 60); do
+          code=$$(curl -s -o /dev/null -w '%{http_code}' $$auth -I http://s3:9000/acta-tempus)
+          [ "$$code" = 200 ] && echo "bucket ready" && exit 0
+          [ "$$code" = 404 ] && curl -sf -o /dev/null $$auth -X PUT http://s3:9000/acta-tempus
+          sleep 1
+        done
+        exit 1
+
+  acta-tempus:
+    <<: *app
+    ports:
+      - '3000:3000'
+    volumes:
+      - acta-tempus-data:/data
+
+  app-1: &cluster-app
+    <<: *app
+    profiles: [cluster]
+    environment:
+      <<: *app-env
+      DATABASE_URL: postgres://acta:acta@postgres:5432/acta_tempus_cluster
+      ORIGIN: http://localhost:3100
+      ALLOW_DEMO_SEED: '1'
+      # No shared volume: uploads go to S3, the containers keep nothing.
+      STORAGE_DRIVER: s3
+      S3_ENDPOINT: http://s3:9000
+      S3_BUCKET: acta-tempus
+      S3_ACCESS_KEY_ID: acta-access
+      S3_SECRET_ACCESS_KEY: acta-secret-key
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3-init:
+        condition: service_completed_successfully
+
+  app-2:
+    <<: *cluster-app
+
+  lb:
+    image: caddy:2-alpine
+    profiles: [cluster]
+    ports:
+      - '3100:80'
+    volumes:
+      - ./deploy/compose/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on: [app-1, app-2]
+
+volumes:
+  pg-data:
+  acta-tempus-data:
+  s3-data:

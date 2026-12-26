@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="ActaTempus">
+	<title>ActaTempus</title>
+	<defs>
+		<linearGradient id="bg" x1="32" y1="16" x2="224" y2="240" gradientUnits="userSpaceOnUse">
+			<stop stop-color="#2B6CB0" />
+			<stop offset="1" stop-color="#1A4F8A" />
+		</linearGradient>
+	</defs>
+	<rect width="256" height="256" rx="56" fill="url(#bg)" />
+	<path
+		d="M72 134 110 172 184 88"
+		fill="none"
+		stroke="#fff"
+		stroke-width="28"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+	/>
+</svg>

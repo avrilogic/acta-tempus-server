@@ -1,0 +1,6 @@
+apiVersion: v2
+name: acta-tempus
+description: ActaTempus — one stateless program with PostgreSQL and file or S3 storage
+type: application
+version: 0.4.0
+appVersion: '0.4.0'

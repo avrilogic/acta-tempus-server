@@ -1,0 +1,164 @@
+syntax = "proto3";
+
+package acta.files.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Uploads, downloads and exports have a file as their body and stay plain HTTP
+// (/api/documents, /api/screenshots, /api/org/logo, /api/export/…); everything
+// around them that is JSON is here.
+
+// DocumentsService: files at entries and projects. Organisation admins see all
+// of the organisation, others project documents, their own and those at their
+// own entries (docu/feat/collaboration D4).
+service DocumentsService {
+  // List returns the documents of an entry, or those of a project that belong
+  // to no entry; the newest first.
+  rpc List(DocumentsServiceListRequest) returns (DocumentsServiceListResponse);
+  // Page is what /documents shows: every visible document, and the caller's
+  // recent entries as places for new ones.
+  rpc Page(PageRequest) returns (PageResponse);
+  // UpdateContent replaces the text of a note. Not a new upload: only the size
+  // limit counts, not the switch or the quota.
+  rpc UpdateContent(UpdateContentRequest) returns (UpdateContentResponse);
+  rpc Rename(RenameRequest) returns (RenameResponse);
+  rpc Delete(DocumentsServiceDeleteRequest) returns (DocumentsServiceDeleteResponse);
+}
+
+// ScreenshotsService: refused while the organisation has screenshots switched
+// off.
+service ScreenshotsService {
+  // List returns the caller's own screenshots, the newest first; without a
+  // range the latest 200.
+  rpc List(ScreenshotsServiceListRequest) returns (ScreenshotsServiceListResponse);
+  rpc Delete(ScreenshotsServiceDeleteRequest) returns (ScreenshotsServiceDeleteResponse);
+  // DeleteRange deletes the caller's own screenshots of a time.
+  rpc DeleteRange(DeleteRangeRequest) returns (DeleteRangeResponse);
+}
+
+// OrgService: the organisation's logo.
+service OrgService {
+  rpc DeleteLogo(DeleteLogoRequest) returns (DeleteLogoResponse);
+}
+
+message Document {
+  string id = 1;
+  // Every document belongs to a project; entry attachments also to an entry.
+  optional string project_id = 2;
+  optional string entry_id = 3;
+  string org_id = 4;
+  string user_id = 5;
+  string filename = 6;
+  string mime_type = 7;
+  // Bytes.
+  int32 size = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message DocumentsServiceListRequest {
+  // One of the two; the entry wins.
+  optional string entry_id = 1;
+  optional string project_id = 2;
+}
+
+message DocumentsServiceListResponse {
+  repeated Document documents = 1;
+}
+
+message PageRequest {}
+
+message PageResponse {
+  repeated PageDocument documents = 1;
+  // Own entries of the last 60 days, at most 100, the newest first.
+  repeated UploadEntry upload_entries = 2;
+}
+
+// PageDocument is a Document with its surroundings.
+message PageDocument {
+  string id = 1;
+  optional string project_id = 2;
+  optional string entry_id = 3;
+  string org_id = 4;
+  string user_id = 5;
+  string filename = 6;
+  string mime_type = 7;
+  int32 size = 8;
+  google.protobuf.Timestamp created_at = 9;
+  optional string project_title = 10;
+  optional string customer_id = 11;
+  optional string entry_description = 12;
+  google.protobuf.Timestamp entry_started_at = 13;
+  // Full name.
+  optional string uploader = 14;
+  // Uploaded by the caller or at one of their entries.
+  bool mine = 15;
+}
+
+message UploadEntry {
+  string id = 1;
+  string project_id = 2;
+  google.protobuf.Timestamp started_at = 3;
+  string description = 4;
+}
+
+message UpdateContentRequest {
+  string id = 1;
+  string content = 2;
+}
+
+message UpdateContentResponse {}
+
+message RenameRequest {
+  string id = 1;
+  string filename = 2;
+}
+
+message RenameResponse {}
+
+message DocumentsServiceDeleteRequest {
+  string id = 1;
+}
+
+message DocumentsServiceDeleteResponse {}
+
+message Screenshot {
+  string id = 1;
+  string user_id = 2;
+  string org_id = 3;
+  optional string project_id = 4;
+  google.protobuf.Timestamp captured_at = 5;
+  int32 width = 6;
+  int32 height = 7;
+  // Bytes.
+  int32 size = 8;
+}
+
+message ScreenshotsServiceListRequest {
+  // Both or none, both included.
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to = 2;
+}
+
+message ScreenshotsServiceListResponse {
+  repeated Screenshot screenshots = 1;
+}
+
+message ScreenshotsServiceDeleteRequest {
+  string id = 1;
+}
+
+message ScreenshotsServiceDeleteResponse {}
+
+message DeleteRangeRequest {
+  // Both ends are optional and included.
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp before = 2;
+}
+
+message DeleteRangeResponse {
+  int32 deleted = 1;
+}
+
+message DeleteLogoRequest {}
+
+message DeleteLogoResponse {}

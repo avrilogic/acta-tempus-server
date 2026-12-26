@@ -1,0 +1,324 @@
+//! The language of a request and the texts the server writes itself
+//! (`webui/src/lib/i18n`): answers of `/mcp`, of a person's report and of the profile
+//! form, and the notifications. Everything else is worded in the interface.
+
+use std::fmt::{Display, Write};
+
+use crate::agent::named;
+
+named! {
+    pub enum AppLocale {
+        De = "de",
+        En = "en",
+    }
+}
+
+pub const DEFAULT_LOCALE: AppLocale = AppLocale::De;
+pub const LOCALE_COOKIE: &str = "locale";
+
+/// The first language of an `Accept-Language` header the app has.
+pub fn locale_from_accept_language(header: &str) -> Option<AppLocale> {
+    let mut wanted: Vec<(f64, &str)> = header
+        .split(',')
+        .map(|part| {
+            let mut fields = part.trim().split(';');
+            let tag = fields.next().unwrap_or("");
+            let q = fields.next().and_then(|q| q.strip_prefix("q=")?.trim().parse::<f64>().ok());
+            (q.filter(|q| q.is_finite()).unwrap_or(1.0), tag)
+        })
+        .collect();
+    // Stable: the first of two equal ones wins.
+    wanted.sort_by(|a, b| b.0.total_cmp(&a.0));
+    wanted.iter().find_map(|(_, tag)| AppLocale::parse(&tag.split('-').next()?.to_lowercase()))
+}
+
+/// What a request says about its language; what is no language of the app
+/// counts as missing.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LocaleSources<'a> {
+    pub user: Option<&'a str>,
+    pub cookie: Option<&'a str>,
+    pub accept_language: Option<&'a str>,
+    pub org_default: Option<&'a str>,
+}
+
+/// Account, then cookie, then `Accept-Language`, then the organisation's default.
+pub fn resolve_locale(from: LocaleSources<'_>) -> AppLocale {
+    let known = |s: Option<&str>| s.and_then(AppLocale::parse);
+    known(from.user)
+        .or_else(|| known(from.cookie))
+        .or_else(|| from.accept_language.and_then(locale_from_accept_language))
+        .or_else(|| known(from.org_default))
+        .unwrap_or(DEFAULT_LOCALE)
+}
+
+/// The text of `key` with its `{name}`s filled in; one without a value stays
+/// as it is, an unknown key is its own text.
+///
+/// `t(locale, "report.sent", &[("number", &42)])`
+pub fn t(locale: AppLocale, key: &str, params: &[(&str, &dyn Display)]) -> String {
+    let text = match (texts(key), locale) {
+        (Some((de, _)), AppLocale::De) => de,
+        (Some((_, en)), AppLocale::En) => en,
+        (None, _) => key,
+    };
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some((before, name)) = rest.split_once('{') {
+        out.push_str(before);
+        let end = name.find(|c: char| !c.is_ascii_alphanumeric() && c != '_').unwrap_or(name.len());
+        let value = params.iter().find(|(n, _)| *n == &name[..end]).map(|(_, value)| value);
+        match (value, name[end..].strip_prefix('}')) {
+            (Some(value), Some(after)) => {
+                // Writing into a string does not fail.
+                let _ = write!(out, "{value}");
+                rest = after;
+            }
+            _ => {
+                out.push('{');
+                rest = name;
+            }
+        }
+    }
+    out + rest
+}
+
+/// German and English. What the interface shows too is word for word as in
+/// `webui/src/lib/i18n/messages`.
+fn texts(key: &str) -> Option<(&'static str, &'static str)> {
+    Some(match key {
+        "role.superadmin" => ("Superadmin", "Superadmin"),
+        "role.solo" => ("Einzelnutzer", "Solo user"),
+        "role.orgadmin" => ("Org-Admin", "Org admin"),
+        "role.member" => ("Mitglied", "Member"),
+        "profile.requiredNames" => {
+            ("Vor- und Nachname sind erforderlich.", "First and last name are required.")
+        }
+        "errors.notFound" => ("Nicht gefunden", "Not found"),
+        "notify.invite.received.title" => ("Einladung zu {org}", "Invitation to {org}"),
+        "notify.invite.received.body" => {
+            ("{inviter} lädt dich als {role} ein.", "{inviter} invites you as {role}.")
+        }
+        "notify.invite.accepted.title" => ("Einladung angenommen", "Invitation accepted"),
+        "notify.invite.accepted.body" => ("{name} ist {org} beigetreten.", "{name} joined {org}."),
+        "notify.invite.declined.title" => ("Einladung abgelehnt", "Invitation declined"),
+        "notify.invite.declined.body" => {
+            ("{name} hat die Einladung zu {org} abgelehnt.", "{name} declined the invitation to {org}.")
+        }
+        "notify.member.joined.title" => ("Neues Mitglied in {org}", "New member in {org}"),
+        "notify.member.joined.body" => {
+            ("{name} ist über eine Einladung beigetreten.", "{name} joined through an invitation.")
+        }
+        "notify.member.joined.bodyLink" => {
+            ("{name} ist über einen Beitrittslink beigetreten.", "{name} joined through a join link.")
+        }
+        "notify.membership.role.title" => ("Deine Rolle in {org}", "Your role in {org}"),
+        "notify.membership.role.body" => ("Du bist jetzt {role} in {org}.", "You are now {role} in {org}."),
+        "notify.membership.removed.title" => ("Mitgliedschaft beendet", "Membership ended"),
+        "notify.membership.removed.body" => (
+            "Du wurdest aus {org} entfernt. Deine Buchungen bleiben dort erhalten.",
+            "You were removed from {org}. Your bookings stay there.",
+        ),
+        "notify.membership.removed.bodySelf" => ("{name} hat {org} verlassen.", "{name} left {org}."),
+        "notify.entry.changedByAdmin.title" => ("Eintrag geändert", "Entry changed"),
+        "notify.entry.changedByAdmin.body" => (
+            "{admin} hat deinen Eintrag vom {date} ({project}) geändert.",
+            "{admin} changed your entry of {date} ({project}).",
+        ),
+        "notify.entry.deletedByAdmin.title" => ("Eintrag gelöscht", "Entry deleted"),
+        "notify.entry.deletedByAdmin.body" => (
+            "{admin} hat deinen Eintrag vom {date} ({project}) gelöscht.",
+            "{admin} deleted your entry of {date} ({project}).",
+        ),
+        "notify.budget.threshold.title" => ("Budget {project}: {percent} %", "Budget {project}: {percent} %"),
+        "notify.budget.threshold.body" => (
+            "{project} hat {percent} % des Budgets von {budget} h erreicht.",
+            "{project} has used {percent} % of its {budget} h budget.",
+        ),
+        "notify.budget.threshold.bodyOver" => (
+            "{project} hat das Budget von {budget} h aufgebraucht.",
+            "{project} has used up its {budget} h budget.",
+        ),
+        "notify.reminder.timer.title" => {
+            ("Stoppuhr läuft seit {hours} Stunden", "Timer running for {hours} hours")
+        }
+        "notify.reminder.timer.body" => (
+            "{project} – noch aktiv? Stoppe die Uhr oder korrigiere die Zeit danach.",
+            "{project} — still working? Stop the timer or correct the time afterwards.",
+        ),
+        "notify.reminder.attendance.title" => ("Noch eingestempelt", "Still clocked in"),
+        "notify.reminder.attendance.body" => (
+            "Du bist seit {date} eingestempelt. Bitte trage das Ende nach.",
+            "You have been clocked in since {date}. Please add the end time.",
+        ),
+        "notify.reminder.missingTime.title" => ("Keine Zeiten für {date}", "No time booked for {date}"),
+        "notify.reminder.missingTime.body" => (
+            "Für deinen letzten Arbeitstag ist noch nichts gebucht.",
+            "Nothing is booked for your last workday yet.",
+        ),
+        "notify.leave.negativeBalance.title" => {
+            ("Urlaubskonto {year} im Minus", "Leave balance {year} negative")
+        }
+        "notify.leave.negativeBalance.body" => (
+            "Durch den Betriebsurlaub fehlen dir {days} Urlaubstage. Die Tage bleiben bezahlt.",
+            "The company closure leaves you {days} days of leave short. The days stay paid.",
+        ),
+        "notify.leave.memberNegativeBalance.title" => {
+            ("Urlaubskonto von {name} im Minus", "{name}'s leave balance negative")
+        }
+        "notify.leave.memberNegativeBalance.body" => (
+            "Durch den Betriebsurlaub fehlen {name} {days} Urlaubstage in {year}.",
+            "The company closure leaves {name} {days} days of leave short in {year}.",
+        ),
+        "notify.reminder.carryover.title" => {
+            ("Resturlaub {year}: {days} Tage offen", "Carry-over from {year}: {days} days left")
+        }
+        "notify.reminder.carryover.body" => (
+            "Nimm ihn bis zum {date}. Danach kann er verfallen.",
+            "Take it by {date}. After that it can forfeit.",
+        ),
+        "notify.leave.requested.title" => ("Urlaubsantrag von {name}", "Leave request from {name}"),
+        "notify.leave.requested.body" => {
+            ("{from} bis {to}, {days} Urlaubstage.", "{from} to {to}, {days} days of leave.")
+        }
+        "notify.leave.decided.title" => ("Urlaub genehmigt", "Leave approved"),
+        "notify.leave.decided.body" => (
+            "{admin} hat deinen Urlaub vom {from} bis {to} genehmigt.",
+            "{admin} approved your leave from {from} to {to}.",
+        ),
+        "notify.leave.decided.titleDeclined" => ("Urlaubsantrag abgelehnt", "Leave request declined"),
+        "notify.leave.decided.bodyDeclined" => (
+            "{admin} hat deinen Antrag vom {from} bis {to} abgelehnt.",
+            "{admin} declined your request from {from} to {to}.",
+        ),
+        "notify.leave.decided.bodyDeclinedNote" => (
+            "{admin} hat deinen Antrag vom {from} bis {to} abgelehnt: {note}",
+            "{admin} declined your request from {from} to {to}: {note}",
+        ),
+        "notify.leave.withdrawn.title" => ("Urlaub zurückgezogen", "Leave withdrawn"),
+        "notify.leave.withdrawn.body" => (
+            "{name} hat den Urlaub vom {from} bis {to} zurückgezogen.",
+            "{name} withdrew the leave from {from} to {to}.",
+        ),
+        "mcp.failed" => (
+            "Das hat nicht geklappt; bitte später erneut versuchen.",
+            "Something went wrong; try again later.",
+        ),
+        "mcp.noBooking" => (
+            "Dieser API-Schlüssel hat das Recht „Buchen“ nicht.",
+            "This API key does not have the right to book.",
+        ),
+        "mcp.reason.stale" => (
+            "Der Eintrag wurde inzwischen geändert; lies ihn neu und versuche es mit der neuen Version.",
+            "The entry changed in the meantime; read it again and retry with the new version.",
+        ),
+        "mcp.reason.not_found" => ("Nicht gefunden.", "Not found."),
+        "mcp.reason.window" => (
+            "Der {day} liegt außerhalb des Schreibfensters ({from} bis {to}).",
+            "{day} is outside the write window ({from} to {to}).",
+        ),
+        "mcp.reason.transferred" => (
+            "Der Eintrag ist bereits übertragen und lässt sich nicht mehr ändern.",
+            "The entry has been transferred and can no longer be changed.",
+        ),
+        "mcp.reason.human_text" => (
+            "Die Beschreibung stammt von einer Person; zum Ersetzen replace: true setzen (vorher fragen).",
+            "A person wrote this description; set replace: true to replace it (ask first).",
+        ),
+        "mcp.reason.overlap" => (
+            "Die Zeit überschneidet sich mit einem anderen Eintrag oder dem laufenden Timer.",
+            "The time overlaps another entry or the running timer.",
+        ),
+        "mcp.reason.sum" => (
+            "Die Teile müssen zusammen die Dauer des Eintrags ergeben.",
+            "The parts must add up to the entry's duration.",
+        ),
+        "mcp.reason.invalid" => ("Ungültige Eingabe: {detail}", "Invalid input: {detail}"),
+        "mcp.reason.limit" => (
+            "Schreiblimit erreicht ({limit} je Schlüssel in 24 Stunden).",
+            "Write limit reached ({limit} per key in 24 hours).",
+        ),
+        "mcp.reason.changed_since" => (
+            "Die Einträge wurden seitdem geändert; der Vorgang lässt sich nicht zurücknehmen.",
+            "The entries changed since; the operation cannot be reverted.",
+        ),
+        "mcp.reason.duplicate" => ("„{name}“ gibt es schon.", "\"{name}\" exists already."),
+        "mcp.reason.referenced" => {
+            ("Der Eintrag wird verwendet und bleibt bestehen.", "The row is in use and stays.")
+        }
+        "mcp.report.sent" => (
+            "Gemeldet als #{number}. Die Entwickler von ActaTempus lesen die Meldung.",
+            "Reported as #{number}. The developers of ActaTempus will read it.",
+        ),
+        "mcp.report.repeated" => (
+            "Schon bekannt als #{number} ({count}×); der neue Text ist angehängt.",
+            "Already known as #{number} ({count}×); the new text is attached.",
+        ),
+        "mcp.report.limit" => (
+            "Höchstens {limit} Meldungen je Schlüssel in 24 Stunden.",
+            "At most {limit} reports per key in 24 hours.",
+        ),
+        "notify.agentReport.received.title" => ("Neue Meldung #{number}", "New report #{number}"),
+        "notify.agentReport.received.body" => ("{title}", "{title}"),
+        "notify.agentReport.reopened.title" => {
+            ("Meldung #{number} erneut gemeldet", "Report #{number} reported again")
+        }
+        "notify.agentReport.reopened.body" => ("{title}", "{title}"),
+        "notify.agentReport.reply.title" => {
+            ("Antwort auf deine Meldung #{number}", "Answer to your report #{number}")
+        }
+        "notify.agentReport.reply.body" => ("{text}", "{text}"),
+        "notify.agentReport.status.title" => ("Meldung #{number}: {status}", "Report #{number}: {status}"),
+        "notify.agentReport.status.body" => ("{title} — {text}", "{title} — {text}"),
+        "notify.agentReport.status.bodyNoText" => ("{title}", "{title}"),
+        "agentReports.status.open" => ("Offen", "Open"),
+        "agentReports.status.done" => ("Erledigt", "Done"),
+        "agentReports.status.discarded" => ("Verworfen", "Discarded"),
+        "report.sent" => ("Gemeldet als #{number}. Danke!", "Reported as #{number}. Thank you!"),
+        "report.failed" => ("Senden hat nicht geklappt.", "Sending failed."),
+        "report.tooLarge" => ("Das Bild ist größer als 5 MB.", "The image is larger than 5 MB."),
+        "report.badType" => ("Nur PNG, JPEG oder WebP.", "PNG, JPEG or WebP only."),
+        "report.limit" => (
+            "Höchstens {limit} Meldungen je Person in 24 Stunden.",
+            "At most {limit} reports per person in 24 hours.",
+        ),
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn texts_with_their_values_in_both_languages() {
+        let sent = |locale| t(locale, "report.sent", &[("number", &42)]);
+        assert_eq!(sent(AppLocale::De), "Gemeldet als #42. Danke!");
+        assert_eq!(sent(AppLocale::En), "Reported as #42. Thank you!");
+        // A value is not read again, a missing one stays visible, an unknown key is its text.
+        assert_eq!(
+            t(AppLocale::De, "mcp.reason.duplicate", &[("name", &"{name}")]),
+            "„{name}“ gibt es schon."
+        );
+        assert_eq!(t(AppLocale::En, "mcp.reason.invalid", &[]), "Invalid input: {detail}");
+        assert_eq!(t(AppLocale::En, "no.such.key", &[]), "no.such.key");
+    }
+
+    #[test]
+    fn account_then_cookie_then_browser_then_organisation() {
+        let all = LocaleSources {
+            user: Some("en"),
+            cookie: Some("de"),
+            accept_language: Some("fr;q=0.9, en-US;q=0.8, de;q=0.7"),
+            org_default: Some("de"),
+        };
+        assert_eq!(resolve_locale(all), AppLocale::En);
+        assert_eq!(resolve_locale(LocaleSources { user: Some("fr"), ..all }), AppLocale::De);
+        assert_eq!(resolve_locale(LocaleSources { user: None, cookie: None, ..all }), AppLocale::En);
+        let org =
+            LocaleSources { org_default: Some("en"), accept_language: Some("fr"), ..Default::default() };
+        assert_eq!(resolve_locale(org), AppLocale::En);
+        assert_eq!(resolve_locale(LocaleSources::default()), AppLocale::De);
+        assert_eq!(locale_from_accept_language("de;q=0.5,en"), Some(AppLocale::En));
+    }
+}

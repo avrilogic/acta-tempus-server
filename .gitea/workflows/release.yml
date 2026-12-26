@@ -1,0 +1,36 @@
+# Publishes a release when a tag `v*` is pushed (docu/release.md): the Gitea
+# release with the version's section of CHANGELOG.md. The image for the tag is
+# built by image.yml (`:X.Y.Z`, `:X.Y`, `:X`, `:latest`).
+#
+#   * GITEA_TOKEN is the automatic Actions token; creating a release is
+#     repository API, which it may use.
+#   * EXTRA_CA_CERT (repository variable, PEM) for a Gitea whose certificate
+#     comes from a CA of its own.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  release:
+    name: Publish release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Only for a Gitea whose certificate comes from a CA of its own.
+      - name: Trust the CA of the server
+        if: vars.EXTRA_CA_CERT != ''
+        env:
+          CA: ${{ vars.EXTRA_CA_CERT }}
+        run: |
+          printf '%s\n' "$CA" > /tmp/extra-ca.pem
+          echo "NODE_EXTRA_CA_CERTS=/tmp/extra-ca.pem" >> "$GITHUB_ENV"
+
+      - name: Gitea release
+        env:
+          TAG: ${{ gitea.ref_name }}
+          GITEA_API: ${{ gitea.server_url }}/api/v1/repos/${{ gitea.repository }}
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+        run: node scripts/release-publish.mjs

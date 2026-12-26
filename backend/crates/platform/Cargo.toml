@@ -1,0 +1,50 @@
+[package]
+name = "acta-platform"
+description = "What every area shares: configuration, database, time, events, errors, the signed-in person"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[features]
+# `testdb::with` for the database tests of the other crates.
+testdb = []
+
+[dependencies]
+acta-rules.workspace = true
+axum.workspace = true
+base64.workspace = true
+buffa.workspace = true
+buffa-types.workspace = true
+bytes.workspace = true
+connectrpc.workspace = true
+futures.workspace = true
+hex.workspace = true
+hmac.workspace = true
+http.workspace = true
+icu_collator.workspace = true
+jiff = { workspace = true, features = ["serde"] }
+rand.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sqlx.workspace = true
+time.workspace = true
+tokio.workspace = true
+tokio-stream.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+url.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true
+
+[[example]]
+name = "sql"
+required-features = ["testdb"]

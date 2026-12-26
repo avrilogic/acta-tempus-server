@@ -1,0 +1,12 @@
+{{- if .Values.podDisruptionBudget.enabled }}
+# Node drains and upgrades never take down every app pod at once.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "acta.fullname" . }}
+  labels: {{- include "acta.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels: {{- include "acta.selector" (dict "Release" .Release "component" "app") | nindent 6 }}
+{{- end }}

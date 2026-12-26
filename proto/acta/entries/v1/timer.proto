@@ -1,0 +1,176 @@
+syntax = "proto3";
+
+package acta.entries.v1;
+
+import "acta/entries/v1/entries.proto";
+import "google/protobuf/timestamp.proto";
+
+// TimerService: the one stopwatch of a person, shared by all devices. Every
+// change carries the version the client saw last and is `aborted` when
+// another device was faster. `server_now` corrects a wrong device clock.
+service TimerService {
+  rpc Get(TimerServiceGetRequest) returns (TimerServiceGetResponse);
+  // Start starts it, now or at most 24 hours back. `aborted` while one runs.
+  rpc Start(TimerServiceStartRequest) returns (TimerServiceStartResponse);
+  rpc Pause(TimerServicePauseRequest) returns (TimerServicePauseResponse);
+  rpc Resume(TimerServiceResumeRequest) returns (TimerServiceResumeResponse);
+  // Update changes what is given; a new start moves the recorded time along.
+  rpc Update(TimerServiceUpdateRequest) returns (TimerServiceUpdateResponse);
+  // Stop ends it and books it, one entry per run segment.
+  rpc Stop(TimerServiceStopRequest) returns (TimerServiceStopResponse);
+  // Switch books what ran and goes on with another project from the same
+  // second. For the running project it only changes the details.
+  rpc Switch(TimerServiceSwitchRequest) returns (TimerServiceSwitchResponse);
+  // UndoSwitch takes the last switch back, for two minutes and while neither
+  // the timer nor the booked entries changed.
+  rpc UndoSwitch(TimerServiceUndoSwitchRequest) returns (TimerServiceUndoSwitchResponse);
+}
+
+// LiveService: what changes while a page is open.
+service LiveService {
+  // Events starts with the timer as it is. The stream ends with the session
+  // and when the server stops; the client then opens a new one and reloads.
+  rpc Events(LiveServiceEventsRequest) returns (stream LiveServiceEventsResponse);
+}
+
+enum RunState {
+  RUN_STATE_UNSPECIFIED = 0;
+  RUN_STATE_RUNNING = 1;
+  RUN_STATE_PAUSED = 2;
+}
+
+message TimerState {
+  RunState state = 1;
+  string project_id = 2;
+  optional string activity_id = 3;
+  string description = 4;
+  // Absent: the project's default when it stops.
+  optional bool billable = 5;
+  // First start.
+  google.protobuf.Timestamp started_at = 6;
+  // Start of the segment that runs now; absent while paused.
+  google.protobuf.Timestamp segment_started_at = 7;
+  // Milliseconds of the finished segments. A whole number; int32 would end
+  // after 24 days, and a timer can be forgotten for longer.
+  double accumulated_ms = 8;
+  int32 version = 9;
+}
+
+message TimerServiceGetRequest {}
+
+message TimerServiceGetResponse {
+  // Absent: none runs.
+  TimerState timer = 1;
+  google.protobuf.Timestamp server_now = 2;
+}
+
+message TimerServiceStartRequest {
+  string project_id = 1;
+  optional string activity_id = 2;
+  string description = 3;
+  // Absent: the project's default.
+  optional bool billable = 4;
+  // Default: now.
+  google.protobuf.Timestamp started_at = 5;
+}
+
+message TimerServiceStartResponse {
+  TimerState timer = 1;
+  google.protobuf.Timestamp server_now = 2;
+}
+
+message TimerServicePauseRequest {
+  int32 version = 1;
+}
+
+message TimerServicePauseResponse {
+  TimerState timer = 1;
+  google.protobuf.Timestamp server_now = 2;
+}
+
+message TimerServiceResumeRequest {
+  int32 version = 1;
+}
+
+message TimerServiceResumeResponse {
+  TimerState timer = 1;
+  google.protobuf.Timestamp server_now = 2;
+}
+
+// Absent fields stay as they are.
+message TimerServiceUpdateRequest {
+  int32 version = 1;
+  optional string project_id = 2;
+  // Empty: no activity.
+  optional string activity_id = 3;
+  optional string description = 4;
+  optional bool billable = 5;
+  // Back to the project's default.
+  bool clear_billable = 6;
+  google.protobuf.Timestamp started_at = 7;
+}
+
+message TimerServiceUpdateResponse {
+  TimerState timer = 1;
+  google.protobuf.Timestamp server_now = 2;
+}
+
+message TimerServiceStopRequest {
+  int32 version = 1;
+}
+
+message TimerServiceStopResponse {
+  // By start; at least one. The client opens the last one for editing.
+  repeated Entry entries = 1;
+  google.protobuf.Timestamp server_now = 2;
+}
+
+message TimerServiceSwitchRequest {
+  int32 version = 1;
+  string project_id = 2;
+  optional string activity_id = 3;
+  string description = 4;
+  // Absent: the project's default.
+  optional bool billable = 5;
+}
+
+message TimerServiceSwitchResponse {
+  TimerState timer = 1;
+  // What was booked, by start.
+  repeated Entry entries = 2;
+  google.protobuf.Timestamp server_now = 3;
+}
+
+message TimerServiceUndoSwitchRequest {
+  int32 version = 1;
+}
+
+message TimerServiceUndoSwitchResponse {
+  TimerState timer = 1;
+  google.protobuf.Timestamp server_now = 2;
+}
+
+message LiveServiceEventsRequest {}
+
+// What changed; but for TIMER the client reloads it.
+enum LiveEventType {
+  LIVE_EVENT_TYPE_UNSPECIFIED = 0;
+  // Carries `timer` (absent: none runs) and `server_now`.
+  LIVE_EVENT_TYPE_TIMER = 1;
+  LIVE_EVENT_TYPE_ATTENDANCE = 2;
+  LIVE_EVENT_TYPE_NOTIFICATION = 3;
+  // The active organisation.
+  LIVE_EVENT_TYPE_ORG = 4;
+  // Entries changed outside this tab, e.g. by an agent.
+  LIVE_EVENT_TYPE_ENTRIES = 5;
+  LIVE_EVENT_TYPE_MASTERDATA = 6;
+  // Nothing; every 25 seconds, so that proxies keep the stream and the client
+  // notices a dead one.
+  LIVE_EVENT_TYPE_KEEP_ALIVE = 7;
+}
+
+message LiveServiceEventsResponse {
+  LiveEventType type = 1;
+  TimerState timer = 2;
+  google.protobuf.Timestamp server_now = 3;
+}

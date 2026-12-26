@@ -1,0 +1,390 @@
+syntax = "proto3";
+
+package acta.agents.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// ApiKeysService: the person's own keys for the MCP service (specs/013 US1).
+service ApiKeysService {
+  // List returns the person's keys, newest first, also revoked and expired ones.
+  rpc List(ApiKeysServiceListRequest) returns (ApiKeysServiceListResponse);
+  // Options returns the organisations a key can be made for and what it may
+  // do there.
+  rpc Options(OptionsRequest) returns (OptionsResponse);
+  // Create makes a key. At most 20 may be active (`aborted`).
+  rpc Create(CreateRequest) returns (CreateResponse);
+  // Update changes name, rights or write window of a key that is not revoked.
+  rpc Update(UpdateRequest) returns (UpdateResponse);
+  // Revoke ends a key for good; again it changes nothing.
+  rpc Revoke(RevokeRequest) returns (RevokeResponse);
+}
+
+// AgentReportsService: reports from agents and people to the developers
+// (specs/014, specs/016). Texts are returned as stored and are untrusted: show
+// them as plain text only.
+service AgentReportsService {
+  // List returns the newest 200 reports of the filter. Platform admins only.
+  rpc List(AgentReportsServiceListRequest) returns (AgentReportsServiceListResponse);
+  // Get returns a report with its repeats, jobs and postgate's updates.
+  // Platform admins only.
+  rpc Get(GetRequest) returns (GetResponse);
+  // SetStatus closes a report or opens it again, here and not in postgate.
+  // Platform admins only.
+  rpc SetStatus(SetStatusRequest) returns (SetStatusResponse);
+  // Remove deletes a report with its screenshot. Platform admins only.
+  rpc Remove(RemoveRequest) returns (RemoveResponse);
+  // Mine returns the person's own reports and those sent with their keys, the
+  // newest 50.
+  rpc Mine(MineRequest) returns (MineResponse);
+}
+
+// ── API keys ────────────────────────────────────────────────────────────────
+
+enum ApiKeyScope {
+  API_KEY_SCOPE_UNSPECIFIED = 0;
+  // Every key may read.
+  API_KEY_SCOPE_READ = 1;
+  API_KEY_SCOPE_DESCRIBE = 2;
+  API_KEY_SCOPE_BOOK = 3;
+  API_KEY_SCOPE_MASTERDATA = 4;
+}
+
+enum ApiKeyState {
+  API_KEY_STATE_UNSPECIFIED = 0;
+  API_KEY_STATE_ACTIVE = 1;
+  API_KEY_STATE_EXPIRED = 2;
+  API_KEY_STATE_REVOKED = 3;
+  // Valid, but its organisation does not let it act; see `inactive_reason`.
+  API_KEY_STATE_INACTIVE = 4;
+}
+
+enum OrgKind {
+  ORG_KIND_UNSPECIFIED = 0;
+  ORG_KIND_TEAM = 1;
+  ORG_KIND_PERSONAL = 2;
+}
+
+message ApiKey {
+  string id = 1;
+  string name = 2;
+  // `atk_` and the public half; never the secret.
+  string prefix = 3;
+  string org_id = 4;
+  string org_name = 5;
+  repeated ApiKeyScope scopes = 6;
+  // Days back the key may write; absent: unlimited (specs/015).
+  optional int32 write_window_days = 7;
+  // The same under the organisation's ceiling; absent: unlimited.
+  optional int32 effective_window_days = 8;
+  google.protobuf.Timestamp expires_at = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp last_used_at = 11;
+  google.protobuf.Timestamp revoked_at = 12;
+  ApiKeyState state = 13;
+  // `membership` or `agentAccess`: the last part of the key of its text in the
+  // interface, hence no enum.
+  optional string inactive_reason = 14;
+}
+
+message ApiKeysServiceListRequest {}
+
+message ApiKeysServiceListResponse {
+  repeated ApiKey keys = 1;
+}
+
+message KeyOrganisation {
+  string id = 1;
+  string name = 2;
+  OrgKind kind = 3;
+  // Keys may be made here: always in a personal organisation, in a team when
+  // its agent access is on.
+  bool allowed = 4;
+  // Longest write window in days.
+  int32 ceiling = 5;
+  // A key without a lower bound may be made: personal organisations only.
+  bool unlimited_allowed = 6;
+  // The right `masterdata` may be given: the person manages master data here.
+  bool masterdata_allowed = 7;
+}
+
+message OptionsRequest {}
+
+message OptionsResponse {
+  repeated KeyOrganisation organisations = 1;
+  // The platform's switch for /mcp; while it is off no key works.
+  bool mcp_enabled = 2;
+}
+
+message CreateRequest {
+  string name = 1;
+  string org_id = 2;
+  repeated ApiKeyScope scopes = 3;
+  // 0 to 90 and at most the ceiling; absent: unlimited, personal organisations
+  // only.
+  optional int32 write_window_days = 4;
+  // 30, 90, 180 or 365.
+  int32 expires_in_days = 5;
+}
+
+message CreateResponse {
+  string id = 1;
+  // The whole key. Only here and only once: the server keeps its hash.
+  string key = 2 [debug_redact = true];
+  string prefix = 3;
+}
+
+// UpdateRequest changes only what is set.
+message UpdateRequest {
+  string id = 1;
+  optional string name = 2;
+  // Empty: unchanged. A key that may only read has `API_KEY_SCOPE_READ`.
+  repeated ApiKeyScope scopes = 3;
+  optional int32 write_window_days = 4;
+  // Unlimited instead of a number of days; personal organisations only.
+  bool write_window_unlimited = 5;
+}
+
+message UpdateResponse {}
+
+message RevokeRequest {
+  string id = 1;
+}
+
+message RevokeResponse {}
+
+// ── Reports ─────────────────────────────────────────────────────────────────
+
+enum ReportSource {
+  REPORT_SOURCE_UNSPECIFIED = 0;
+  // Over MCP (`report_issue`).
+  REPORT_SOURCE_AGENT = 1;
+  // From the user menu.
+  REPORT_SOURCE_PERSON = 2;
+}
+
+enum ReportKind {
+  REPORT_KIND_UNSPECIFIED = 0;
+  REPORT_KIND_BUG = 1;
+  REPORT_KIND_IDEA = 2;
+  REPORT_KIND_NOTE = 3;
+}
+
+enum ReportStatus {
+  REPORT_STATUS_UNSPECIFIED = 0;
+  REPORT_STATUS_OPEN = 1;
+  REPORT_STATUS_DONE = 2;
+  REPORT_STATUS_DISCARDED = 3;
+}
+
+enum ReportStatusFilter {
+  // As `REPORT_STATUS_FILTER_OPEN`.
+  REPORT_STATUS_FILTER_UNSPECIFIED = 0;
+  REPORT_STATUS_FILTER_OPEN = 1;
+  REPORT_STATUS_FILTER_DONE = 2;
+  REPORT_STATUS_FILTER_DISCARDED = 3;
+  REPORT_STATUS_FILTER_ALL = 4;
+}
+
+// How far a report is on its way to postgate.
+enum ForwardState {
+  FORWARD_STATE_UNSPECIFIED = 0;
+  // Never sent, e.g. because no forward was configured.
+  FORWARD_STATE_NONE = 1;
+  FORWARD_STATE_PENDING = 2;
+  // Tried without success; tried again later.
+  FORWARD_STATE_FAILED = 3;
+  // In postgate, or in Gitea before specs/016.
+  FORWARD_STATE_DONE = 4;
+}
+
+message AgentReportsServiceListRequest {
+  ReportStatusFilter status = 1;
+  // Unspecified: all.
+  ReportKind kind = 2;
+  // Unspecified: all.
+  ReportSource source = 3;
+}
+
+message AgentReportsServiceListResponse {
+  // Last sent first.
+  repeated ReportListItem reports = 1;
+  // Of all reports, whatever the filter.
+  ReportCounts counts = 2;
+  bool forward_configured = 3;
+}
+
+message ReportCounts {
+  int32 open = 1;
+  int32 done = 2;
+  int32 discarded = 3;
+}
+
+message ReportListItem {
+  string id = 1;
+  int32 number = 2;
+  ReportSource source = 3;
+  ReportKind kind = 4;
+  string title = 5;
+  ReportStatus status = 6;
+  // Sends including the first.
+  int32 count = 7;
+  string client = 8;
+  string person_name = 9;
+  optional string org_name = 10;
+  optional string key_name = 11;
+  optional string page = 12;
+  bool screenshot = 13;
+  google.protobuf.Timestamp created_at = 14;
+  google.protobuf.Timestamp last_at = 15;
+  optional int32 gitea_issue = 16;
+  optional string gitea_url = 17;
+  optional int32 postgate_number = 18;
+  ForwardState forward = 19;
+}
+
+message GetRequest {
+  string id = 1;
+}
+
+message GetResponse {
+  string id = 1;
+  int32 number = 2;
+  ReportSource source = 3;
+  ReportKind kind = 4;
+  string title = 5;
+  string text = 6;
+  optional string tool = 7;
+  optional string arguments = 8;
+  optional string result = 9;
+  ReportStatus status = 10;
+  // The developers' note; the person never sees it.
+  optional string note = 11;
+  google.protobuf.Timestamp closed_at = 12;
+  optional string closed_by = 13;
+  optional string closed_by_name = 14;
+  string person_name = 15;
+  optional string org_name = 16;
+  optional string key_name = 17;
+  optional string key_prefix = 18;
+  string client = 19;
+  string app_version = 20;
+  int32 count = 21;
+  google.protobuf.Timestamp created_at = 22;
+  google.protobuf.Timestamp last_at = 23;
+  optional int32 gitea_issue = 24;
+  optional string gitea_url = 25;
+  optional int32 postgate_number = 26;
+  google.protobuf.Timestamp postgate_deleted_at = 27;
+  optional string page = 28;
+  optional string browser = 29;
+  // Its media type; the image is at /api/reports/<id>/screenshot.
+  optional string screenshot_type = 30;
+  optional int32 screenshot_size = 31;
+  // Oldest first; the first send has no text of its own.
+  repeated ReportSend sends = 32;
+  repeated ReportJob jobs = 33;
+  repeated ReportUpdate updates = 34;
+  ForwardState forward = 35;
+  bool forward_configured = 36;
+}
+
+message ReportSend {
+  google.protobuf.Timestamp at = 1;
+  bool repeat = 2;
+  // The report was closed and this send opened it again.
+  bool reopened = 3;
+  optional string text = 4;
+  optional string tool = 5;
+  optional string arguments = 6;
+  optional string result = 7;
+}
+
+// The last four are left from the forward to Gitea before specs/016.
+enum JobAction {
+  JOB_ACTION_UNSPECIFIED = 0;
+  JOB_ACTION_CREATE = 1;
+  JOB_ACTION_APPEND = 2;
+  JOB_ACTION_ATTACH = 3;
+  JOB_ACTION_COMMENT = 4;
+  JOB_ACTION_CLOSE = 5;
+  JOB_ACTION_REOPEN = 6;
+}
+
+message ReportJob {
+  JobAction action = 1;
+  int32 attempts = 2;
+  google.protobuf.Timestamp next_at = 3;
+  optional string last_error = 4;
+}
+
+enum UpdateKind {
+  UPDATE_KIND_UNSPECIFIED = 0;
+  UPDATE_KIND_REPLY = 1;
+  UPDATE_KIND_STATUS = 2;
+  // A member of postgate sent it on to Gitea.
+  UPDATE_KIND_FORWARDED = 3;
+  UPDATE_KIND_DELETED = 4;
+}
+
+// What postgate told about a report.
+message ReportUpdate {
+  UpdateKind kind = 1;
+  // The report's status after it.
+  ReportStatus status = 2;
+  optional string text = 3;
+  optional string author = 4;
+  optional string issue_url = 5;
+  google.protobuf.Timestamp at = 6;
+}
+
+message SetStatusRequest {
+  string id = 1;
+  ReportStatus status = 2;
+  // At most 2000 characters. Absent or blank it keeps the note of the status
+  // the report already has.
+  optional string note = 3;
+}
+
+message SetStatusResponse {}
+
+message RemoveRequest {
+  string id = 1;
+}
+
+message RemoveResponse {}
+
+message MineRequest {}
+
+message MineResponse {
+  repeated MyReport reports = 1;
+}
+
+// A report as the person sees it: without the developers' note.
+message MyReport {
+  string id = 1;
+  int32 number = 2;
+  ReportSource source = 3;
+  ReportKind kind = 4;
+  string title = 5;
+  ReportStatus status = 6;
+  optional string key_name = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp last_at = 9;
+  int32 count = 10;
+  string text = 11;
+  optional string tool = 12;
+  optional string arguments = 13;
+  optional string result = 14;
+  optional string page = 15;
+  bool screenshot = 16;
+  repeated MyReportUpdate updates = 17;
+}
+
+// ReportUpdate without the link to the developers' issue.
+message MyReportUpdate {
+  UpdateKind kind = 1;
+  ReportStatus status = 2;
+  optional string text = 3;
+  optional string author = 4;
+  google.protobuf.Timestamp at = 5;
+}

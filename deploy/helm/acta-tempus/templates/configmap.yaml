@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "acta.fullname" . }}-config
+  labels: {{- include "acta.labels" . | nindent 4 }}
+data:
+  ORIGIN: {{ .Values.origin | quote }}
+  TZ: {{ .Values.config.timeZone | quote }}
+  DATABASE_POOL_MAX: {{ .Values.config.databasePoolMax | quote }}
+  {{- if ne (toString .Values.config.cookieSecure) "" }}
+  COOKIE_SECURE: {{ .Values.config.cookieSecure | quote }}
+  {{- end }}
+  ALLOW_DEMO_SEED: {{ ternary "1" "0" .Values.config.demoSeed | quote }}
+  # Migrations run in the init container, never in the app process.
+  MIGRATE_ON_START: "0"
+  {{- $mcpHosts := .Values.config.mcpHosts | default .Values.ingress.host }}
+  {{- if $mcpHosts }}
+  MCP_HOSTS: {{ $mcpHosts | quote }}
+  {{- end }}
+  {{- with .Values.config.mcpOrigins }}
+  MCP_ORIGINS: {{ . | quote }}
+  {{- end }}
+  MCP_REQUESTS_PER_MINUTE: {{ .Values.config.mcpRequestsPerMinute | quote }}
+  MCP_WRITES_PER_DAY: {{ .Values.config.mcpWritesPerDay | quote }}
+  MCP_REPORTS_PER_DAY: {{ .Values.config.mcpReportsPerDay | quote }}
+  {{- with .Values.agentReports.postgate.url }}
+  POSTGATE_URL: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.config.addressHeader }}
+  ADDRESS_HEADER: {{ . | quote }}
+  XFF_DEPTH: {{ $.Values.config.xffDepth | quote }}
+  {{- end }}
+  STORAGE_DRIVER: {{ .Values.storage.driver | quote }}
+  {{- if eq .Values.storage.driver "s3" }}
+  S3_ENDPOINT: {{ .Values.storage.s3.endpoint | quote }}
+  S3_REGION: {{ .Values.storage.s3.region | quote }}
+  S3_BUCKET: {{ required "storage.s3.bucket is required" .Values.storage.s3.bucket | quote }}
+  S3_PREFIX: {{ .Values.storage.s3.prefix | quote }}
+  S3_FORCE_PATH_STYLE: {{ .Values.storage.s3.forcePathStyle | quote }}
+  {{- else }}
+  STORAGE_PATH: /data/uploads
+  {{- end }}

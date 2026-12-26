@@ -1,0 +1,101 @@
+# The Windows program as a zip (docu/deploy/windows.md): with a tag `v*` attached to
+# its Gitea release, on main only to see that it still builds. The runner is
+# Linux; Rust and MinGW-w64 build for Windows from there, so the program needs no
+# runtime of Microsoft.
+#
+# By hand (workflow_dispatch) on any branch: the zip is an artifact of the run.
+name: windows
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - 'backend/**'
+      - 'scripts/windows-package.mjs'
+      - '.gitea/workflows/windows.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ gitea.ref }}
+  cancel-in-progress: false
+
+env:
+  RUST_VERSION: '1.99.1'
+  CARGO_TERM_COLOR: never
+  CARGO_BUILD_TARGET: x86_64-pc-windows-gnu
+  CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER: x86_64-w64-mingw32-gcc
+
+jobs:
+  package:
+    name: Windows package
+    runs-on: ubuntu-latest
+    # Debian 13, for its newer MinGW-w64.
+    container: node:26-trixie
+    steps:
+      - uses: actions/checkout@v7
+      - name: Version
+        run: |
+          version=$(node -p "require('./webui/package.json').version")
+          case "$GITHUB_REF" in
+            refs/tags/v*) version="${GITHUB_REF#refs/tags/v}" ;;
+            *) version="$version+$(echo "$GITHUB_SHA" | cut -c1-8)" ;;
+          esac
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+      - name: Install Rust and MinGW-w64
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 nasm cmake zip
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal -c clippy \
+            --target "$CARGO_BUILD_TARGET" --default-toolchain "$RUST_VERSION"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            backend/target
+          key: windows-${{ env.RUST_VERSION }}-${{ hashFiles('backend/Cargo.lock') }}
+          restore-keys: windows-${{ env.RUST_VERSION }}-
+      - run: npm ci && npm run build:embed
+        working-directory: webui
+      # The code only Windows compiles; ci.yml does not see it.
+      - run: cargo clippy --locked -p acta-server --bins -- -D warnings
+        working-directory: backend
+      - run: cargo build --release --locked
+        working-directory: backend
+      - name: Only libraries of Windows
+        run: |
+          program="backend/target/$CARGO_BUILD_TARGET/release/acta-tempus.exe"
+          x86_64-w64-mingw32-objdump -p "$program" | sed -n 's/.*DLL Name: //p' | sort -u | tee /tmp/libraries
+          if grep -iE '^(lib|vcruntime|msvcp)' /tmp/libraries; then
+            echo "::error::the program needs a library that Windows does not have"
+            exit 1
+          fi
+          echo "PROGRAM=$PWD/$program" >> "$GITHUB_ENV"
+      - name: Package
+        run: |
+          mkdir -p package
+          echo "ZIP=$(node scripts/windows-package.mjs pack "$PROGRAM" package)" >> "$GITHUB_ENV"
+      - if: gitea.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v3
+        with:
+          name: windows
+          path: package/*.zip
+      # Only for a Gitea whose certificate comes from a CA of its own.
+      - name: Trust the CA of the server
+        if: startsWith(gitea.ref, 'refs/tags/v') && vars.EXTRA_CA_CERT != ''
+        env:
+          CA: ${{ vars.EXTRA_CA_CERT }}
+        run: |
+          printf '%s\n' "$CA" > /tmp/extra-ca.pem
+          echo "NODE_EXTRA_CA_CERTS=/tmp/extra-ca.pem" >> "$GITHUB_ENV"
+      # release.yml may not have run yet; what makes the release may run twice.
+      - name: Attach to the Gitea release
+        if: startsWith(gitea.ref, 'refs/tags/v')
+        env:
+          TAG: ${{ gitea.ref_name }}
+          GITEA_API: ${{ gitea.server_url }}/api/v1/repos/${{ gitea.repository }}
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+        run: |
+          node scripts/release-publish.mjs
+          node scripts/windows-package.mjs attach "$ZIP"

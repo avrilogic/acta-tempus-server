@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package acta.accounts.v1;
+
+import "acta/accounts/v1/accounts.proto";
+import "acta/accounts/v1/session.proto";
+
+// ProfileService: the signed-in account itself. Reading it is
+// SessionService/Me; contracts and leave are in the area `worktime`.
+service ProfileService {
+  rpc UpdateProfile(UpdateProfileRequest) returns (UpdateProfileResponse);
+  // ChangePassword ends the account's other sessions; this one goes on.
+  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
+}
+
+message UpdateProfileRequest {
+  string first_name = 1;
+  string last_name = 2;
+  string job_title = 3;
+  // Three characters at most; empty = from the names.
+  string initials = 4;
+  // One of the palette; anything else keeps the stored one.
+  string color = 5;
+  // Unspecified keeps the stored one.
+  Locale locale = 6;
+}
+
+message UpdateProfileResponse {
+  CurrentUser current_user = 1;
+}
+
+message ChangePasswordRequest {
+  string current_password = 1;
+  string new_password = 2;
+  string confirm_password = 3;
+}
+
+message ChangePasswordResponse {}

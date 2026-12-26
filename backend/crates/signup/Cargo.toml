@@ -1,0 +1,38 @@
+[package]
+name = "acta-signup"
+description = "Sign-up, the first steps of a new owner, demo data"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+acta-rules.workspace = true
+acta-platform.workspace = true
+acta-accounts.workspace = true
+acta-entries.workspace = true
+buffa.workspace = true
+connectrpc.workspace = true
+hex.workspace = true
+http.workspace = true
+jiff.workspace = true
+rand.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+acta-platform = { workspace = true, features = ["testdb"] }
+futures.workspace = true
+tokio.workspace = true
+
+[build-dependencies]
+connectrpc-build.workspace = true
+
+[lints]
+workspace = true

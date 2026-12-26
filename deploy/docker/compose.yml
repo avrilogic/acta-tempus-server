@@ -1,0 +1,68 @@
+# ActaTempus on one Docker host: the app and PostgreSQL, with Caddy in front
+# for HTTPS. Step-by-step guide: docu/deploy/docker.md
+#
+#   cp .env.example .env     # set ORIGIN, TAG and POSTGRES_PASSWORD
+#   docker compose up -d
+
+name: acta-tempus
+
+services:
+  app:
+    image: ${IMAGE:-acta-tempus}:${TAG:?set TAG in .env}
+    restart: unless-stopped
+    # Every app setting (docu/docker.md) can go into .env.
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://acta:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/acta_tempus
+      ORIGIN: ${ORIGIN:?set ORIGIN in .env}
+      # A single app container applies pending migrations before it starts.
+      MIGRATE_ON_START: '1'
+    # For a reverse proxy on the host; Caddy reaches the app over the compose network.
+    ports:
+      - '${APP_BIND:-127.0.0.1:3000}:3000'
+    volumes:
+      - uploads:/data
+    # Requests in flight get 20 s after SIGTERM. The health check is the image's.
+    stop_grace_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: acta
+      # Only read when the data volume is created; see docu/deploy/docker.md.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: acta_tempus
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U acta -d acta_tempus']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # HTTPS in front of the app. Enabled by COMPOSE_PROFILES=caddy in .env.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    profiles: [caddy]
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      ORIGIN: ${ORIGIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [app]
+
+volumes:
+  pg-data:
+  uploads:
+  caddy-data:
+  caddy-config:

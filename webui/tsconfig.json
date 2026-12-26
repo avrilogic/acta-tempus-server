@@ -1,0 +1,11 @@
+{
+	"extends": "$app/tsconfig",
+	"include": ["src", "tests", "e2e", "*.ts"],
+	"compilerOptions": {
+		"strict": true,
+		// By path: TypeScript 7 does not find "$app/types" as a type library.
+		"types": ["./node_modules/$app/types/index.d.ts", "./node_modules/$app/types/env.d.ts"]
+	},
+	// svelte-check on TypeScript 7
+	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }]
+}

@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package acta.signup.v1;
+
+// SignUpService: making an account of one's own.
+service SignUpService {
+  // Status says whether anybody may sign up. What an invitation offers is
+  // InvitesService/GetInvite.
+  rpc Status(StatusRequest) returns (StatusResponse);
+  // SignUp makes the account and signs it in (sets the session cookie).
+  // Without an invitation it gets a personal organisation with the first
+  // activities and goes through the setup; with one it joins that organisation.
+  // A refusal carries `acta.accounts.v1.FieldError`s.
+  rpc SignUp(SignUpRequest) returns (SignUpResponse);
+}
+
+// SetupService: the first steps of a new owner. Customers, projects and
+// activities are made with their own services.
+service SetupService {
+  // SaveWorktime sets the organisation's weekly hours and work days, and gives
+  // the caller a first contract from today if there is none.
+  rpc SaveWorktime(SaveWorktimeRequest) returns (SaveWorktimeResponse);
+  // Finish ends the setup, done or skipped.
+  rpc Finish(FinishRequest) returns (FinishResponse);
+}
+
+message StatusRequest {}
+
+message StatusResponse {
+  bool by_invitation_only = 1;
+}
+
+message SignUpRequest {
+  string first_name = 1;
+  string last_name = 2;
+  string email = 3;
+  string password = 4;
+  // The secret of /join/<token>.
+  optional string invite_token = 5;
+}
+
+message SignUpResponse {}
+
+message SaveWorktimeRequest {
+  double weekly_hours_target = 1;
+  // 1 (Monday) to 7.
+  repeated int32 work_days = 2;
+}
+
+message SaveWorktimeResponse {}
+
+message FinishRequest {}
+
+message FinishResponse {}

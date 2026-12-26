@@ -1,0 +1,140 @@
+# ActaTempus — Helm values
+#
+# Defaults run everything in the cluster on a single node (k3s): two app pods,
+# one PostgreSQL pod, uploads on a volume. For an external database set
+# database.url and disable the bundled one.
+
+replicaCount: 2
+
+image:
+  # The image you built, or its address in your registry (docu/deploy/k3s.md).
+  repository: acta-tempus
+  # Defaults to the chart's appVersion. 0.4.0 or later: this chart cannot start
+  # the images with Node before it.
+  tag: ''
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Public URL of the app. Calls of pages from any other origin are refused.
+origin: http://acta-tempus.local
+
+config:
+  # Day boundaries (attendance, entries) and cron slots follow this zone.
+  timeZone: Europe/Berlin
+  # Connections per pod: replicas × this must stay below PostgreSQL's max_connections.
+  databasePoolMax: 10
+  # Secure cookies. Empty: on when origin starts with https://.
+  cookieSecure: ''
+  # Demo organisation on an empty database.
+  demoSeed: false
+  # MCP service for AI agents (specs/013); the platform admin switches it on
+  # under /admin/settings. Host names /mcp answers on, comma-separated.
+  # Empty: ingress.host; with no host at all only localhost.
+  mcpHosts: ''
+  # Browser origins allowed to call /mcp, comma-separated. Agents send none.
+  mcpOrigins: ''
+  # Calls per key and minute, writes per key and 24 hours.
+  mcpRequestsPerMinute: 120
+  mcpWritesPerDay: 500
+  # Reports agents send to the developers (report_issue, specs/014) per key
+  # and 24 hours; the superadmin switches them on under /admin/settings.
+  mcpReportsPerDay: 20
+  # Header the ingress puts the client address in. Without it
+  # the failed-key limit of /mcp counts per key instead of per address.
+  # Traefik: x-forwarded-for with xffDepth 1.
+  addressHeader: ''
+  xffDepth: 1
+
+# ── Reports to postgate (specs/014, specs/016) ──────────────────────────────
+# Optional: each report also goes to postgate's inbox, where a person checks
+# it for personal data and forwards it to Gitea; replies and status come
+# back through postgate's feed. Empty url or key: reports stay in the app
+# only. The key is an API key of the tool in postgate (pgk_…). A postgate
+# behind an internal CA over https needs SSL_CERT_DIR in the pod, a list like
+# /etc/ssl/certs:/ca (extraEnv is not part of this chart: mount the CA yourself).
+agentReports:
+  postgate:
+    url: '' # e.g. http://postgate.postgate.svc:8790
+    key: ''
+    # Or a Secret with the key POSTGATE_KEY.
+    existingSecret: ''
+
+# ── Database ────────────────────────────────────────────────────────────────
+database:
+  # External PostgreSQL, e.g. postgres://user:pass@host:5432/acta_tempus.
+  # Empty: the bundled one below.
+  url: ''
+  # Or a Secret holding the key DATABASE_URL.
+  existingSecret: ''
+
+# Bundled PostgreSQL: one pod with a volume, no replication (no HA).
+postgresql:
+  enabled: true
+  image: postgres:17-alpine
+  username: acta
+  database: acta_tempus
+  # Generated on first install and kept across upgrades when empty.
+  password: ''
+  persistence:
+    size: 5Gi
+    storageClass: ''
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+# ── Uploads ─────────────────────────────────────────────────────────────────
+storage:
+  # fs: a volume mounted into every pod. s3: any S3-compatible object store.
+  driver: fs
+  fs:
+    # ReadWriteOnce works while all pods run on one node (k3s local-path).
+    # Pods on several nodes need ReadWriteMany (NFS, Longhorn) — or driver s3.
+    accessMode: ReadWriteOnce
+    size: 5Gi
+    storageClass: ''
+    existingClaim: ''
+  s3:
+    endpoint: ''
+    region: us-east-1
+    bucket: ''
+    prefix: ''
+    forcePathStyle: true
+    accessKeyId: ''
+    secretAccessKey: ''
+    # Or a Secret with the keys S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY.
+    existingSecret: ''
+
+# ── Networking ──────────────────────────────────────────────────────────────
+service:
+  port: 80
+
+ingress:
+  enabled: true
+  # k3s ships Traefik; it streams the live events without extra settings.
+  className: traefik
+  # Empty: match any host.
+  host: acta-tempus.local
+  annotations: {}
+  tls: []
+  #  - secretName: acta-tempus-tls
+  #    hosts: [acta-tempus.example.com]
+
+# ── Pods ────────────────────────────────────────────────────────────────────
+resources:
+  requests: { cpu: 50m, memory: 32Mi }
+  # Runs in about 25 MiB; four sign-ins at once take 64 MiB each for the password
+  # hash, and an upload is held in memory.
+  limits: { memory: 512Mi }
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70
+
+nodeSelector: {}
+tolerations: []

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
+		<link rel="icon" href="%sveltekit.assets%/favicon.png" sizes="32x32" type="image/png" />
+		<link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png" />
+		<meta name="theme-color" content="#2B6CB0" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<script>
+			// While a new version rolls out, this page can come from one version and
+			// its files from the other. Then the app cannot start: load again until
+			// both fit, for a minute at most.
+			{
+				let waiting = false;
+				const again = () => {
+					if (waiting || 'started' in document.documentElement.dataset) return;
+					const now = Date.now();
+					const first = Number(sessionStorage.getItem('start-failed') ?? 0);
+					// An older failure was another rollout.
+					const since = now - first < 120_000 ? first : now;
+					if (now - since > 60_000) return;
+					sessionStorage.setItem('start-failed', String(since));
+					waiting = true;
+					setTimeout(() => location.reload(), 2_000);
+				};
+				addEventListener('unhandledrejection', again);
+				addEventListener(
+					'error',
+					(e) => {
+						if (e.target instanceof HTMLLinkElement && e.target.href.includes('/_app/')) again();
+					},
+					true
+				);
+			}
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

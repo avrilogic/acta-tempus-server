@@ -1,0 +1,82 @@
+syntax = "proto3";
+
+package acta.accounts.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// AccountService: the organisations of the signed-in account
+// (docu/feat/collaboration O1–O8).
+service AccountService {
+  // Memberships lists every organisation of the account, by name.
+  rpc Memberships(MembershipsRequest) returns (MembershipsResponse);
+  // SwitchOrg makes another organisation the active one. Refused with `aborted`
+  // while a timer runs or somebody is clocked in in the current one.
+  rpc SwitchOrg(SwitchOrgRequest) returns (SwitchOrgResponse);
+  // LeaveOrg ends the account's own membership; its bookings stay. The last
+  // org admin cannot leave.
+  rpc LeaveOrg(LeaveOrgRequest) returns (LeaveOrgResponse);
+}
+
+// The role in one organisation; platform admin is a flag of the account.
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_ORGADMIN = 1;
+  ROLE_MEMBER = 2;
+  ROLE_SOLO = 3;
+}
+
+enum OrgKind {
+  ORG_KIND_UNSPECIFIED = 0;
+  ORG_KIND_TEAM = 1;
+  ORG_KIND_PERSONAL = 2;
+}
+
+// Whether the active organisation is a personal one.
+enum AccountKind {
+  ACCOUNT_KIND_UNSPECIFIED = 0;
+  ACCOUNT_KIND_TEAM = 1;
+  ACCOUNT_KIND_SOLO = 2;
+}
+
+// A language of the interface; unspecified: none chosen.
+enum Locale {
+  LOCALE_UNSPECIFIED = 0;
+  LOCALE_DE = 1;
+  LOCALE_EN = 2;
+}
+
+message Membership {
+  string org_id = 1;
+  string name = 2;
+  OrgKind kind = 3;
+  string primary_color = 4;
+  Role role = 5;
+  google.protobuf.Timestamp joined_at = 6;
+  // Its address, see SessionService.GetDoor.
+  string slug = 7;
+}
+
+// Detail of an error that belongs to one field of a form, one per field.
+message FieldError {
+  // The field of the request by its JSON name, e.g. `firstName`.
+  string field = 1;
+  string message = 2;
+}
+
+message MembershipsRequest {}
+
+message MembershipsResponse {
+  repeated Membership memberships = 1;
+}
+
+message SwitchOrgRequest {
+  string org_id = 1;
+}
+
+message SwitchOrgResponse {}
+
+message LeaveOrgRequest {
+  string org_id = 1;
+}
+
+message LeaveOrgResponse {}

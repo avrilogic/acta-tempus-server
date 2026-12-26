@@ -1,0 +1,13 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["typescript", "unicorn", "oxc", "vitest"],
+	"categories": { "correctness": "error" },
+	"rules": {
+		"no-unused-vars": [
+			"error",
+			{ "argsIgnorePattern": "^_", "varsIgnorePattern": "^_", "caughtErrorsIgnorePattern": "^_" }
+		],
+		"typescript/no-explicit-any": "error"
+	},
+	"ignorePatterns": ["src/lib/gen", "build", ".svelte-kit", "static"]
+}

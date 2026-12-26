@@ -1,0 +1,66 @@
+{{- if .Values.postgresql.enabled }}
+{{- $fullname := include "acta.fullname" . -}}
+# Bundled PostgreSQL: a single pod with a volume — enough for one system, no
+# replication or failover. For HA use an external database or an operator
+# (e.g. CloudNativePG) and set database.url.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-postgresql
+  labels: {{- include "acta.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "acta.selector" (dict "Release" .Release "component" "postgresql") | nindent 4 }}
+  ports:
+    - { name: postgres, port: 5432, targetPort: postgres }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $fullname }}-postgresql
+  labels: {{- include "acta.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ $fullname }}-postgresql
+  replicas: 1
+  selector:
+    matchLabels: {{- include "acta.selector" (dict "Release" .Release "component" "postgresql") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "acta.labels" . | nindent 8 }}
+        app.kubernetes.io/component: postgresql
+    spec:
+      securityContext:
+        fsGroup: 70
+      containers:
+        - name: postgresql
+          image: {{ .Values.postgresql.image }}
+          ports:
+            - { name: postgres, containerPort: 5432 }
+          env:
+            - { name: POSTGRES_USER, value: {{ .Values.postgresql.username | quote }} }
+            - { name: POSTGRES_DB, value: {{ .Values.postgresql.database | quote }} }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ $fullname }}-secrets, key: POSTGRES_PASSWORD } }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          readinessProbe:
+            exec: { command: ['pg_isready', '-U', {{ .Values.postgresql.username | quote }}, '-d', {{ .Values.postgresql.database | quote }}] }
+            periodSeconds: 5
+          livenessProbe:
+            exec: { command: ['pg_isready', '-U', {{ .Values.postgresql.username | quote }}] }
+            periodSeconds: 10
+            failureThreshold: 6
+          resources: {{- toYaml .Values.postgresql.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.postgresql.persistence.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.postgresql.persistence.size }}
+{{- end }}

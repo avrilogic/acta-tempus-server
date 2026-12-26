@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package acta.accounts.v1;
+
+import "acta/accounts/v1/accounts.proto";
+import "google/protobuf/timestamp.proto";
+
+// OrganizationService: the settings of the active organisation. Working time
+// and leave have services of their own.
+service OrganizationService {
+  rpc GetOrganization(GetOrganizationRequest) returns (GetOrganizationResponse);
+  rpc UpdateGeneral(UpdateGeneralRequest) returns (UpdateGeneralResponse);
+  rpc UpdateBranding(UpdateBrandingRequest) returns (UpdateBrandingResponse);
+  // UpdateAgentAccess: switching it off stops every key at its next call
+  // (specs/013 R19).
+  rpc UpdateAgentAccess(UpdateAgentAccessRequest) returns (UpdateAgentAccessResponse);
+}
+
+message Organization {
+  string id = 1;
+  string name = 2;
+  string slug = 3;
+  OrgKind kind = 4;
+  double weekly_hours_target = 5;
+  // 1 = Monday … 7 = Sunday.
+  repeated int32 work_days = 6;
+  // Absent without a logo; the picture itself is at /api/org/logo.
+  optional string logo_path = 7;
+  string primary_color = 8;
+  string secondary_color = 9;
+  bool screenshots_enabled = 10;
+  Locale default_locale = 11;
+  // Team organisations: leave needs approval (specs/010 D8).
+  bool leave_approval = 12;
+  // Carry-over deadline MM-DD; empty = none.
+  string leave_carryover_until = 13;
+  // Proposed leave days for new contracts.
+  optional double default_leave_days = 14;
+  // Agents over API keys: team organisations only.
+  bool agent_access = 15;
+  int32 agent_write_window_max = 16;
+  google.protobuf.Timestamp created_at = 17;
+}
+
+enum UploadBlock {
+  UPLOAD_BLOCK_UNSPECIFIED = 0;
+  // Switched off for the whole platform.
+  UPLOAD_BLOCK_PLATFORM = 1;
+  // Switched off for this organisation.
+  UPLOAD_BLOCK_ORGANIZATION = 2;
+}
+
+// What an organisation may upload. Bytes are `double`: whole numbers beyond
+// 32 bits that are no `bigint` in the browser.
+message UploadPolicy {
+  bool enabled = 1;
+  // Set when uploads are off.
+  UploadBlock reason = 2;
+  double max_file_bytes = 3;
+  // 0 = unlimited.
+  double quota_bytes = 4;
+  double used_bytes = 5;
+}
+
+message GetOrganizationRequest {}
+
+message GetOrganizationResponse {
+  Organization organization = 1;
+}
+
+message UpdateGeneralRequest {
+  string name = 1;
+  string slug = 2;
+  Locale default_locale = 3;
+  bool screenshots_enabled = 4;
+}
+
+message UpdateGeneralResponse {
+  Organization organization = 1;
+}
+
+message UpdateBrandingRequest {
+  string primary_color = 1;
+  string secondary_color = 2;
+}
+
+message UpdateBrandingResponse {
+  Organization organization = 1;
+}
+
+message UpdateAgentAccessRequest {
+  bool agent_access = 1;
+  // Days an agent may write back, 0 to 90.
+  int32 agent_write_window_max = 2;
+}
+
+message UpdateAgentAccessResponse {
+  Organization organization = 1;
+}

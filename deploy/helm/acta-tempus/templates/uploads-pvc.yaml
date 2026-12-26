@@ -1,0 +1,18 @@
+{{- if and (eq .Values.storage.driver "fs") (not .Values.storage.fs.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "acta.fullname" . }}-uploads
+  labels: {{- include "acta.labels" . | nindent 4 }}
+  annotations:
+    # Uploads outlive `helm uninstall`; delete the claim by hand if wanted.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [{{ .Values.storage.fs.accessMode }}]
+  {{- with .Values.storage.fs.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.storage.fs.size }}
+{{- end }}

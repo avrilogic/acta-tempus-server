@@ -1,0 +1,284 @@
+syntax = "proto3";
+
+package acta.entries.v1;
+
+import "acta/entries/v1/entries.proto";
+import "google/protobuf/timestamp.proto";
+
+// MasterDataService: customers, projects and activities together, and their
+// history (specs/015).
+service MasterDataService {
+  // List returns all of the active organisation, each by name. With the
+  // version of the last answer only what changed since is sent: all or nothing.
+  rpc List(MasterDataServiceListRequest) returns (MasterDataServiceListResponse);
+  // History returns the changes of one row, newest first, at most 100.
+  rpc History(MasterDataServiceHistoryRequest) returns (MasterDataServiceHistoryResponse);
+  // Revert takes back one operation of an agent. `aborted` when a row changed
+  // since or a row it created is in use.
+  rpc Revert(MasterDataServiceRevertRequest) returns (MasterDataServiceRevertResponse);
+}
+
+// A field that breaks a rule is `invalid_argument` with the sentence to show
+// and a FieldViolation as detail; that goes for all three services below.
+service ProjectsService {
+  // Get returns what the page of one project shows beside its master data.
+  rpc Get(ProjectsServiceGetRequest) returns (ProjectsServiceGetResponse);
+  rpc Create(ProjectsServiceCreateRequest) returns (ProjectsServiceCreateResponse);
+  // Update replaces all fields, as the dialog holds all of them.
+  rpc Update(ProjectsServiceUpdateRequest) returns (ProjectsServiceUpdateResponse);
+  // Delete is `aborted` when the project has bookings.
+  rpc Delete(ProjectsServiceDeleteRequest) returns (ProjectsServiceDeleteResponse);
+}
+
+service CustomersService {
+  rpc Create(CustomersServiceCreateRequest) returns (CustomersServiceCreateResponse);
+  // Update replaces all fields.
+  rpc Update(CustomersServiceUpdateRequest) returns (CustomersServiceUpdateResponse);
+  // Delete leaves its projects without a customer.
+  rpc Delete(CustomersServiceDeleteRequest) returns (CustomersServiceDeleteResponse);
+}
+
+service ActivitiesService {
+  rpc Create(ActivitiesServiceCreateRequest) returns (ActivitiesServiceCreateResponse);
+  // Update replaces all fields.
+  rpc Update(ActivitiesServiceUpdateRequest) returns (ActivitiesServiceUpdateResponse);
+  // Delete leaves its entries without an activity.
+  rpc Delete(ActivitiesServiceDeleteRequest) returns (ActivitiesServiceDeleteResponse);
+}
+
+message Customer {
+  string id = 1;
+  string name = 2;
+  string short_name = 3;
+  string city = 4;
+  // #RRGGBB
+  string color = 5;
+  string initials = 6;
+  // `mcp/<client>` when an agent made the last change.
+  optional string agent_via = 7;
+}
+
+enum ProjectStatus {
+  PROJECT_STATUS_UNSPECIFIED = 0;
+  PROJECT_STATUS_ACTIVE = 1;
+  PROJECT_STATUS_PAUSED = 2;
+  PROJECT_STATUS_INTERNAL = 3;
+  PROJECT_STATUS_DONE = 4;
+}
+
+message Project {
+  string id = 1;
+  string title = 2;
+  optional string customer_id = 3;
+  ProjectStatus status = 4;
+  // 0: no budget.
+  double budget_hours = 5;
+  bool billable = 6;
+  // A person of the organisation.
+  optional string lead = 7;
+  string description = 8;
+  optional string agent_via = 9;
+}
+
+message Activity {
+  string id = 1;
+  string name = 2;
+  // #RRGGBB
+  string color = 3;
+  optional string icon = 4;
+  optional string agent_via = 5;
+}
+
+message MasterDataServiceListRequest {
+  optional string known_version = 1;
+}
+
+message MasterDataServiceListResponse {
+  // Stands for this content in this organisation; compare it, nothing else.
+  string version = 1;
+  // It is still `known_version`; the lists are left out.
+  bool unchanged = 2;
+  repeated Customer customers = 3;
+  repeated Project projects = 4;
+  repeated Activity activities = 5;
+}
+
+enum MasterDataEntity {
+  MASTER_DATA_ENTITY_UNSPECIFIED = 0;
+  MASTER_DATA_ENTITY_CUSTOMER = 1;
+  MASTER_DATA_ENTITY_PROJECT = 2;
+  MASTER_DATA_ENTITY_ACTIVITY = 3;
+}
+
+// The row as it was.
+message MasterDataSnapshot {
+  oneof row {
+    Customer customer = 1;
+    Project project = 2;
+    Activity activity = 3;
+  }
+}
+
+message MasterDataChange {
+  // The order of the changes.
+  int32 seq = 1;
+  // Changes of one action share it; Revert takes it.
+  string operation_id = 2;
+  ChangeKind kind = 3;
+  google.protobuf.Timestamp at = 4;
+  // `app` or `mcp/<client>`.
+  string via = 5;
+  optional string key_name = 6;
+  optional string actor_name = 7;
+  // The operation this one took back.
+  optional string revert_of = 8;
+  MasterDataSnapshot before = 9;
+  MasterDataSnapshot after = 10;
+  // An agent's change whose row is still as it left it.
+  bool revertible = 11;
+}
+
+message MasterDataServiceHistoryRequest {
+  MasterDataEntity entity = 1;
+  string id = 2;
+}
+
+message MasterDataServiceHistoryResponse {
+  repeated MasterDataChange changes = 1;
+}
+
+message MasterDataServiceRevertRequest {
+  string operation_id = 1;
+}
+
+message RemovedRow {
+  MasterDataEntity entity = 1;
+  string id = 2;
+}
+
+message MasterDataServiceRevertResponse {
+  // Rows the operation had created.
+  repeated RemovedRow removed = 1;
+}
+
+// FieldViolation is the detail of an `invalid_argument`: which field of the
+// request the message is about.
+message FieldViolation {
+  // Its name in JSON, e.g. `customerId`.
+  string field = 1;
+}
+
+message ProjectsServiceGetRequest {
+  string id = 1;
+  // How many entries, the newest first. Absent: all.
+  optional int32 entry_limit = 2;
+}
+
+message ProjectsServiceGetResponse {
+  // Who may not read all entries sees only their own.
+  repeated Entry entries = 1;
+  // Sums over all those entries, also the ones `entry_limit` left out; one row
+  // per person.
+  repeated SummaryRow people = 2;
+  // Seconds of all people, for the budget.
+  int32 spent_sec = 3;
+}
+
+message ProjectsServiceCreateRequest {
+  string title = 1;
+  optional string customer_id = 2;
+  // Default: active.
+  ProjectStatus status = 3;
+  double budget_hours = 4;
+  // Default: true.
+  optional bool billable = 5;
+  optional string lead = 6;
+  string description = 7;
+}
+
+message ProjectsServiceCreateResponse {
+  Project project = 1;
+}
+
+message ProjectsServiceUpdateRequest {
+  string id = 1;
+  string title = 2;
+  optional string customer_id = 3;
+  // Default: active.
+  ProjectStatus status = 4;
+  double budget_hours = 5;
+  // Default: true.
+  optional bool billable = 6;
+  optional string lead = 7;
+  string description = 8;
+}
+
+message ProjectsServiceUpdateResponse {
+  Project project = 1;
+}
+
+message ProjectsServiceDeleteRequest {
+  string id = 1;
+}
+
+message ProjectsServiceDeleteResponse {}
+
+message CustomersServiceCreateRequest {
+  string name = 1;
+  // Empty: made from the name.
+  string short_name = 2;
+  string city = 3;
+  // Empty: the default.
+  string color = 4;
+}
+
+message CustomersServiceCreateResponse {
+  Customer customer = 1;
+}
+
+message CustomersServiceUpdateRequest {
+  string id = 1;
+  string name = 2;
+  // Empty: made from the name.
+  string short_name = 3;
+  string city = 4;
+  // Empty: stays.
+  string color = 5;
+}
+
+message CustomersServiceUpdateResponse {
+  Customer customer = 1;
+}
+
+message CustomersServiceDeleteRequest {
+  string id = 1;
+}
+
+message CustomersServiceDeleteResponse {}
+
+message ActivitiesServiceCreateRequest {
+  string name = 1;
+  // Empty: the default.
+  string color = 2;
+}
+
+message ActivitiesServiceCreateResponse {
+  Activity activity = 1;
+}
+
+message ActivitiesServiceUpdateRequest {
+  string id = 1;
+  string name = 2;
+  // Empty: stays.
+  string color = 3;
+}
+
+message ActivitiesServiceUpdateResponse {
+  Activity activity = 1;
+}
+
+message ActivitiesServiceDeleteRequest {
+  string id = 1;
+}
+
+message ActivitiesServiceDeleteResponse {}
