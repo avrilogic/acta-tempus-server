@@ -7,7 +7,7 @@ import {
 } from '#lib/gen/acta/accounts/v1/admin_pb.js';
 import type { PlatformSettings } from '#lib/schemas/platform.js';
 import type { OrgKind as OrgKindWord, Role as RoleWord, UploadPolicy, User } from '#lib/types.js';
-import type { NewAccount } from './organization.js';
+import { toSeats, type NewAccount, type Seats } from './organization.js';
 import { toUploadPolicy, toUser } from './session.js';
 import { msOrNull, valueOf, word } from './wire.js';
 
@@ -19,6 +19,8 @@ export interface AdminOrg {
 	memberCount: number;
 	/** `null`: the platform's switch counts. */
 	uploadsEnabled: boolean | null;
+	/** A number of its own; `null`: the platform's counts, 0: unlimited. */
+	seats: number | null;
 }
 
 export interface AdminUser {
@@ -46,7 +48,8 @@ function toAdminOrg(o: PbAdminOrg): AdminOrg {
 		slug: o.slug,
 		kind: word(OrgKind, o.kind) ?? 'team',
 		memberCount: o.memberCount,
-		uploadsEnabled: o.uploadsEnabled ?? null
+		uploadsEnabled: o.uploadsEnabled ?? null,
+		seats: o.seats ?? null
 	};
 }
 
@@ -121,12 +124,13 @@ export async function listOrgs(): Promise<AdminOrg[]> {
 
 export async function getOrg(
 	id: string
-): Promise<{ org: AdminOrg; members: User[]; uploads: UploadPolicy }> {
+): Promise<{ org: AdminOrg; members: User[]; uploads: UploadPolicy; seats: Seats }> {
 	const res = await admin.getOrg({ id });
 	return {
 		org: toAdminOrg(res.org!),
 		members: res.members.map(toUser),
-		uploads: toUploadPolicy(res.uploads!)
+		uploads: toUploadPolicy(res.uploads!),
+		seats: toSeats(res.seats)
 	};
 }
 
@@ -166,6 +170,11 @@ export async function setOrgUploads(orgId: string, enabled: boolean | null): Pro
 	await admin.setOrgUploads({ orgId, uploadsEnabled: enabled ?? undefined });
 }
 
+/** `null`: the platform's number counts; 0: unlimited. */
+export async function setOrgSeats(orgId: string, seats: number | null): Promise<void> {
+	await admin.setOrgSeats({ orgId, seats: seats ?? undefined });
+}
+
 // ── Settings ────────────────────────────────────────────────────────────────
 
 export async function loadPlatformSettings(): Promise<{
@@ -185,7 +194,8 @@ export async function loadPlatformSettings(): Promise<{
 			orgQuotaMb: s.orgQuotaMb,
 			mcpEnabled: s.mcpEnabled,
 			agentReportsEnabled: s.agentReportsEnabled,
-			personReportsEnabled: s.personReportsEnabled
+			personReportsEnabled: s.personReportsEnabled,
+			orgSeats: s.orgSeats
 		},
 		storageBytes: res.storageBytes,
 		overrides: res.overrides.map(({ id, name, uploads }) => ({ id, name, uploads }))

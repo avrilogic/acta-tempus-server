@@ -18,6 +18,7 @@ use tokio::time::timeout;
 use crate::config::{Config, Defaults};
 use crate::db::postgres::Server;
 use crate::events::Events;
+use crate::mail::Mailer;
 use crate::session::{Actor, load_actor};
 use crate::storage::Storage;
 use crate::zone::Zone;
@@ -77,6 +78,7 @@ fn app(url: &str, files: &str, shutdown: watch::Receiver<bool>) -> App {
         zone: Zone::new(&config.time_zone).unwrap(),
         events: Events::start(db.clone()),
         storage: Storage::new(&config.storage, http.clone()).unwrap(),
+        mail: Mailer::default(),
         config: Arc::new(config),
         db,
         shutdown,

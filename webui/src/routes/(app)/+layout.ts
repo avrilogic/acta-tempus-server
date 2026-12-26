@@ -14,6 +14,7 @@ export const prerender = false;
 const isPublic = (path: string) =>
 	path === '/login' ||
 	path === '/register' ||
+	path === '/forgot-password' ||
 	path.startsWith('/join/') ||
 	path.startsWith('/enter/');
 /** Without an organisation only joining and the account pages make sense (docu/feat/collaboration O8). */

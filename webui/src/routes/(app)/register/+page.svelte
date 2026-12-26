@@ -2,7 +2,13 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { untrack } from 'svelte';
+	import { fieldErrors } from '#lib/api.js';
 	import { signUp } from '#lib/calls/sign-up.js';
+	import AuthFrame from '#lib/components/auth/AuthFrame.svelte';
+	import CodeField from '#lib/components/auth/CodeField.svelte';
+	import NewPassword from '#lib/components/auth/NewPassword.svelte';
+	import OrgNameFields from '#lib/components/auth/OrgNameFields.svelte';
+	import WeekSheet from '#lib/components/auth/WeekSheet.svelte';
 	import FormInput from '#lib/components/FormInput.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { createForm } from '#lib/form.js';
@@ -12,62 +18,177 @@
 
 	let { data } = $props();
 
+	/** The code is in the mail; the form waits for it with everything typed so far. */
+	let codeStep = $state(false);
+	/** A refusal that belongs to no field. */
+	let failure = $state('');
+
+	/** True: a code is on its way. */
+	function send(code: string): Promise<boolean> {
+		const { team, orgName, orgSlug, firstName, lastName, email, password } = $form;
+		return signUp({
+			firstName,
+			lastName,
+			email,
+			password,
+			code,
+			inviteToken: data.invite?.token,
+			...(team ? { orgName, orgSlug } : {})
+		});
+	}
+
 	const registerForm = createForm(
 		RegisterSchema,
 		{
+			team: untrack(() => !data.invite),
+			orgName: '',
+			orgSlug: '',
 			firstName: '',
 			lastName: '',
 			email: untrack(() => data.invite?.email ?? ''),
 			password: '',
-			passwordConfirm: ''
+			code: ''
 		},
-		async ({ firstName, lastName, email, password }) => {
-			const inviteToken = data.invite?.token;
-			await signUp({ firstName, lastName, email, password, inviteToken });
+		async ({ code }) => {
+			failure = '';
+			try {
+				if (await send(codeStep ? code : '')) {
+					codeStep = true;
+					return;
+				}
+			} catch (err) {
+				// Somebody else took the address meanwhile: back to its field.
+				const refused = Object.keys(fieldErrors(err));
+				if (refused.length > 0 && !refused.includes('code')) codeStep = false;
+				throw err;
+			}
 			// Signed in now; the frame leads a new owner to the setup.
 			clearFrame();
 			await goto(resolve('/(app)'));
 		},
-		{ failed: 'email' }
+		{ failed: (message) => (failure = message) }
 	);
-
 	const { form, enhance, submitting } = registerForm;
+
+	const open = $derived(!data.closed && !data.inviteError);
+	const seats = $derived(data.status.orgSeats);
+	/** Numbers up to twelve as words. */
+	const inWords = (n: number) => i18n.t('auth.numbers').split(' ')[n] ?? String(n);
+
+	const side = $derived.by(() => {
+		if (data.invite)
+			return { headline: i18n.t('auth.side.invite', { org: data.invite.orgName }), lead: '' };
+		if (!$form.team || !open)
+			return { headline: i18n.t('auth.side.solo'), lead: i18n.t('auth.side.soloLead') };
+		if (seats < 3)
+			return { headline: i18n.t('auth.side.team'), lead: i18n.t('auth.side.teamLead') };
+		return {
+			headline: i18n.t('auth.side.seats', { n: inWords(seats) }),
+			lead: i18n.t('auth.side.seatsLead', { n: inWords(seats - 1).toLowerCase() })
+		};
+	});
+
+	const sheet = $derived.by(() => {
+		if (!$form.team) {
+			const project = (n: number, ...days: string[]) => ({
+				name: i18n.t(`auth.sheet.project${n}`),
+				days
+			});
+			return {
+				title: i18n.t('auth.sheet.week'),
+				total: '30:30 h',
+				rows: [
+					project(1, '4:00', '5:30', '2:00', '6:15'),
+					project(2, '3:45', '', '4:30', '2:00'),
+					project(3, '', '2:30')
+				]
+			};
+		}
+		const me = $form.firstName.trim() || i18n.t('auth.sheet.you');
+		const free = Math.min(4, seats > 0 ? seats - 1 : 4);
+		return {
+			title: $form.orgName.trim() || i18n.t('auth.sheet.team'),
+			total: seats > 0 ? i18n.t('auth.sheet.seats', { n: seats }) : '30:30 h',
+			rows: [
+				{ name: me, days: ['7:45', '8:00', '6:30', '8:15'] },
+				...Array.from({ length: free }, () => ({ name: i18n.t('auth.sheet.free') }))
+			]
+		};
+	});
+
+	const submitLabel = $derived(
+		$form.team ? i18n.t('auth.createTeam') : i18n.t('auth.registerTitle')
+	);
+	const title = $derived(open && !data.invite ? 'auth.signUpFree' : 'auth.registerTitle');
 </script>
 
 <svelte:head><title>{i18n.t('auth.registerTitle')} – {i18n.t('app.name')}</title></svelte:head>
 
-<div class="login-wrap">
-	<div class="login-card">
-		<div class="brand">
-			<span class="name">{i18n.t('app.name')}</span>
-			<span class="sub">{i18n.t('app.tagline')}</span>
+{#snippet week()}
+	<WeekSheet {...sheet} />
+{/snippet}
+{#snippet circles()}
+	<div class="circles" aria-hidden="true">
+		<span>{i18n.t('auth.sheet.you')}</span>
+		{#each sheet.rows.slice(1), i (i)}<span class="free"></span>{/each}
+	</div>
+{/snippet}
+
+<AuthFrame
+	{...side}
+	aside={open && !data.invite ? week : undefined}
+	asideOnPhone={false}
+	phone={$form.team && seats >= 3 && open ? circles : undefined}
+>
+	{#snippet corner()}
+		{i18n.t('auth.hasAccount')}
+		<a href={resolve('/(app)/login')}>{i18n.t('auth.login')}</a>
+	{/snippet}
+
+	{#if data.inviteError}
+		<div class="panel" data-testid="invite-invalid">
+			<strong>{i18n.t('join.title')}</strong>
+			<p>{i18n.t(`join.error.${data.inviteError}`)}</p>
 		</div>
-
-		<h2>{i18n.t('auth.registerTitle')}</h2>
-		{#if data.invite}
-			<div class="invite-banner" data-testid="invite-banner">
-				{i18n.t('join.registerBanner', {
-					org: data.invite.orgName,
-					role: i18n.t(`role.${data.invite.role}`)
-				})}
-			</div>
-		{:else if !data.closed}
-			<p class="hint">{i18n.t('auth.registerHint')}</p>
-		{/if}
-
-		{#if data.inviteError}
-			<div class="invite-banner" data-testid="invite-invalid">
-				<strong>{i18n.t('join.title')}</strong>
-				<p>{i18n.t(`join.error.${data.inviteError}`)}</p>
-			</div>
-		{:else if data.closed}
-			<div class="invite-banner" data-testid="registration-closed">
-				<strong>{i18n.t('auth.registrationClosedTitle')}</strong>
-				<p>{i18n.t('auth.registrationClosedBody')}</p>
-			</div>
-		{:else}
-			<form method="POST" {@attach enhance}>
-				<div class="field-row">
+	{:else if data.closed}
+		<div class="panel" data-testid="registration-closed">
+			<strong>{i18n.t('auth.registrationClosedTitle')}</strong>
+			<p>{i18n.t('auth.registrationClosedBody')}</p>
+		</div>
+	{:else}
+		<form method="POST" {@attach enhance}>
+			{#if codeStep}
+				<h2>{i18n.t('auth.code.title')}</h2>
+				<p class="note">{i18n.t('auth.code.sent', { email: $form.email })}</p>
+				<CodeField form={registerForm} name="code" bind:value={$form.code} again={() => send('')} />
+			{:else}
+				<h2>{i18n.t(title)}</h2>
+				{#if data.invite}
+					<div class="panel" data-testid="invite-banner">
+						{i18n.t('join.registerBanner', {
+							org: data.invite.orgName,
+							role: i18n.t(`role.${data.invite.role}`)
+						})}
+					</div>
+				{:else}
+					<div class="switch" role="group" aria-label={i18n.t('auth.forWhom')}>
+						<button type="button" aria-pressed={$form.team} onclick={() => ($form.team = true)}>
+							{i18n.t('auth.forTeam')}
+						</button>
+						<button type="button" aria-pressed={!$form.team} onclick={() => ($form.team = false)}>
+							{i18n.t('auth.forMe')}
+						</button>
+					</div>
+					{#if $form.team}
+						<OrgNameFields
+							form={registerForm}
+							orgHosts={data.status.orgHosts}
+							bind:name={$form.orgName}
+							bind:slug={$form.orgSlug}
+						/>
+					{/if}
+				{/if}
+				<div class="pair">
 					<FormInput
 						fieldClass=""
 						form={registerForm}
@@ -75,7 +196,6 @@
 						label={i18n.t('auth.firstName')}
 						bind:value={$form.firstName}
 						autocomplete="given-name"
-						class="auth-input"
 					/>
 					<FormInput
 						fieldClass=""
@@ -84,7 +204,6 @@
 						label={i18n.t('auth.lastName')}
 						bind:value={$form.lastName}
 						autocomplete="family-name"
-						class="auth-input"
 					/>
 				</div>
 				<FormInput
@@ -95,174 +214,76 @@
 					label={i18n.t('auth.email')}
 					bind:value={$form.email}
 					autocomplete="email"
-					placeholder="name@beispiel.de"
-					class="auth-input"
 					readonly={Boolean(data.invite?.email)}
 				/>
-				<FormInput
-					fieldClass=""
+				<NewPassword
 					form={registerForm}
 					name="password"
-					type="password"
 					label={i18n.t('auth.password')}
 					bind:value={$form.password}
-					autocomplete="new-password"
-					placeholder={i18n.t('auth.passwordMinPlaceholder')}
-					class="auth-input"
 				/>
-				<FormInput
-					fieldClass=""
-					form={registerForm}
-					name="passwordConfirm"
-					type="password"
-					label={i18n.t('auth.passwordConfirm')}
-					bind:value={$form.passwordConfirm}
-					autocomplete="new-password"
-					class="auth-input"
-				/>
+			{/if}
 
-				<Button type="submit" class="btn-login w-full" disabled={$submitting}>
-					{#if $submitting}{i18n.t('auth.creatingAccount')}{:else}{i18n.t(
-							'auth.registerTitle'
-						)}{/if}
-				</Button>
-			</form>
-		{/if}
-
-		<p class="footer-link">
-			{i18n.t('auth.hasAccount')}
-			<a href={resolve('/(app)/login')}>{i18n.t('auth.login')}</a>
-		</p>
-	</div>
-</div>
+			{#if failure}<p class="failure" role="alert">{failure}</p>{/if}
+			<Button
+				type="submit"
+				class="submit"
+				disabled={$submitting || (codeStep && $form.code.replace(/\D/g, '').length < 8)}
+			>
+				{$submitting ? i18n.t('auth.creatingAccount') : submitLabel}
+			</Button>
+			{#if codeStep}
+				<p class="note">
+					<button type="button" class="textlink" onclick={() => (codeStep = false)}>
+						{i18n.t('auth.code.back')}
+					</button>
+				</p>
+			{/if}
+		</form>
+	{/if}
+</AuthFrame>
 
 <style>
-	:global(body) {
-		margin: 0;
-		background: #0f0f14;
-	}
-
-	.invite-banner {
-		margin: 0 0 18px;
-		padding: 12px 14px;
+	.switch {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 6px;
+		padding: 5px;
 		border-radius: 10px;
-		background: rgba(255, 255, 255, 0.06);
-		border: 1px solid rgba(255, 255, 255, 0.12);
-		color: rgba(255, 255, 255, 0.85);
-		font-size: 13px;
-		line-height: 1.5;
+		background: #e6ecf2;
 	}
-
-	.invite-banner p {
-		margin: 4px 0 0;
+	.switch button {
+		height: 44px;
+		border: 0;
+		border-radius: 7px;
+		background: none;
+		color: var(--ink);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
 	}
-
-	.login-wrap {
-		min-height: 100dvh;
+	.switch button[aria-pressed='true'] {
+		background: #fff;
+		box-shadow: 0 1px 2px rgba(8, 25, 48, 0.12);
+	}
+	.circles {
+		display: flex;
+		gap: 8px;
+	}
+	.circles span {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: #0f0f14;
-		padding: 24px 16px;
-	}
-
-	.login-card {
-		width: 100%;
-		max-width: 420px;
-		background: #1a1a24;
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		border-radius: 12px;
-		padding: 40px 36px;
-		box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
-	}
-
-	.brand {
-		display: flex;
-		align-items: baseline;
-		gap: 8px;
-		margin-bottom: 32px;
-	}
-	.brand .name {
-		font-size: 18px;
-		font-weight: 700;
-		color: #fff;
-		letter-spacing: -0.02em;
-	}
-	.brand .sub {
-		font-size: 12px;
-		color: rgba(255, 255, 255, 0.35);
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-	}
-
-	h2 {
-		font-size: 22px;
-		font-weight: 700;
-		color: #fff;
-		margin: 0 0 8px;
-		letter-spacing: -0.02em;
-	}
-
-	.hint {
-		font-size: 13px;
-		color: rgba(255, 255, 255, 0.45);
-		margin: 0 0 24px;
-		line-height: 1.5;
-	}
-
-	.field-row {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 12px;
-	}
-
-	:global(.login-card [data-slot='form-label']) {
-		font-size: 12px;
-		font-weight: 600;
-		color: rgba(255, 255, 255, 0.5);
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
-	}
-
-	:global(.login-card .auth-input) {
-		height: 42px;
-		background: rgba(255, 255, 255, 0.05);
-		border-color: rgba(255, 255, 255, 0.1);
-		color: #fff;
-	}
-	:global(.login-card .auth-input::placeholder) {
-		color: rgba(255, 255, 255, 0.2);
-	}
-
-	:global(.login-card [data-slot='form-field-errors']) {
-		color: #e88;
-		font-size: 12px;
-	}
-
-	:global(.login-card .btn-login) {
-		height: 44px;
-		margin-top: 8px;
-		background: #2b6cb0;
-		color: #fff;
-		border: none;
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		background: #fff;
+		color: #163f6e;
 		font-size: 14px;
-		font-weight: 600;
+		font-weight: 700;
 	}
-	:global(.login-card .btn-login:hover:not(:disabled)) {
-		background: #7a0a45;
-	}
-
-	.footer-link {
-		margin: 20px 0 0;
-		text-align: center;
-		font-size: 13px;
-		color: rgba(255, 255, 255, 0.45);
-	}
-	.footer-link a {
-		color: #c98bb0;
-		text-decoration: none;
-	}
-	.footer-link a:hover {
-		text-decoration: underline;
+	.circles .free {
+		border: 2px dashed #9fbddc;
+		background: none;
 	}
 </style>

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import AuthCard from '#lib/components/AuthCard.svelte';
+	import AuthCard from '#lib/components/auth/AuthCard.svelte';
+	import CreateOrganizationDialog from '#lib/components/CreateOrganizationDialog.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { i18n } from '#lib/i18n/index.js';
@@ -9,6 +10,7 @@
 
 	let { data } = $props();
 
+	let creating = $state(false);
 	let link = $state('');
 	let linkError = $state(false);
 
@@ -27,11 +29,11 @@
 	<p>{i18n.t('noOrg.body')}</p>
 
 	{#if data.invites.length > 0}
-		<div style="margin:18px 0 6px;font-weight:600;color:#fff">{i18n.t('noOrg.invites')}</div>
+		<div style="margin:18px 0 6px;font-weight:600">{i18n.t('noOrg.invites')}</div>
 		{#each data.invites as invite (invite.id)}
 			<div class="panel" style="display:flex;align-items:center;gap:10px">
 				<div style="flex:1;min-width:0">
-					<div style="font-weight:600;color:#fff">{invite.orgName}</div>
+					<div style="font-weight:600">{invite.orgName}</div>
 					<div class="muted">{i18n.t(`role.${invite.role}`)}</div>
 				</div>
 				<Button href={resolve('/(app)/join/[token]', { token: invite.token })} size="sm">
@@ -46,27 +48,23 @@
 			{i18n.t('noOrg.linkLabel')}
 		</label>
 		<div style="display:flex;gap:8px">
-			<Input
-				id="join-link"
-				bind:value={link}
-				placeholder="https://…/join/…"
-				class="border-white/15 bg-white/5 text-white"
-			/>
+			<Input id="join-link" bind:value={link} placeholder="https://…/join/…" />
 			<Button type="submit">{i18n.t('noOrg.go')}</Button>
 		</div>
-		{#if linkError}<p style="color:#e88;font-size:12px;margin:6px 0 0">
+		{#if linkError}<p style="color:var(--danger);font-size:14px;margin:6px 0 0">
 				{i18n.t('noOrg.linkInvalid')}
 			</p>{/if}
 	</form>
 
 	<div class="actions">
+		{#if data.mayCreate}
+			<Button class="w-full" onclick={() => (creating = true)}>{i18n.t('org.new.title')}</Button>
+		{/if}
 		<a class="link" href={resolve('/(app)/profile')}>{i18n.t('noOrg.account')}</a>
-		<Button
-			variant="outline"
-			class="w-full border-white/20 bg-transparent text-white hover:bg-white/10"
-			onclick={leave}
-		>
+		<Button variant="outline" class="w-full" onclick={leave}>
 			{i18n.t('common.logout')}
 		</Button>
 	</div>
 </AuthCard>
+
+{#if creating}<CreateOrganizationDialog bind:open={creating} />{/if}

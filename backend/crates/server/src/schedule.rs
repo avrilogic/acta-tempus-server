@@ -24,6 +24,9 @@ pub fn start(app: &App) {
         if let Err(e) = counters::prune(&app.db).await {
             tracing::warn!(error = %e, "expired counters not removed");
         }
+        if let Err(e) = acta_accounts::mail_codes::prune(&app).await {
+            tracing::warn!(error = %e, "expired codes not removed");
+        }
     });
     if app.db.is_sqlite() {
         every_minute(app, Duration::ZERO, |app| async move { backup::tick(&app).await });

@@ -44,6 +44,21 @@ config:
   # Traefik: x-forwarded-for with xffDepth 1.
   addressHeader: ''
   xffDepth: 1
+  # Page where the seats of an organisation are managed; {org} and {slug} are
+  # filled in. Empty: no link.
+  seatsUrl: ''
+
+# ── Mail (specs/023) ────────────────────────────────────────────────────────
+# Optional: codes that confirm a sign-up and replace a forgotten password.
+mail:
+  host: ''
+  tls: starttls # or tls, off
+  port: '' # empty: by tls
+  user: ''
+  password: ''
+  # Or a Secret with the key SMTP_PASSWORD.
+  existingSecret: ''
+  from: '' # e.g. ActaTempus <no-reply@example.com>; empty: user
 
 # ── Reports to postgate (specs/014, specs/016) ──────────────────────────────
 # Optional: each report also goes to postgate's inbox, where a person checks

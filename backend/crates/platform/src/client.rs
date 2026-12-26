@@ -3,6 +3,7 @@
 
 use std::net::SocketAddr;
 
+use connectrpc::RequestContext;
 use http::HeaderMap;
 
 use crate::config::Config;
@@ -20,6 +21,13 @@ pub fn address(config: &Config, headers: &HeaderMap, peer: Option<SocketAddr>) -
         list.len().checked_sub(config.xff_depth).map(|i| list[i].trim().to_owned())
     });
     named.or_else(|| peer.map(|p| p.ip().to_string())).unwrap_or_default()
+}
+
+/// The caller's address for a limit per caller; `None` when no header is named
+/// for it: everybody behind an unknown proxy would share one.
+pub fn known(config: &Config, ctx: &RequestContext) -> Option<String> {
+    config.address_header.as_ref()?;
+    Some(address(config, ctx.headers(), None)).filter(|address| !address.is_empty())
 }
 
 #[cfg(test)]

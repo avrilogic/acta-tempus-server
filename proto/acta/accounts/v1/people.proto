@@ -72,6 +72,14 @@ message Invite {
   google.protobuf.Timestamp expires_at = 10;
 }
 
+// How many people the organisation may have (specs/023).
+message Seats {
+  // Absent = unlimited.
+  optional int32 limit = 1;
+  // Members and open e-mail invitations; can be more than the limit.
+  int32 taken = 2;
+}
+
 message ListPeopleRequest {}
 
 message ListPeopleResponse {
@@ -84,6 +92,9 @@ message ListMembersResponse {
   repeated Member members = 1;
   repeated Invite invites = 2;
   repeated Invite links = 3;
+  Seats seats = 4;
+  // Where the seats are managed, if the operator has named an address.
+  optional string seats_url = 5;
 }
 
 message CreateMemberRequest {

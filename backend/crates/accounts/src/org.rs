@@ -1,13 +1,14 @@
 //! Organisations and the settings of the active one.
 
-use acta_platform::db::{self, FromRow};
-use acta_platform::{App, Error, Result};
-use acta_rules::address::{is_reserved, is_slug};
+use acta_platform::db::{self, Connection, FromRow};
+use acta_platform::ids::new_id;
+use acta_platform::{App, Error, Result, now_ms};
+use acta_rules::address::{is_reserved, is_slug, to_slug};
 use acta_rules::i18n::AppLocale;
 
-use crate::fields::{Fields, FormResult, INVALID_VALUES, NAME_REQUIRED, TOO_LONG, at, length};
+use crate::fields::{Fields, FormError, FormResult, INVALID_VALUES, NAME_REQUIRED, TOO_LONG, at, length};
 
-pub const SLUG_TAKEN: &str = "Slug bereits vergeben";
+pub const SLUG_TAKEN: &str = "Diese Adresse ist schon vergeben.";
 const SLUG_INVALID: &str = "Nur Kleinbuchstaben, Ziffern und Bindestriche (2–48 Zeichen)";
 const HEX_COLOR: &str = "Hex-Farbe im Format #RRGGBB";
 
@@ -75,17 +76,6 @@ pub async fn door(app: &App, slug: &str) -> Result<Option<Door>> {
     .await?)
 }
 
-/// Lower case, with one dash for everything that is no letter from a to z and
-/// no digit; 48 characters at most.
-pub fn to_slug(name: &str) -> String {
-    let name = name.to_lowercase();
-    let words = name.split(|c: char| !c.is_ascii_lowercase() && !c.is_ascii_digit());
-    let mut slug = words.filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-");
-    slug.truncate(48);
-    slug.truncate(slug.trim_end_matches('-').len());
-    slug
-}
-
 /// A slug for something that needs one: never empty.
 pub fn slugify(value: &str) -> String {
     let slug = to_slug(value);
@@ -95,6 +85,62 @@ pub fn slugify(value: &str) -> String {
 /// What keeps `slug` from being an organisation's address.
 pub fn slug_problem(slug: &str) -> Option<&'static str> {
     if is_reserved(slug) { Some(SLUG_TAKEN) } else { (!is_slug(slug)).then_some(SLUG_INVALID) }
+}
+
+/// Whether `slug` belongs to an organisation already.
+pub async fn is_taken(app: &App, slug: &str) -> Result<bool> {
+    Ok(db::query_scalar("select exists(select 1 from organizations where slug = $1)")
+        .bind(slug)
+        .fetch_one(&app.db)
+        .await?)
+}
+
+/// The name and the address of a new team, checked. An empty address is made
+/// from the name.
+#[derive(Clone, Debug)]
+pub struct NewTeam {
+    name: String,
+    slug: String,
+}
+
+impl NewTeam {
+    /// What is wrong belongs to the fields with these names.
+    pub fn check(name: &str, slug: &str, fields: [&'static str; 2]) -> FormResult<Self> {
+        let (name, slug) = (name.trim(), slug.trim().to_lowercase());
+        let slug = if slug.is_empty() { to_slug(name) } else { slug };
+        let mut wrong = Fields::default();
+        wrong.check(!name.is_empty(), fields[0], NAME_REQUIRED);
+        wrong.check(length(name) <= 80, fields[0], TOO_LONG);
+        if let Some(problem) = slug_problem(&slug).filter(|_| !name.is_empty()) {
+            wrong.check(false, fields[1], problem);
+        }
+        wrong.finish()?;
+        Ok(Self { name: name.to_owned(), slug })
+    }
+
+    pub fn slug(&self) -> &str {
+        &self.slug
+    }
+
+    /// Returns the id. A taken address is the unique violation of the database.
+    pub async fn insert(&self, tx: &mut Connection) -> Result<String> {
+        let id = new_id("org");
+        db::query(
+            "insert into organizations (id, name, slug, kind, created_at) values ($1, $2, $3, 'team', $4)",
+        )
+        .bind(&id)
+        .bind(&self.name)
+        .bind(&self.slug)
+        .bind(now_ms())
+        .execute(tx)
+        .await?;
+        Ok(id)
+    }
+}
+
+/// A taken address at its field.
+pub fn slug_taken(field: &'static str, e: Error) -> FormError {
+    if e.is_unique_violation() { at(field, Error::invalid(SLUG_TAKEN)) } else { e.into() }
 }
 
 pub struct General<'a> {
@@ -126,10 +172,7 @@ pub async fn update_general(app: &App, org_id: &str, input: &General<'_>) -> For
     .bind(input.screenshots_enabled)
     .execute(&app.db)
     .await;
-    match done.map_err(Error::from) {
-        Err(e) if e.is_unique_violation() => Err(at("slug", Error::invalid(SLUG_TAKEN))),
-        done => Ok(done.map(|_| ())?),
-    }
+    done.map(|_| ()).map_err(|e| slug_taken("slug", e.into()))
 }
 
 /// `#RRGGBB`
@@ -173,12 +216,17 @@ mod tests {
 
     #[test]
     fn slugs() {
-        assert_eq!(to_slug("  Müller & Söhne GmbH! "), "m-ller-s-hne-gmbh");
-        assert_eq!((to_slug("???"), slugify("???")), (String::new(), "user".to_owned()));
-        assert_eq!(slugify(&"abc".repeat(40)).len(), 48);
-        assert_eq!(slugify(&format!("{} b", "a".repeat(47))), "a".repeat(47));
+        assert_eq!(slugify("???"), "user");
         assert_eq!(slug_problem("nordlicht"), None);
         assert_eq!(slug_problem("app"), Some(SLUG_TAKEN));
         assert_eq!(slug_problem("Nord licht"), Some(SLUG_INVALID));
+
+        let team = |name, slug| NewTeam::check(name, slug, ["name", "slug"]);
+        assert_eq!(team(" Müller & Söhne ", "").unwrap().slug(), "mueller-soehne");
+        assert_eq!(team("Müller", " Mueller-Bau ").unwrap().slug(), "mueller-bau");
+        let problems = |name, slug| team(name, slug).unwrap_err().fields;
+        assert_eq!(problems(" ", ""), [("name", NAME_REQUIRED.to_owned())]);
+        assert_eq!(problems("Login", ""), [("slug", SLUG_TAKEN.to_owned())]);
+        assert_eq!(problems("東京", ""), [("slug", SLUG_INVALID.to_owned())]);
     }
 }

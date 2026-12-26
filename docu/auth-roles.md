@@ -33,11 +33,12 @@ cookie with the stored value: the hash would then work as a token.
 | Signing out                                        | this one                         |
 | Changing the own password (`/profile`)             | all others                       |
 | An org admin sets the password (`/settings/users`) | all (own account: all others)    |
+| A code from a mail sets it (`/forgot-password`)    | all                              |
 | A platform admin locks the account                 | all                              |
 | The account is deleted                             | all (foreign key)                |
 | It expires                                         | this one                         |
 
-The first five publish the live event `session`: open streams check their own
+The first six publish the live event `session`: open streams check their own
 session and end when it is gone, and the page goes to `/login`. Timers and entries
 hang on the account and stay untouched. Removing a membership leaves the account
 signed in, without access to that organisation.
@@ -45,6 +46,14 @@ signed in, without access to that organisation.
 A password is set only through `set_password` in
 `backend/crates/accounts/src/auth.rs`, which ends the sessions in the same
 transaction. It has at least 8 characters.
+
+### Codes by mail
+
+Where the installation has a mail server, `backend/crates/accounts/src/mail_codes.rs`
+sends eight digits that confirm the address of a sign-up or allow a new password. A
+code is valid for 30 minutes and five tries, and only its hash is stored. An address
+gets at most ten a day. Asking for a new password answers the same whether the address
+has an account or not.
 
 ### Too many attempts
 

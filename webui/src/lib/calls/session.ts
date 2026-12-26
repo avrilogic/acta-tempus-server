@@ -138,6 +138,20 @@ export async function signIn(email: string, password: string): Promise<Me> {
 	return toMe((await session.signIn({ email, password })).me!);
 }
 
+/** Mails a code for a new password; an address without an account gets the same answer. */
+export async function requestPasswordCode(email: string): Promise<void> {
+	await session.requestPasswordCode({ email });
+}
+
+/** Ends every session of the account. */
+export async function setPasswordByCode(change: {
+	email: string;
+	code: string;
+	password: string;
+}): Promise<void> {
+	await session.setPasswordByCode(change);
+}
+
 export async function signOut(): Promise<void> {
 	await session.signOut({});
 }

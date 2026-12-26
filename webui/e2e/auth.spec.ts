@@ -5,7 +5,7 @@ test.describe('Authentication', () => {
 	test('redirects signed-out users to /login', async ({ page }) => {
 		await page.goto('/');
 		await expect(page).toHaveURL(/\/login/);
-		await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Anmelden', exact: true })).toBeVisible();
 	});
 
 	test('wrong password shows an error, no redirect', async ({ page }) => {
@@ -20,11 +20,11 @@ test.describe('Authentication', () => {
 
 	test('registration creates an account and leads to onboarding', async ({ page }) => {
 		await page.goto('/register');
+		await page.getByRole('button', { name: 'Nur für mich' }).click();
 		await page.fill('input[name="firstName"]', 'Erika');
 		await page.fill('input[name="lastName"]', 'Muster');
 		await page.fill('input[name="email"]', `erika-${Date.now()}@example.com`);
 		await page.fill('input[name="password"]', 'geheim-12345');
-		await page.fill('input[name="passwordConfirm"]', 'geheim-12345');
 		await page.click('button[type="submit"]');
 
 		await expect(page).toHaveURL(/\/onboarding/);

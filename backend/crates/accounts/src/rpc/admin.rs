@@ -19,6 +19,7 @@ impl From<AdminOrg> for pb::AdminOrg {
             kind: to_org_kind(&o.kind),
             member_count: o.member_count,
             uploads_enabled: o.uploads_enabled,
+            seats: o.seats,
             created_at: timestamp(o.created_at).into(),
             ..Default::default()
         }
@@ -63,6 +64,7 @@ impl From<PlatformSettings> for pb::PlatformSettings {
             uploads_enabled: s.uploads_enabled,
             upload_max_mb: s.upload_max_mb,
             org_quota_mb: s.org_quota_mb,
+            org_seats: s.org_seats,
             mcp_enabled: s.mcp_enabled,
             agent_reports_enabled: s.agent_reports_enabled,
             person_reports_enabled: s.person_reports_enabled,
@@ -168,6 +170,7 @@ impl pb::AdminService for Accounts {
             org: pb::AdminOrg::from(page.org).into(),
             members: page.members.into_iter().map(Into::into).collect(),
             uploads: pb::UploadPolicy::from(page.uploads).into(),
+            seats: pb::Seats::from(page.seats).into(),
             ..Default::default()
         })
     }
@@ -243,6 +246,15 @@ impl pb::AdminService for Accounts {
         Response::ok(pb::SetOrgUploadsResponse::default())
     }
 
+    async fn set_org_seats(
+        &self,
+        _: RequestContext,
+        r: ServiceRequest<'_, pb::SetOrgSeatsRequest>,
+    ) -> ServiceResult<pb::SetOrgSeatsResponse> {
+        admin::set_org_seats(&self.app, r.org_id, r.seats).await?;
+        Response::ok(pb::SetOrgSeatsResponse::default())
+    }
+
     async fn get_settings(
         &self,
         _: RequestContext,
@@ -279,6 +291,7 @@ impl pb::AdminService for Accounts {
             uploads_enabled: s.uploads_enabled,
             upload_max_mb: s.upload_max_mb,
             org_quota_mb: s.org_quota_mb,
+            org_seats: s.org_seats,
             mcp_enabled: s.mcp_enabled,
             agent_reports_enabled: s.agent_reports_enabled,
             person_reports_enabled: s.person_reports_enabled,

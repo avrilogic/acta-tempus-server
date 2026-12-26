@@ -3,7 +3,13 @@
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import { Copy01Icon, Link01Icon, Mail01Icon, UserAdd01Icon } from '@hugeicons/core-free-icons';
+	import {
+		ArrowUpRight01Icon,
+		Copy01Icon,
+		Link01Icon,
+		Mail01Icon,
+		UserAdd01Icon
+	} from '@hugeicons/core-free-icons';
 	import { errorText } from '#lib/api.js';
 	import { setPreviousEmployer } from '#lib/calls/leave.js';
 	import {
@@ -297,6 +303,16 @@
 			.catch(() => {}); // Then the row starts without the proposal.
 	});
 
+	const seats = $derived(data.seats);
+	const freeSeats = $derived(seats.limit === null ? null : Math.max(0, seats.limit - seats.taken));
+	/** Rows for free seats; many of them say nothing more. */
+	const FREE_ROWS = 4;
+
+	function openInvite() {
+		inviteForm.reset();
+		showInvite = true;
+	}
+
 	const orgDefault = $derived(data.organization.weeklyHoursTarget);
 	const activeContractInDialog = $derived(activeContractFor(contracts));
 </script>
@@ -305,22 +321,26 @@
 	<div class="section-head">
 		<div>
 			<h2 class="section-head__title">{i18n.t('settings.users.title')}</h2>
-			<p class="section-head__sub">
-				{i18n.t('settings.users.subtitleCount', { n: data.members.length })}
+			<p class="section-head__sub" data-testid="seats">
+				{seats.limit === null
+					? i18n.t('settings.users.subtitleCount', { n: data.members.length })
+					: i18n.t('members.seats', { taken: seats.taken, limit: seats.limit })}
 			</p>
 		</div>
 		<div class="section-head__actions">
-			<Button
-				onclick={() => {
-					inviteForm.reset();
-					showInvite = true;
-				}}
-			>
+			{#if data.seatsUrl}
+				<Button variant="outline" href={data.seatsUrl} target="_blank" rel="noopener">
+					{i18n.t('members.manageSeats')}
+					<HugeiconsIcon icon={ArrowUpRight01Icon} size={15} />
+				</Button>
+			{/if}
+			<Button disabled={freeSeats === 0} onclick={openInvite}>
 				<HugeiconsIcon icon={Mail01Icon} size={15} />
 				{i18n.t('members.invite')}
 			</Button>
 			<Button
 				variant="outline"
+				disabled={freeSeats === 0}
 				onclick={() => {
 					linkForm.reset();
 					showLink = true;
@@ -331,6 +351,7 @@
 			</Button>
 			<Button
 				variant="ghost"
+				disabled={freeSeats === 0}
 				onclick={() => {
 					accountForm.reset();
 					showCreate = true;
@@ -341,6 +362,10 @@
 			</Button>
 		</div>
 	</div>
+
+	{#if freeSeats === 0}
+		<div class="alert full" data-testid="seats-full">{i18n.t('members.seatsFull')}</div>
+	{/if}
 
 	<div class="card scroll-x">
 		<table class="table" style="min-width:680px">
@@ -485,6 +510,28 @@
 						</td>
 					</tr>
 				{/each}
+				{#if freeSeats}
+					{#each { length: Math.min(freeSeats, FREE_ROWS) }, i (i)}
+						<tr class="free" data-testid="free-seat">
+							<td colspan="6">
+								<div class="free__row">
+									<span class="free__mark"></span>
+									<span>{i18n.t('members.seatFree')}</span>
+									<Button size="sm" variant="ghost" onclick={openInvite}>
+										{i18n.t('members.invite')}
+									</Button>
+								</div>
+							</td>
+						</tr>
+					{/each}
+					{#if freeSeats > FREE_ROWS}
+						<tr>
+							<td colspan="6" style="color:var(--slate)">
+								{i18n.t('members.seatsMore', { n: freeSeats - FREE_ROWS })}
+							</td>
+						</tr>
+					{/if}
+				{/if}
 			</tbody>
 		</table>
 	</div>
@@ -1058,6 +1105,23 @@
 {/if}
 
 <style>
+	.full {
+		margin-bottom: var(--s-4);
+		border-left: 3px solid var(--wine);
+		background: var(--wine-tint);
+	}
+	.free__row {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		color: var(--slate);
+	}
+	.free__mark {
+		width: 28px;
+		height: 28px;
+		border: 1px dashed var(--line-strong);
+		border-radius: 50%;
+	}
 	.block {
 		margin-top: var(--s-5);
 	}

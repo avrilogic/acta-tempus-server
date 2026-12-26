@@ -76,6 +76,16 @@
 					<Form.Description>{i18n.t('adminSettings.registrationHint')}</Form.Description>
 					<Form.FieldErrors />
 				</Form.Field>
+				<Form.Field form={settingsForm} name="orgSeats" class="mt-5">
+					<Form.Control>
+						{#snippet children({ props })}
+							<Form.Label>{i18n.t('adminSettings.orgSeats')}</Form.Label>
+							<Input {...props} type="number" min="0" bind:value={$form.orgSeats} class="sm:w-80" />
+						{/snippet}
+					</Form.Control>
+					<Form.Description>{i18n.t('adminSettings.orgSeatsHint')}</Form.Description>
+					<Form.FieldErrors />
+				</Form.Field>
 			</div>
 		</section>
 

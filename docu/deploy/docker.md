@@ -258,6 +258,17 @@ A postgate behind an internal CA over https: put the CA's `.pem` file into a
 directory, mount it with `- ./ca:/ca:ro` under `app.volumes` in `compose.yml`, and
 add `SSL_CERT_DIR=/etc/ssl/certs:/ca` to `.env`.
 
+**Mail:** with a mail server, sign-ups are confirmed with a code and people replace a
+forgotten password themselves. Add to `.env`
+
+```sh
+SMTP_HOST=mail.example.com
+SMTP_USER=no-reply@example.com
+SMTP_PASSWORD=…
+```
+
+Port, encryption and sender: [docker.md](../docker.md#mail-and-seats).
+
 ## Troubleshooting
 
 | Symptom                                                                           | Cause and fix                                                                                                                                                            |

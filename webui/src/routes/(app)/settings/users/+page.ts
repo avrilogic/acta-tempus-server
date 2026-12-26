@@ -9,13 +9,12 @@ export const load: PageLoad = async ({ parent }) => {
 	if (currentUser && isSolo(currentUser)) {
 		error(403, 'Solo-Konten haben keine Mitgliederverwaltung.');
 	}
-	const [{ members, invites, links }, worktimes] = await Promise.all([
+	const [{ members, ...rest }, worktimes] = await Promise.all([
 		listMembers(),
 		loadMemberWorktimes()
 	]);
 	return {
 		members: members.map((m) => ({ ...m, worktime: worktimes.get(m.id) ?? null })),
-		invites,
-		links
+		...rest
 	};
 };

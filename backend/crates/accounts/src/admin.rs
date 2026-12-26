@@ -3,7 +3,6 @@
 
 use acta_platform::db::{self, Connection, FromRow, Json};
 use acta_platform::events::UserEvent;
-use acta_platform::ids::new_id;
 use acta_platform::notifications::{NotifyOptions, notify};
 use acta_platform::platform_settings::{
     PlatformSettings, UPLOAD_MAX_MB_LIMIT, UploadPolicy, get_platform_settings, set_platform_settings,
@@ -23,8 +22,9 @@ use crate::memberships::{
     Change, LAST_ORGADMIN, Person, add_membership, org_members, remove_membership, set_member_role, team_role,
 };
 use crate::new_account::FIELDS_MISSING;
-use crate::org::{is_personal_org, org_name, slug_problem, to_slug};
+use crate::org::{NewTeam, is_personal_org, org_name, slug_problem, slug_taken};
 use crate::people::{AccountForm, USER_ID_MISSING, account_of};
+use crate::seats::{Seats, seats};
 
 const NEEDS_ORG_OR_PLATFORM: &str =
     "Ohne Organisation braucht das Konto die Superadmin-Rolle — sonst hätte es keine Rechte.";
@@ -32,7 +32,8 @@ const PERSONAL: &str = "Personal-Workspaces können keine Team-Mitglieder aufneh
 const ID_MISSING: &str = "ID fehlt.";
 const USER_NOT_FOUND: &str = "Nutzer nicht gefunden.";
 const NO_MEMBER: &str = "Kein Mitglied.";
-const SLUG_TAKEN: &str = "Slug bereits vergeben.";
+const ORG_SEATS: std::ops::RangeInclusive<i32> = 0..=100_000;
+const SEATS_RANGE: &str = "0 bis 100.000 Plätze";
 
 // ── Overview ────────────────────────────────────────────────────────────────
 
@@ -43,6 +44,8 @@ pub struct AdminOrg {
     pub slug: String,
     pub kind: String,
     pub uploads_enabled: Option<bool>,
+    /// `None` = the platform's number; 0 = unlimited.
+    pub seats: Option<i32>,
     pub created_at: i64,
     pub member_count: i32,
 }
@@ -50,7 +53,7 @@ pub struct AdminOrg {
 /// Every organisation by name.
 pub async fn list_orgs(app: &App) -> Result<Vec<AdminOrg>> {
     Ok(db::query_as(
-        "select o.id, o.name, o.slug, o.kind, o.uploads_enabled, o.created_at,
+        "select o.id, o.name, o.slug, o.kind, o.uploads_enabled, o.seats, o.created_at,
                 (select count(*)::int from memberships m where m.org_id = o.id) as member_count
          from organizations o order by o.name",
     )
@@ -139,7 +142,7 @@ pub async fn create_user(
     {
         return Err(Error::invalid(PERSONAL));
     }
-    form.create(app, is_superadmin, org_id.map(|id| (id, team_role(role)))).await
+    form.create(app, is_superadmin, org_id.map(|id| (id, team_role(role))), None).await
 }
 
 /// Grants or revokes the platform role; the last platform admin keeps it.
@@ -240,31 +243,12 @@ pub async fn create_org(
     slug: &str,
     seed: SeedActivities,
 ) -> FormResult<String> {
-    let (name, slug) = (name.trim(), slug.trim());
-    if name.is_empty() {
-        return Err(at("name", Error::invalid("Name ist erforderlich.")));
-    }
-    let slug = if slug.is_empty() { to_slug(name) } else { slug.to_owned() };
-    if let Some(problem) = slug_problem(&slug) {
-        return Err(at("slug", Error::invalid(problem)));
-    }
-    let id = new_id("org");
+    let team = NewTeam::check(name, slug, ["name", "slug"])?;
     let mut tx = app.db.begin().await?;
-    db::query("insert into organizations (id, name, slug, kind, created_at) values ($1, $2, $3, 'team', $4)")
-        .bind(&id)
-        .bind(name)
-        .bind(slug)
-        .bind(now_ms())
-        .execute(&mut *tx)
-        .await
-        .map_err(|e| slug_taken(e.into()))?;
+    let id = team.insert(&mut tx).await.map_err(|e| slug_taken("slug", e))?;
     seed(&mut tx, &id, Some(&actor.id)).await?;
     tx.commit().await?;
     Ok(id)
-}
-
-fn slug_taken(e: Error) -> crate::fields::FormError {
-    if e.is_unique_violation() { at("slug", Error::invalid(SLUG_TAKEN)) } else { e.into() }
 }
 
 pub async fn update_org(app: &App, org_id: &str, name: &str, slug: &str) -> FormResult<()> {
@@ -281,7 +265,7 @@ pub async fn update_org(app: &App, org_id: &str, name: &str, slug: &str) -> Form
         .bind(slug)
         .execute(&app.db)
         .await
-        .map_err(|e| slug_taken(e.into()))?;
+        .map_err(|e| slug_taken("slug", e.into()))?;
     Ok(())
 }
 
@@ -296,12 +280,13 @@ pub struct OrgPage {
     pub org: AdminOrg,
     pub members: Vec<Person>,
     pub uploads: UploadPolicy,
+    pub seats: Seats,
 }
 
 pub async fn org_page(app: &App, org_id: &str) -> Result<OrgPage> {
     let org = async {
         let org: Option<AdminOrg> = db::query_as(
-            "select o.id, o.name, o.slug, o.kind, o.uploads_enabled, o.created_at,
+            "select o.id, o.name, o.slug, o.kind, o.uploads_enabled, o.seats, o.created_at,
                     (select count(*)::int from memberships m where m.org_id = o.id) as member_count
              from organizations o where o.id = $1",
         )
@@ -310,9 +295,10 @@ pub async fn org_page(app: &App, org_id: &str) -> Result<OrgPage> {
         .await?;
         org.ok_or_else(|| Error::not_found("Organisation nicht gefunden"))
     };
-    let (org, members, uploads) =
-        tokio::try_join!(org, org_members(app, org_id), upload_policy(app, org_id))?;
-    Ok(OrgPage { org, members, uploads })
+    let org = org.await?;
+    let (members, uploads, seats) =
+        tokio::try_join!(org_members(app, org_id), upload_policy(app, org_id), seats(app, org_id))?;
+    Ok(OrgPage { org, members, uploads, seats })
 }
 
 /// Adds an existing account by its address, or creates one. True: it existed.
@@ -334,7 +320,7 @@ pub async fn add_org_member(
             let message = "Kein Konto mit dieser E-Mail — für ein neues Konto alle Felder ausfüllen.";
             return Err(Error::invalid(message));
         }
-        form.create(app, false, Some((org_id, role))).await?;
+        form.create(app, false, Some((org_id, role)), None).await?;
         return Ok(false);
     };
     let mut tx = app.db.begin().await?;
@@ -385,6 +371,19 @@ pub async fn set_org_uploads(app: &App, org_id: &str, enabled: Option<bool>) -> 
     Ok(())
 }
 
+/// Number of seats of one organisation; `None` = the platform's (specs/023).
+pub async fn set_org_seats(app: &App, org_id: &str, seats: Option<i32>) -> FormResult<()> {
+    let mut fields = Fields::default();
+    fields.check(seats.is_none_or(|n| ORG_SEATS.contains(&n)), "seats", SEATS_RANGE);
+    fields.finish()?;
+    db::query("update organizations set seats = $2 where id = $1")
+        .bind(org_id)
+        .bind(seats)
+        .execute(&app.db)
+        .await?;
+    Ok(())
+}
+
 // ── Settings ────────────────────────────────────────────────────────────────
 
 #[derive(Clone, Debug, FromRow)]
@@ -430,6 +429,7 @@ pub async fn update_settings(app: &App, settings: &PlatformSettings) -> FormResu
     let max_mb = 1..=UPLOAD_MAX_MB_LIMIT;
     fields.check(max_mb.contains(&settings.upload_max_mb), "uploadMaxMb", "1 bis 100 MB");
     fields.check((0..=1_000_000).contains(&settings.org_quota_mb), "orgQuotaMb", "0 bis 1.000.000 MB");
+    fields.check(ORG_SEATS.contains(&settings.org_seats), "orgSeats", SEATS_RANGE);
     fields.finish()?;
     Ok(set_platform_settings(app, settings).await?)
 }

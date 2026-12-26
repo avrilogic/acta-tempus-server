@@ -1,19 +1,53 @@
 import { setup, signUp as signUpCalls } from '#lib/api.js';
 
-/** Whether an account needs an invitation or a link. */
-export async function byInvitationOnly(): Promise<boolean> {
-	return (await signUpCalls.status({})).byInvitationOnly;
+/** What this installation offers to somebody without an account. */
+export interface SignUpStatus {
+	/** An account needs an invitation or a link, an organisation the platform's admin. */
+	byInvitationOnly: boolean;
+	/** Codes for a sign-up and for a forgotten password. */
+	sendsMail: boolean;
+	/** The organisations are at `<slug>.<host>`, not at `/enter/<slug>`. */
+	orgHosts: boolean;
+	/** People per organisation; 0: unlimited. */
+	orgSeats: number;
 }
 
-/** A new account, signed in at once; with `inviteToken` a member of that organisation. */
+export async function signUpStatus(): Promise<SignUpStatus> {
+	const { byInvitationOnly, sendsMail, orgHosts, orgSeats } = await signUpCalls.status({});
+	return { byInvitationOnly, sendsMail, orgHosts, orgSeats };
+}
+
+/**
+ * A new account, signed in at once: with `inviteToken` a member of that
+ * organisation, with `orgName` the org admin of a new one. True: a code is on
+ * its way by mail and nothing is made before the same call brings it.
+ */
 export async function signUp(account: {
 	firstName: string;
 	lastName: string;
 	email: string;
 	password: string;
 	inviteToken?: string;
-}): Promise<void> {
-	await signUpCalls.signUp(account);
+	orgName?: string;
+	/** Empty: made from the name. */
+	orgSlug?: string;
+	code?: string;
+}): Promise<boolean> {
+	return (await signUpCalls.signUp(account)).codeSent;
+}
+
+/** The address an organisation would get, and why it cannot have it. */
+export async function checkAddress(
+	name: string,
+	slug: string
+): Promise<{ slug: string; problem: string }> {
+	const answer = await signUpCalls.checkAddress({ name, slug });
+	return { slug: answer.slug, problem: answer.problem };
+}
+
+/** A further team organisation with the caller as org admin; it is the active one now. */
+export async function createOrganization(name: string, slug: string): Promise<void> {
+	await signUpCalls.createOrganization({ name, slug });
 }
 
 /** The setup's step "Arbeitszeit"; `workDays` are 1 (Monday) to 7. */

@@ -40,7 +40,7 @@ envFrom:
       name: {{ include "acta.fullname" . }}-config
   - secretRef:
       name: {{ include "acta.fullname" . }}-secrets
-{{- if or .Values.database.existingSecret (and (eq .Values.storage.driver "s3") .Values.storage.s3.existingSecret) .Values.agentReports.postgate.existingSecret }}
+{{- if or .Values.database.existingSecret (and (eq .Values.storage.driver "s3") .Values.storage.s3.existingSecret) .Values.agentReports.postgate.existingSecret .Values.mail.existingSecret }}
 env:
   {{- with .Values.database.existingSecret }}
   - name: DATABASE_URL
@@ -55,6 +55,10 @@ env:
   {{- with .Values.agentReports.postgate.existingSecret }}
   - name: POSTGATE_KEY
     valueFrom: { secretKeyRef: { name: {{ . }}, key: POSTGATE_KEY } }
+  {{- end }}
+  {{- with .Values.mail.existingSecret }}
+  - name: SMTP_PASSWORD
+    valueFrom: { secretKeyRef: { name: {{ . }}, key: SMTP_PASSWORD } }
   {{- end }}
 {{- end }}
 {{- end }}

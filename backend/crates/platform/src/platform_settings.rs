@@ -4,7 +4,7 @@
 //! behaviour from before the setting existed.
 //!
 //! Read from the table each time, without the ten-second cache of the old
-//! backend: seven rows cost less than the round trip, and a switch turned off
+//! backend: a few rows cost less than the round trip, and a switch turned off
 //! counts on every replica from the next call on.
 
 use serde::{Deserialize, Serialize};
@@ -33,6 +33,9 @@ pub struct PlatformSettings {
     pub upload_max_mb: i32,
     /// Documents and screenshots per organisation; 0 = unlimited.
     pub org_quota_mb: i32,
+    /// People per team organisation unless it has a number of its own; 0 =
+    /// unlimited (specs/023).
+    pub org_seats: i32,
     /// The MCP service at /mcp (specs/013 FR-011); off until a superadmin turns it on.
     pub mcp_enabled: bool,
     /// `report_issue` on /mcp (specs/014 FR-010); off until a superadmin turns it on.
@@ -48,6 +51,7 @@ impl Default for PlatformSettings {
             uploads_enabled: true,
             upload_max_mb: 10,
             org_quota_mb: 1024,
+            org_seats: 0,
             mcp_enabled: false,
             agent_reports_enabled: false,
             person_reports_enabled: false,
@@ -59,15 +63,16 @@ impl Default for PlatformSettings {
 fn sanitize(raw: &Value) -> PlatformSettings {
     let default = PlatformSettings::default();
     let flag = |key: &str, fallback| raw[key].as_bool().unwrap_or(fallback);
-    // Whole megabytes; a fraction set by hand rounds up, as 0 would mean something else.
-    let megabytes = |key: &str| raw[key].as_f64().map(|n| n.ceil() as i32);
+    // A fraction set by hand rounds up, as 0 would mean something else.
+    let whole = |key: &str| raw[key].as_f64().map(|n| n.ceil() as i32);
     PlatformSettings {
         registration: Registration::deserialize(&raw["registration"]).unwrap_or(default.registration),
         uploads_enabled: flag("uploadsEnabled", default.uploads_enabled),
-        upload_max_mb: megabytes("uploadMaxMb")
+        upload_max_mb: whole("uploadMaxMb")
             .filter(|mb| *mb > 0)
             .map_or(default.upload_max_mb, |mb| mb.min(UPLOAD_MAX_MB_LIMIT)),
-        org_quota_mb: megabytes("orgQuotaMb").filter(|mb| *mb >= 0).unwrap_or(default.org_quota_mb),
+        org_quota_mb: whole("orgQuotaMb").filter(|mb| *mb >= 0).unwrap_or(default.org_quota_mb),
+        org_seats: whole("orgSeats").filter(|seats| *seats >= 0).unwrap_or(default.org_seats),
         mcp_enabled: flag("mcpEnabled", default.mcp_enabled),
         agent_reports_enabled: flag("agentReportsEnabled", default.agent_reports_enabled),
         person_reports_enabled: flag("personReportsEnabled", default.person_reports_enabled),
@@ -182,7 +187,8 @@ mod tests {
     fn unusable_values_are_the_default() {
         let default = PlatformSettings::default();
         let bad = json!({
-            "registration": "closed", "uploadsEnabled": "yes", "uploadMaxMb": 0, "orgQuotaMb": -1, "mcpEnabled": 1
+            "registration": "closed", "uploadsEnabled": "yes", "uploadMaxMb": 0, "orgQuotaMb": -1, "orgSeats": -5,
+            "mcpEnabled": 1
         });
         assert_eq!(sanitize(&bad), default);
         assert_eq!(sanitize(&json!({})), default);
@@ -237,7 +243,7 @@ mod tests {
                 .fetch_one(&app.db)
                 .await
                 .unwrap();
-            assert_eq!(rows, 7);
+            assert_eq!(rows, 8);
 
             // The organisation's own switch beats the platform's.
             let blocked = async || upload_policy(&app, &org).await.unwrap().blocked_by;

@@ -13,9 +13,18 @@ English and German (process: `docu/release.md`).
 - **Clock in and out from other programs:** an API key can get the new right “Clock in and out”.
   ActaTempus Desktop then clocks you in and out, also later when you were offline. The right
   is off until you switch it on under **Profile → API keys**.
+- **Create organisations yourself:** when you sign up, choose “For my team”, give the
+  organisation a name and an address, then invite the others. With an account you can do it
+  later, too, under **Profile → Organisations**.
+- **Forgotten password:** a code by e-mail is enough for a new one. It also confirms the address
+  when somebody signs up. Both are there where the operator has set a mail server.
+- **Seats:** operators can set how many people an organisation can have. **Settings → Members**
+  then shows the taken and the free seats. Without a number it stays unlimited.
 
 ### Improved
 
+- **Signing in and signing up** have a new, wider look. From the sign-in, the address of your
+  organisation takes you straight to it.
 - **Pauses for programs:** they now see how long the timer has really run, without its pauses.
 
 ## [0.5.0] – 2026-12-26

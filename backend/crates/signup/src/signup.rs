@@ -2,33 +2,63 @@
 
 use acta_accounts::auth::{self, NewSession};
 use acta_accounts::fields::{EMAIL_INVALID, Fields, FormResult, at, is_email, length};
-use acta_accounts::invites;
+use acta_accounts::invites::{self, InviteStatus, JoinState};
+use acta_accounts::mail_codes::{self, Purpose};
+use acta_accounts::memberships::{add_membership, may_switch_to};
 use acta_accounts::new_account::{NewAccount, insert_account};
-use acta_accounts::org::slugify;
+use acta_accounts::org::{self, NewTeam, slug_taken, slugify};
 use acta_entries::default_activities::seed_default_activities;
 use acta_platform::db::{self, Connection};
+use acta_platform::events::UserEvent;
 use acta_platform::ids::new_id;
 use acta_platform::platform_settings::{Registration, get_platform_settings};
 use acta_platform::session::load_actor;
-use acta_platform::{App, Error, Kind, Result, now_ms};
-use acta_rules::address::is_reserved;
+use acta_platform::{Actor, App, Error, Kind, Result, counters, now_ms};
+use acta_rules::address::{is_reserved, to_slug};
+use acta_rules::i18n::AppLocale;
+use acta_rules::permissions::Role;
 
 const FAILED: &str = "Registrierung fehlgeschlagen. Bitte erneut versuchen.";
+const ORGS_PER_DAY: i32 = 3;
 
+#[derive(Clone, Copy)]
 pub struct SignUp<'a> {
     pub first_name: &'a str,
     pub last_name: &'a str,
     pub email: &'a str,
     pub password: &'a str,
     pub invite_token: Option<&'a str>,
+    /// Sign up a team; empty = for one person. Does not go with an invitation.
+    pub org_name: &'a str,
+    /// Empty = made from the name.
+    pub org_slug: &'a str,
+    /// From the mail; empty = send one.
+    pub code: &'a str,
+}
+
+/// Where the sign-up comes from.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct From<'a> {
+    pub client: Option<&'a str>,
+    /// Of the mail.
+    pub locale: Option<AppLocale>,
+}
+
+#[derive(Debug)]
+pub enum SignedUp {
+    /// Nothing is made yet: the address has to be confirmed first.
+    CodeSent,
+    /// `None`: locked in the same moment.
+    Done(Option<NewSession>),
 }
 
 pub async fn by_invitation_only(app: &App) -> Result<bool> {
     Ok(get_platform_settings(app).await?.registration == Registration::Invite)
 }
 
-/// Makes the account and opens its session.
-pub async fn sign_up(app: &App, input: &SignUp<'_>) -> FormResult<Option<NewSession>> {
+/// Makes the account and opens its session. Where mail can be sent, the first
+/// call without a code sends one and keeps nothing (specs/023 FR-012).
+pub async fn sign_up(app: &App, input: &SignUp<'_>, from: From<'_>) -> FormResult<SignedUp> {
     let email = input.email.trim().to_lowercase();
     let (first_name, last_name) = (input.first_name.trim(), input.last_name.trim());
     let mut fields = Fields::default();
@@ -37,18 +67,25 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>) -> FormResult<Option<NewSess
     fields.check(is_email(&email), "email", EMAIL_INVALID);
     fields.check(length(input.password) >= 8, "password", "Mindestens 8 Zeichen");
     fields.finish()?;
+    let team = match input.org_name.trim() {
+        "" => None,
+        _ if input.invite_token.is_some() => None,
+        name => Some(NewTeam::check(name, input.org_slug, ["orgName", "orgSlug"])?),
+    };
 
     let refuse = |kind, message: &str| at("email", Error::new(kind, message));
     // A dead invitation must not silently turn into a sign-up of one's own.
     let invite = match input.invite_token {
         None => None,
         Some(token) => match invites::find_invite(app, token).await? {
-            Some(found)
-                if !found.is_personal() && found.invite.status() == invites::InviteStatus::Pending =>
-            {
-                Some(found.invite)
-            }
-            _ => return Err(refuse(Kind::Conflict, "Die Einladung ist nicht mehr gültig.")),
+            Some(found) => match invites::join_state(app, &found, None).await? {
+                JoinState::Invite(InviteStatus::Pending) => Some(found.invite),
+                JoinState::Full => {
+                    return Err(refuse(Kind::Conflict, "In dieser Organisation sind alle Plätze belegt."));
+                }
+                _ => return Err(refuse(Kind::Conflict, "Die Einladung ist nicht mehr gültig.")),
+            },
+            None => return Err(refuse(Kind::Conflict, "Die Einladung ist nicht mehr gültig.")),
         },
     };
     match &invite {
@@ -73,6 +110,23 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>) -> FormResult<Option<NewSess
         auth::record_failed_attempt(app, &email).await?;
         return Err(refuse(Kind::Invalid, "Diese E-Mail ist bereits registriert."));
     }
+    if let Some(team) = &team
+        && org::is_taken(app, team.slug()).await?
+    {
+        return Err(at("orgSlug", Error::invalid(org::SLUG_TAKEN)));
+    }
+
+    if app.mail.is_set_up() {
+        if input.code.trim().is_empty() {
+            let code = mail_codes::new_code(app, Purpose::SignUp, &email, from.client).await;
+            let code = code.map_err(|e| at("email", e))?;
+            let locale = from.locale.unwrap_or(AppLocale::De);
+            let sent = mail_codes::send(app, Purpose::SignUp, &email, &code, locale).await;
+            sent.map_err(|e| at("email", e))?;
+            return Ok(SignedUp::CodeSent);
+        }
+        mail_codes::check(app, Purpose::SignUp, &email, input.code).await?;
+    }
 
     let password_hash = auth::hash_password(input.password).await?;
     let account = NewAccount {
@@ -82,25 +136,93 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>) -> FormResult<Option<NewSess
         password_hash: &password_hash,
         ..Default::default()
     };
-    let made = match &invite {
-        None => create_solo_account(app, account).await,
-        Some(_) => create_invited_account(app, account).await,
+    let user_id = if let Some(team) = &team {
+        create_team_account(app, account, team).await?
+    } else {
+        let made = match &invite {
+            None => create_solo_account(app, account).await,
+            Some(_) => create_invited_account(app, account).await,
+        };
+        made.map_err(|e| if e.is_unique_violation() { refuse(Kind::Invalid, FAILED) } else { e.into() })?
     };
-    let user_id =
-        made.map_err(|e| if e.is_unique_violation() { refuse(Kind::Invalid, FAILED) } else { e.into() })?;
 
     auth::clear_login_attempts(app, &email).await?;
+    mail_codes::forget(app, Purpose::SignUp, &email).await?;
     let session = auth::create_session(app, &user_id).await?;
     if let Some(invite) = &invite {
-        // Fails only if the link was used up meanwhile: the account then has no
-        // organisation, and its page says how to join one.
+        // Fails only if the link was used up or the last seat taken meanwhile: the
+        // account then has no organisation, and its page says how to join one.
         if let Some(me) = load_actor(&app.db, &user_id).await? {
             let _ = invites::accept_invite(app, &invite.token, &me).await?;
         }
     } else {
         invites::notify_pending_invites(app, &user_id, &email).await?;
     }
-    Ok(session)
+    Ok(SignedUp::Done(session))
+}
+
+/// An account with its team organisation, whose org admin it is.
+async fn create_team_account(app: &App, account: NewAccount<'_>, team: &NewTeam) -> FormResult<String> {
+    let mut tx = app.db.begin().await?;
+    let org_id = team.insert(&mut tx).await.map_err(|e| slug_taken("orgSlug", e))?;
+    let username = username(&mut tx, &base_of(&account)).await?;
+    let account = NewAccount { username: &username, org_id: Some(&org_id), ..account };
+    let user_id = insert_account(&mut tx, &account).await;
+    let user_id = user_id
+        .map_err(|e| if e.is_unique_violation() { at("email", Error::invalid(FAILED)) } else { e.into() })?;
+    add_membership(&mut tx, &user_id, &org_id, Role::Orgadmin, true).await?;
+    seed_default_activities(&mut tx, &org_id, Some(&user_id)).await?;
+    tx.commit().await?;
+    Ok(user_id)
+}
+
+/// An address for an organisation and why it cannot be had, if so. Without
+/// `slug` a free one is proposed from the name.
+pub async fn check_address(app: &App, name: &str, slug: &str) -> Result<(String, Option<&'static str>)> {
+    let slug = slug.trim().to_lowercase();
+    if !slug.is_empty() {
+        let problem = match org::slug_problem(&slug) {
+            Some(problem) => Some(problem),
+            None => org::is_taken(app, &slug).await?.then_some(org::SLUG_TAKEN),
+        };
+        return Ok((slug, problem));
+    }
+    let wanted = to_slug(name);
+    if wanted.is_empty() {
+        return Ok((wanted, None));
+    }
+    let stem = wanted.get(..45).unwrap_or(&wanted).trim_end_matches('-');
+    for n in 1..=20 {
+        let slug = if n == 1 { wanted.clone() } else { format!("{stem}-{n}") };
+        // A single letter becomes an address only with something behind it.
+        if org::slug_problem(&slug).is_none() && !org::is_taken(app, &slug).await? {
+            return Ok((slug, None));
+        }
+    }
+    Ok((wanted, Some(org::SLUG_TAKEN)))
+}
+
+/// A further team organisation for somebody who has an account; it is open
+/// afterwards. Returns its id.
+pub async fn create_organization(app: &App, actor: &Actor, name: &str, slug: &str) -> FormResult<String> {
+    if by_invitation_only(app).await? && !actor.is_superadmin {
+        return Err(Error::forbidden("Organisationen legt hier nur ein Superadmin an.").into());
+    }
+    let team = NewTeam::check(name, slug, ["orgName", "orgSlug"])?;
+    // Before anything is counted or made.
+    may_switch_to(app, &actor.id, "").await?;
+    let count = counters::bump(&app.db, &format!("acta:rl:orgs:{}", actor.id), 24 * 60 * 60, None).await?;
+    if count > ORGS_PER_DAY && !actor.is_superadmin {
+        let message = "Du hast heute schon mehrere Organisationen angelegt. Bitte versuche es morgen wieder.";
+        return Err(Error::new(Kind::TooMany, message).into());
+    }
+    let mut tx = app.db.begin().await?;
+    let org_id = team.insert(&mut tx).await.map_err(|e| slug_taken("orgSlug", e))?;
+    add_membership(&mut tx, &actor.id, &org_id, Role::Orgadmin, true).await?;
+    seed_default_activities(&mut tx, &org_id, Some(&actor.id)).await?;
+    tx.commit().await?;
+    app.events.publish(&actor.id, UserEvent::Org).await;
+    Ok(org_id)
 }
 
 /// An account with a personal organisation and its first activities.
@@ -178,12 +300,26 @@ async fn free_name(tx: &mut Connection, taken: &'static str, wanted: &str, joint
 #[cfg(test)]
 mod tests {
     use acta_accounts::memberships::get_membership;
+    use acta_platform::mail::{Mailer, Outbox};
     use acta_platform::testdb;
 
     use super::*;
 
     fn person<'a>(email: &'a str, invite_token: Option<&'a str>) -> SignUp<'a> {
-        SignUp { first_name: " Ada ", last_name: "Muster", email, password: "password123", invite_token }
+        SignUp {
+            first_name: " Ada ",
+            last_name: "Muster",
+            email,
+            password: "password123",
+            invite_token,
+            org_name: "",
+            org_slug: "",
+            code: "",
+        }
+    }
+
+    async fn sign_up(app: &App, input: &SignUp<'_>) -> FormResult<SignedUp> {
+        super::sign_up(app, input, From::default()).await
     }
 
     async fn id_of(app: &App, email: &str) -> String {
@@ -198,7 +334,7 @@ mod tests {
     async fn an_owner_gets_an_organisation_with_activities() {
         testdb::with(async |app| {
             let session = sign_up(&app, &person("Ada.M@Example.com", None)).await.unwrap();
-            assert!(session.is_some());
+            assert!(matches!(session, SignedUp::Done(Some(_))));
             let id = id_of(&app, "ada.m@example.com").await;
             let me = load_actor(&app.db, &id).await.unwrap().unwrap();
             assert_eq!((me.username.as_str(), me.first_name.as_str(), me.solo), ("ada_m", "Ada", true));
@@ -240,6 +376,80 @@ mod tests {
             let late = sign_up(&app, &person("bea@example.com", Some(&link.token))).await.err().unwrap();
             assert_eq!(late.error.kind(), Some(Kind::Conflict));
             assert_eq!(late.fields[0].1, "Die Einladung ist nicht mehr gültig.");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn a_team_signs_itself_up() {
+        testdb::with(async |app| {
+            testdb::seed_people(&app).await;
+            let team = |email, org_name, org_slug| SignUp { org_name, org_slug, ..person(email, None) };
+            sign_up(&app, &team("ada@example.com", "Müller & Söhne", "")).await.unwrap();
+            let me = load_actor(&app.db, &id_of(&app, "ada@example.com").await).await.unwrap().unwrap();
+            assert_eq!((me.role, me.solo), (Role::Orgadmin, false));
+            let org = org::get_organization(&app, me.org().unwrap()).await.unwrap().unwrap();
+            assert_eq!((org.name.as_str(), org.slug.as_str()), ("Müller & Söhne", "mueller-soehne"));
+            let activities: i64 = db::query_scalar("select count(*) from activities where org_id = $1")
+                .bind(&org.id)
+                .fetch_one(&app.db)
+                .await
+                .unwrap();
+            assert_eq!(activities, 5);
+
+            // A taken address stops it before there is an account.
+            let taken =
+                sign_up(&app, &team("bea@example.com", "Andere", "mueller-soehne")).await.unwrap_err();
+            assert_eq!(taken.fields, [("orgSlug", org::SLUG_TAKEN.to_owned())]);
+            assert_eq!(check_address(&app, "Müller & Söhne", "").await.unwrap().0, "mueller-soehne-2");
+            let asked = check_address(&app, "", "Mueller-Soehne").await.unwrap();
+            assert_eq!(asked, ("mueller-soehne".to_owned(), Some(org::SLUG_TAKEN)));
+            assert_eq!(check_address(&app, "東京", "").await.unwrap(), (String::new(), None));
+
+            // A further one opens; the timer of another one holds it back.
+            let second = create_organization(&app, &me, "Müller Bau", "").await.unwrap();
+            let me = load_actor(&app.db, &me.id).await.unwrap().unwrap();
+            assert_eq!((me.org().unwrap(), me.role), (second.as_str(), Role::Orgadmin));
+            create_organization(&app, &me, "Müller Bau 2", "").await.unwrap();
+            create_organization(&app, &me, "Müller Bau 3", "").await.unwrap();
+            let fourth = create_organization(&app, &me, "Müller Bau 4", "").await.unwrap_err();
+            assert_eq!(fourth.error.kind(), Some(Kind::TooMany));
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn with_mail_the_address_is_confirmed_first() {
+        testdb::with(async |mut app| {
+            let outbox = Outbox::default();
+            app.mail = Mailer::keeping(&outbox);
+            let ada = person("ada@example.com", None);
+            let first = sign_up(&app, &ada).await.unwrap();
+            assert!(matches!(first, SignedUp::CodeSent));
+            let accounts = async || -> i64 {
+                db::query_scalar("select count(*) from users").fetch_one(&app.db).await.unwrap()
+            };
+            assert_eq!(accounts().await, 0);
+
+            let (to, subject, _) = outbox.lock().unwrap().pop().unwrap();
+            assert_eq!(to, "ada@example.com");
+            // "1234 5678 ist dein Code …"
+            let code = subject.split(" ist").next().unwrap().to_owned();
+            let wrong = if code.starts_with('0') { "1111 1111" } else { "0000 0000" };
+            let refused = sign_up(&app, &SignUp { code: wrong, ..ada }).await.unwrap_err();
+            assert_eq!(refused.fields[0].0, "code");
+            let done = sign_up(&app, &SignUp { code: &code, ..ada }).await.unwrap();
+            assert!(matches!(done, SignedUp::Done(Some(_))) && accounts().await == 1);
+
+            // Five tries, then even the right one is of no use.
+            let bea = person("bea@example.com", None);
+            sign_up(&app, &bea).await.unwrap();
+            let (_, subject, _) = outbox.lock().unwrap().pop().unwrap();
+            let code = subject.split(" ist").next().unwrap().to_owned();
+            for _ in 0..5 {
+                assert!(sign_up(&app, &SignUp { code: "1", ..bea }).await.is_err());
+            }
+            assert!(sign_up(&app, &SignUp { code: &code, ..bea }).await.is_err());
         })
         .await;
     }

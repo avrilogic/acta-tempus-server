@@ -18,6 +18,12 @@ service SessionService {
   // GetDoor is what the address of an organisation, /enter/<slug>, shows
   // before the sign-in (specs/020).
   rpc GetDoor(GetDoorRequest) returns (GetDoorResponse);
+  // RequestPasswordCode sends a code for a new password to the address
+  // (specs/023). The answer is the same for an address without an account.
+  // Refused with `aborted` where the installation sends no mail.
+  rpc RequestPasswordCode(RequestPasswordCodeRequest) returns (RequestPasswordCodeResponse);
+  // SetPasswordByCode sets the password of the account and ends its sessions.
+  rpc SetPasswordByCode(SetPasswordByCodeRequest) returns (SetPasswordByCodeResponse);
 }
 
 // The account with the role it holds in its active organisation.
@@ -75,6 +81,20 @@ message MeRequest {}
 message MeResponse {
   Me me = 1;
 }
+
+message RequestPasswordCodeRequest {
+  string email = 1;
+}
+
+message RequestPasswordCodeResponse {}
+
+message SetPasswordByCodeRequest {
+  string email = 1;
+  string code = 2;
+  string password = 3;
+}
+
+message SetPasswordByCodeResponse {}
 
 message GetDoorRequest {
   string slug = 1;

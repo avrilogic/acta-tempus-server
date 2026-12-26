@@ -6,6 +6,7 @@ use acta_platform::db::{self, FromRow};
 use acta_platform::events::UserEvent;
 use acta_platform::ids::new_id;
 use acta_platform::notifications::{NotifyOptions, mark_read_by_key, notify, org_admin_ids};
+use acta_platform::platform_settings::get_platform_settings;
 use acta_platform::{Actor, App, Error, Result, now_ms};
 use acta_rules::notifications::NotificationType;
 use acta_rules::permissions::Role;
@@ -15,6 +16,7 @@ use serde_json::json;
 
 use crate::memberships::{add_membership, team_role};
 use crate::org::org_name;
+use crate::seats::{claim_seat, has_seat, seat_for};
 
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 pub const EMAIL_INVITE_TTL_MS: i64 = 14 * DAY_MS;
@@ -119,6 +121,7 @@ pub async fn create_email_invite(
         return Err(Error::conflict(ALREADY_MEMBER));
     }
 
+    let seats = get_platform_settings(app).await?.org_seats;
     let now = now_ms();
     let mut tx = app.db.begin().await?;
     db::query(
@@ -130,6 +133,7 @@ pub async fn create_email_invite(
     .bind(now)
     .execute(&mut *tx)
     .await?;
+    claim_seat(&mut tx, org_id, seats).await?;
     let invite: Invite = db::query_as(
         "insert into org_invites (id, org_id, token, email, role, created_by, created_at, expires_at, max_uses)
          values ($1, $2, $3, $4, $5, $6, $7, $8, 1) returning *",
@@ -275,6 +279,8 @@ pub enum JoinState {
     NotFound,
     Member,
     WrongEmail,
+    /// Every seat of the organisation is taken (specs/023).
+    Full,
     /// `Pending`: the person can join.
     Invite(InviteStatus),
 }
@@ -293,6 +299,7 @@ pub async fn join_state(app: &App, found: &FoundInvite, user: Option<&Actor>) ->
     Ok(match invite.status() {
         _ if found.is_personal() => JoinState::NotFound,
         InviteStatus::Pending if wrong_email => JoinState::WrongEmail,
+        InviteStatus::Pending if !seat_for(app, invite).await? => JoinState::Full,
         status => JoinState::Invite(status),
     })
 }
@@ -310,6 +317,7 @@ pub enum NotAccepted {
     NotFound,
     Personal,
     WrongEmail,
+    Full,
     Invite(InviteStatus),
 }
 
@@ -319,6 +327,7 @@ impl NotAccepted {
             NotAccepted::NotFound => "not-found",
             NotAccepted::Personal => "personal",
             NotAccepted::WrongEmail => "wrong-email",
+            NotAccepted::Full => "full",
             NotAccepted::Invite(status) => status.as_str(),
         }
     }
@@ -339,6 +348,7 @@ pub async fn accept_invite(
         org_name: String,
         org_kind: String,
     }
+    let seats = get_platform_settings(app).await?.org_seats;
     let mut tx = app.db.begin().await?;
     let found: Option<Row> = db::query_as(
         "select i.*, o.name as org_name, o.kind as org_kind
@@ -374,6 +384,10 @@ pub async fn accept_invite(
             .bind(&invite.id)
             .execute(&mut *tx)
             .await?;
+        // An e-mail invitation is used now and has given its seat back.
+        if !has_seat(&mut tx, &invite.org_id, seats).await? {
+            return Ok(Err(NotAccepted::Full));
+        }
     }
     add_membership(&mut tx, &user.id, &invite.org_id, invite.role(), true).await?;
     tx.commit().await?;

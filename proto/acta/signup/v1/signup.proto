@@ -10,8 +10,18 @@ service SignUpService {
   // SignUp makes the account and signs it in (sets the session cookie).
   // Without an invitation it gets a personal organisation with the first
   // activities and goes through the setup; with one it joins that organisation.
+  // With `org_name` it gets a team organisation instead and is its org admin.
+  // Where the installation sends mail, a call without `code` only sends one and
+  // makes nothing; the same call with the code makes the account (specs/023).
   // A refusal carries `acta.accounts.v1.FieldError`s.
   rpc SignUp(SignUpRequest) returns (SignUpResponse);
+  // CheckAddress says whether an organisation can have an address, while
+  // somebody types it.
+  rpc CheckAddress(CheckAddressRequest) returns (CheckAddressResponse);
+  // CreateOrganization makes a further team organisation, with the caller as
+  // org admin, and opens it. Refused with `aborted` while a timer runs or the
+  // caller is clocked in.
+  rpc CreateOrganization(CreateOrganizationRequest) returns (CreateOrganizationResponse);
 }
 
 // SetupService: the first steps of a new owner. Customers, projects and
@@ -28,6 +38,13 @@ message StatusRequest {}
 
 message StatusResponse {
   bool by_invitation_only = 1;
+  // Sign-ups are confirmed with a code, and a forgotten password can be
+  // replaced with one.
+  bool sends_mail = 2;
+  // The organisations are at <slug>.<host> and not at /enter/<slug>.
+  bool org_hosts = 3;
+  // People per organisation; 0 = unlimited.
+  int32 org_seats = 4;
 }
 
 message SignUpRequest {
@@ -37,9 +54,41 @@ message SignUpRequest {
   string password = 4;
   // The secret of /join/<token>.
   optional string invite_token = 5;
+  // Sign up a team; empty = for one person.
+  string org_name = 6;
+  // Its address; empty = made from the name.
+  string org_slug = 7;
+  // From the mail.
+  string code = 8;
 }
 
-message SignUpResponse {}
+message SignUpResponse {
+  // Nothing is made yet: the code is in the mail.
+  bool code_sent = 1;
+}
+
+message CheckAddressRequest {
+  // Without a slug one is proposed from the name.
+  string name = 1;
+  string slug = 2;
+}
+
+message CheckAddressResponse {
+  // As it would be stored; empty when the name gives none.
+  string slug = 1;
+  // Why it cannot be had; empty = it is free.
+  string problem = 2;
+}
+
+message CreateOrganizationRequest {
+  string name = 1;
+  // Empty = made from the name.
+  string slug = 2;
+}
+
+message CreateOrganizationResponse {
+  string org_id = 1;
+}
 
 message SaveWorktimeRequest {
   double weekly_hours_target = 1;

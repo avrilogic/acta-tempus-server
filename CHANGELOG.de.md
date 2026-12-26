@@ -13,9 +13,19 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
 - **Stempeln aus anderen Programmen:** Ein API-Schlüssel kann das neue Recht „Stempeln“ bekommen.
   ActaTempus Desktop stempelt dich dann ein und aus, auch nachträglich, wenn du offline warst.
   Das Recht ist aus, bis du es unter **Profil → API-Schlüssel** einschaltest.
+- **Organisationen selbst anlegen:** Bei der Registrierung wählst du „Für mein Team“, gibst der
+  Organisation einen Namen und eine Adresse und lädst dann die anderen ein. Mit einem Konto geht
+  das auch später, unter **Profil → Organisationen**.
+- **Passwort vergessen:** Ein Code per E-Mail genügt für ein neues. Er bestätigt auch die Adresse
+  bei der Registrierung. Beides gibt es, wo der Betreiber einen Mailserver einträgt.
+- **Plätze:** Betreiber können festlegen, wie viele Personen eine Organisation haben kann. Unter
+  **Einstellungen → Mitarbeiter** siehst du dann belegte und freie Plätze. Ohne Vorgabe bleibt es
+  unbegrenzt.
 
 ### Verbessert
 
+- **Anmelden und Registrieren** haben ein neues, breiteres Aussehen. Von der Anmeldung kommst du
+  über die Adresse deiner Organisation direkt zu ihr.
 - **Pausen für Programme:** Sie sehen jetzt, wie lange der Timer wirklich lief, ohne seine Pausen.
 
 ## [0.5.0] – 2026-12-26

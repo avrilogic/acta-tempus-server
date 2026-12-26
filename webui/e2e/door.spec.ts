@@ -25,11 +25,9 @@ test.describe('Door of an organisation', () => {
 		await expect(page).toHaveURL(
 			at('app.start.localhost', '/enter/nordlicht?to=%2Fcalendar%3Fview%3Dmonth')
 		);
-		await expect(
-			page.getByRole('heading', { name: 'Anmelden bei Nordlicht Demo GmbH' })
-		).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Nordlicht Demo GmbH' })).toBeVisible();
 		// An account is made by an invitation here, not by signing up.
-		await expect(page.getByRole('link', { name: 'Registrieren' })).toHaveCount(0);
+		await expect(page.getByRole('link', { name: 'Kostenlos registrieren' })).toHaveCount(0);
 		await signIn(page, SEED.member);
 		await expect(page).toHaveURL(at('app.start.localhost', '/calendar?view=month'));
 		// Signed in, nothing stands in between.
@@ -85,11 +83,16 @@ test.describe('Door of an organisation', () => {
 		await page.goto('/enter/nordlicht');
 		await expect(page.getByTestId('door-refusal')).toContainText(email);
 		await page.getByRole('button', { name: 'Mit einem anderen Konto anmelden' }).click();
+		// Signed out, the same address shows the sign-in.
+		await expect(page.getByRole('heading', { name: 'Anmelden', exact: true })).toBeVisible();
 		await expect(page.getByRole('heading', { name: /Nordlicht/ })).toBeVisible();
 		// A person's space and an address nobody has look the same.
 		for (const slug of [personal, 'gibt-es-nicht']) {
 			await page.goto(`/enter/${slug}?to=//evil.test`);
-			await expect(page.getByRole('heading')).toHaveText('Anmelden');
+			await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+				'Schön, dass du wieder da bist.'
+			);
+			await expect(page.getByRole('heading', { name: 'Anmelden', exact: true })).toBeVisible();
 		}
 		// Nor does the address lead out of the app.
 		await signIn(page, { email, password: 'password123' });

@@ -95,6 +95,28 @@ fn texts(key: &str) -> Option<(&'static str, &'static str)> {
             ("Vor- und Nachname sind erforderlich.", "First and last name are required.")
         }
         "errors.notFound" => ("Nicht gefunden", "Not found"),
+        "mail.sign-up.subject" => ("{code} ist dein Code für ActaTempus", "{code} is your ActaTempus code"),
+        "mail.sign-up.text" => (
+            "Hallo,\n\ndein Code für die Registrierung bei ActaTempus:\n\n    {code}\n\n\
+             Er gilt {minutes} Minuten. Gib ihn auf der Seite ein, auf der du dich registrierst.\n\n\
+             Du hast dich nicht registriert? Dann brauchst du nichts zu tun: Ohne den Code entsteht kein \
+             Konto.\n",
+            "Hello,\n\nyour code for signing up to ActaTempus:\n\n    {code}\n\n\
+             It is valid for {minutes} minutes. Enter it on the page where you are signing up.\n\n\
+             You did not sign up? Then there is nothing to do: without the code there will be no account.\n",
+        ),
+        "mail.password.subject" => {
+            ("{code} ist dein Code für ein neues Passwort", "{code} is your code for a new password")
+        }
+        "mail.password.text" => (
+            "Hallo,\n\ndein Code für ein neues Passwort bei ActaTempus:\n\n    {code}\n\n\
+             Er gilt {minutes} Minuten. Gib ihn auf der Seite ein, auf der du ihn angefordert hast.\n\n\
+             Du hast kein neues Passwort angefordert? Dann brauchst du nichts zu tun: Dein Passwort \
+             bleibt, wie es ist.\n",
+            "Hello,\n\nyour code for a new password at ActaTempus:\n\n    {code}\n\n\
+             It is valid for {minutes} minutes. Enter it on the page where you asked for it.\n\n\
+             You did not ask for a new password? Then there is nothing to do: your password stays as it is.\n",
+        ),
         "notify.invite.received.title" => ("Einladung zu {org}", "Invitation to {org}"),
         "notify.invite.received.body" => {
             ("{inviter} lädt dich als {role} ein.", "{inviter} invites you as {role}.")

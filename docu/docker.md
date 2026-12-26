@@ -55,11 +55,11 @@ the repository API, and the registry rejects it with `unauthorized`.
 
 Repository variables (Settings → Actions → Variables):
 
-| Variable        | Content                                                                                     |
-| --------------- | ------------------------------------------------------------------------------------------- |
+| Variable        | Content                                                                                      |
+| --------------- | -------------------------------------------------------------------------------------------- |
 | `REGISTRY`      | required: host of the registry, e.g. `registry.example.com`; the owner's name comes after it |
-| `IMAGE_NAME`    | default `acta-tempus`                                                                       |
-| `EXTRA_CA_CERT` | PEM of a CA, for a Gitea whose certificate comes from a CA of its own (releases)            |
+| `IMAGE_NAME`    | default `acta-tempus`                                                                        |
+| `EXTRA_CA_CERT` | PEM of a CA, for a Gitea whose certificate comes from a CA of its own (releases)             |
 
 In Gitea a package does not inherit the visibility of the repository: link it to
 the repository under user → _Packages_ → _Settings_. Whoever pulls a private one logs
@@ -148,12 +148,17 @@ defaults differ ([deploy/windows.md](deploy/windows.md#settings)).
 | `S3_PREFIX`                                | –                               | key prefix when installations share a bucket                                                                                               |
 | `ADDRESS_HEADER`, `XFF_DEPTH`              | –, `1`                          | header a proxy puts the client address in, e.g. `x-forwarded-for`, and how many proxies wrote to it; wrong API keys then count per address |
 | `MCP_HOSTS`                                | `localhost`, `127.0.0.1`, `::1` | host names `/mcp` answers on, comma-separated ([agent-bridge.md](agent-bridge.md))                                                         |
-| `SITE_HOSTS`                               | –                               | host names with the app at `app.<host>` and the organisations at `<slug>.<host>` ([below](#one-domain-for-the-app-and-the-organisations))                               |
+| `SITE_HOSTS`                               | –                               | host names with the app at `app.<host>` and the organisations at `<slug>.<host>` ([below](#one-domain-for-the-app-and-the-organisations))  |
 | `MCP_ORIGINS`                              | –                               | browser origins that may call `/mcp`; agents send none                                                                                     |
 | `MCP_REQUESTS_PER_MINUTE`                  | `120`                           | calls per API key and minute                                                                                                               |
 | `MCP_WRITES_PER_DAY`                       | `500`                           | writes per API key and 24 hours                                                                                                            |
 | `MCP_REPORTS_PER_DAY`                      | `20`                            | reports (`report_issue`) per API key and 24 hours                                                                                          |
 | `POSTGATE_URL`, `POSTGATE_KEY`             | –                               | optional postgate for reports, e.g. `http://postgate:8790`, and the tool's API key there (`pgk_…`, secret)                                 |
+| `SMTP_HOST`, `SMTP_PORT`                   | –, by `SMTP_TLS`                | mail server for codes: sign-ups are confirmed, forgotten passwords replaced ([below](#mail-and-seats))                                     |
+| `SMTP_USER`, `SMTP_PASSWORD`               | –                               | sign-in at the mail server (secret)                                                                                                        |
+| `SMTP_TLS`                                 | `starttls`                      | `starttls` (587), `tls` (465) or `off` (25, only for a server on the same machine or network)                                              |
+| `MAIL_FROM`                                | `SMTP_USER`                     | sender, e.g. `ActaTempus <no-reply@example.com>`                                                                                           |
+| `SEATS_URL`                                | –                               | page where the seats of an organisation are managed; `{org}` and `{slug}` are filled in ([below](#mail-and-seats))                         |
 | `SSL_CERT_DIR`                             | the system's                    | directories with CAs for outgoing https, a list; for an internal CA mount it and set e.g. `/etc/ssl/certs:/ca`                             |
 | `SSL_CERT_FILE`                            | the system's                    | the same as one file with all CAs                                                                                                          |
 | `ALLOW_DEMO_SEED`                          | `0`                             | `1`: demo organisation in an empty database, also in production                                                                            |
@@ -171,6 +176,20 @@ sent to. That is enough behind a proxy that passes `Host` through unchanged, and
 one instance can then serve several domains. Set `ORIGIN` when the proxy
 rewrites `Host`, or when the app runs over plain HTTP: without it the cookie is
 `Secure` and the browser does not send it.
+
+### Mail and seats
+
+ActaTempus sends mail for two things only: the code that confirms the address of a
+sign-up, and the code for a forgotten password. Without `SMTP_HOST` a sign-up opens the
+account at once, and a forgotten password is replaced by an org admin.
+
+How many people an organisation can have is a setting of the platform
+(`/admin/settings`, 0 = unlimited, the default); a single organisation can have a number
+of its own (`/admin/organizations`). Members and open e-mail invitations count. A lower
+number removes nobody. With `SEATS_URL` org admins get a link „Plätze verwalten“ on
+`/settings/users`, for an operator who gives out seats somewhere else, e.g.
+`https://example.com/seats?org={org}`. ActaTempus itself knows no prices and no payments
+([specs/023](../specs/023-organizations-sign-up/spec.md)).
 
 ### One domain for the app and the organisations
 

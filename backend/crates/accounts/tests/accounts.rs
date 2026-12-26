@@ -402,7 +402,7 @@ async fn the_platform_area() {
         let made = org::get_organization(&app, &id).await.unwrap().unwrap();
         assert_eq!((made.slug.as_str(), made.kind.as_str()), ("dritte-gmbh", "team"));
         let twice = admin::create_org(&app, me, "Dritte", "dritte-gmbh", seed).await.unwrap_err();
-        assert_eq!(twice.fields, [("slug", "Slug bereits vergeben.".to_owned())]);
+        assert_eq!(twice.fields, [("slug", "Diese Adresse ist schon vergeben.".to_owned())]);
 
         admin::set_org_uploads(&app, "org-one", Some(false)).await.unwrap();
         let page = admin::org_page(&app, "org-one").await.unwrap();

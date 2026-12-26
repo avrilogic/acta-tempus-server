@@ -11,12 +11,12 @@ tomorrow (`webui/src/lib/frame.ts`); pages get them with `await parent()`. That
 happens once at the start and again after `refreshAll()`, not on every navigation. Then
 it decides:
 
-| Who                                                   | Where to                                                                           |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| a visitor                                             | `/login?redirectTo=<path>`, except on `/login`, `/register`, `/join/…`, `/enter/…` |
-| an account that has not finished the setup            | `/onboarding`                                                                      |
-| an account without an organisation, no platform admin | `/no-organization`; `/join/…`, `/enter/…`, `/profile`, `/notifications` stay open  |
-| after the sign-in                                     | `redirectTo`, else `/`; accounts that are only platform admin go to `/admin`       |
+| Who                                                   | Where to                                                                                               |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| a visitor                                             | `/login?redirectTo=<path>`, except on `/login`, `/register`, `/forgot-password`, `/join/…`, `/enter/…` |
+| an account that has not finished the setup            | `/onboarding`                                                                                          |
+| an account without an organisation, no platform admin | `/no-organization`; `/join/…`, `/enter/…`, `/profile`, `/notifications` stay open                      |
+| after the sign-in                                     | `redirectTo`, else `/`; accounts that are only platform admin go to `/admin`                           |
 
 A page only hides what is not allowed. The backend checks every call again
 ([auth-roles.md](auth-roles.md#checking-access)).
@@ -33,12 +33,13 @@ app is at `app.<host>`. `<host>` leads there, and `<slug>.<host>/<path>` to
 
 ## Visitors
 
-| Path            | Purpose                                                                                                                      | Loads                           |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `/login`        | sign in                                                                                                                      | –                               |
-| `/register`     | create an account; `?invite=<token>` joins an organisation with it                                                           | `byInvitationOnly`, `getInvite` |
-| `/join/[token]` | invitation or join link: join when signed in, else sign in or register                                                       | `getInvite`                     |
-| `/enter/[slug]` | address of an organisation: a member goes through to `?to=<path>` with it active, a visitor signs in under its name and logo | `getDoor`, `switchOrg`          |
+| Path               | Purpose                                                                                                                      | Loads                                  |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `/login`           | sign in, or go to the sign-in of an organisation                                                                             | `signUpStatus`                         |
+| `/forgot-password` | a new password with a code by mail; leads to `/login` where the installation sends none                                      | `signUpStatus`                         |
+| `/register`        | create an account, with an organisation of its own or for one person; `?invite=<token>` joins an organisation with it        | `signUpStatus`, `getInvite`            |
+| `/join/[token]`    | invitation or join link: join when signed in, else sign in or register                                                       | `getInvite`                            |
+| `/enter/[slug]`    | address of an organisation: a member goes through to `?to=<path>` with it active, a visitor signs in under its name and logo | `getDoor`, `signUpStatus`, `switchOrg` |
 
 ## Work
 

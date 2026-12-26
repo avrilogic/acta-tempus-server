@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import AuthCard from '#lib/components/AuthCard.svelte';
-	import LoginCard from '#lib/components/LoginCard.svelte';
-	import OrgMark from '#lib/components/OrgMark.svelte';
+	import AuthCard from '#lib/components/auth/AuthCard.svelte';
+	import LoginCard from '#lib/components/auth/LoginCard.svelte';
+	import OrgMark from '#lib/components/auth/OrgMark.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { i18n } from '#lib/i18n/index.js';
 	import { isPlatformOnly } from '#lib/permissions.js';
@@ -34,7 +34,7 @@
 			{#if !data.refusal}
 				<Button
 					variant="outline"
-					class="w-full border-white/20 bg-transparent text-white hover:bg-white/10"
+					class="w-full"
 					onclick={() => signOutTo(location.pathname + location.search)}
 				>
 					{i18n.t('enter.otherAccount')}
@@ -44,5 +44,5 @@
 	</AuthCard>
 {:else}
 	<!-- The frame knows the person already: the load goes through the door now. -->
-	<LoginCard door={data.door} done={() => invalidate('acta:frame')} />
+	<LoginCard door={data.door} status={data.status} done={() => invalidate('acta:frame')} />
 {/if}

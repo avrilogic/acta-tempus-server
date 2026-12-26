@@ -2,6 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import { errorText } from '#lib/api.js';
 import { switchOrg } from '#lib/calls/accounts.js';
 import { getDoor } from '#lib/calls/session.js';
+import { signUpStatus } from '#lib/calls/sign-up.js';
 import { clearFrame } from '#lib/frame.js';
 import { safeRedirect } from '#lib/safe-redirect.js';
 import type { PageLoad } from './$types';
@@ -28,5 +29,6 @@ export const load: PageLoad = async ({ params, url, parent }) => {
 		}
 		if (!refusal) redirect(302, safeRedirect(url.searchParams.get('to')) ?? '/');
 	}
-	return { door: await getDoor(slug), refusal };
+	const [door, status] = await Promise.all([getDoor(slug), signUpStatus()]);
+	return { door, status, refusal };
 };
