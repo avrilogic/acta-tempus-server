@@ -76,7 +76,7 @@
 					<Form.Description>{i18n.t('adminSettings.registrationHint')}</Form.Description>
 					<Form.FieldErrors />
 				</Form.Field>
-				<Form.Field form={settingsForm} name="orgSeats" class="mt-5">
+				<Form.Field form={settingsForm} name="orgSeats" class="mt-5 grid gap-1 space-y-0">
 					<Form.Control>
 						{#snippet children({ props })}
 							<Form.Label>{i18n.t('adminSettings.orgSeats')}</Form.Label>
