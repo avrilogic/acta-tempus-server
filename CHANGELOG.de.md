@@ -8,6 +8,8 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
 
 ## [Unveröffentlicht]
 
+## [0.5.0] – 2026-12-26
+
 ### Neu
 
 - **ActaTempus unter Windows:** ein Programm, ohne Docker und ohne Datenbankserver.
@@ -19,11 +21,9 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
 - **Von der Datei zu PostgreSQL:** `acta-tempus move-to postgres://…` nimmt alles mit, wenn
   eine Installation wächst: Menschen, Einträge mit ihrem Verlauf, Urlaub, API-Schlüssel.
   Alles oder nichts, und die Datei bleibt, wie sie war.
-
 - **Eine Adresse für eure Organisation:** Dort melden sich eure Leute mit eurem Namen
   und Logo an und landen gleich in eurer Organisation, egal welche vorher offen
-  war. Die Adresse steht unter _Einstellungen_, fertig zum Kopieren.
-
+  war. Die Adresse steht unter **Einstellungen**, fertig zum Kopieren.
 - **Bilder zur Buchung:** ActaTempus DVR schickt Bildschirmbilder, die du in
   seiner Galerie merkst, beim Buchen dieser Zeit mit. Sie liegen am Eintrag wie
   jeder andere Anhang. Der Schlüssel braucht das Recht „Buchen“.

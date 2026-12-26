@@ -21,7 +21,9 @@ The UI is German by default, English is available.
 
 ## Quick start
 
-**On Windows,** without Docker: unpack, double-click, or install it as a service
+**On Windows,** without Docker: take the zip from the
+[releases](https://code.jeanavril.com/jean/acta-tempus-server/releases), unpack it,
+double-click, or install it as a service
 ([docu/deploy/windows.md](docu/deploy/windows.md)).
 
 **Operate:** step-by-step guides for [Docker Compose](docu/deploy/docker.md) (one

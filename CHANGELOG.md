@@ -8,6 +8,8 @@ English and German (process: `docu/release.md`).
 
 ## [Unreleased]
 
+## [0.5.0] – 2026-12-26
+
 ### New
 
 - **ActaTempus on Windows:** one program, without Docker and without a database server.
@@ -19,11 +21,9 @@ English and German (process: `docu/release.md`).
 - **From the file to PostgreSQL:** `acta-tempus move-to postgres://…` takes everything along
   when an installation grows: people, entries with their history, leave, API keys. All or
   nothing, and the file stays as it was.
-
 - **An address for your organization:** your people sign in under your name and
   logo and land in your organization right away, whichever one was open before. The address is under
-  _Settings_, ready to copy.
-
+  **Settings**, ready to copy.
 - **Pictures with a booking:** ActaTempus DVR sends screenshots that you keep in
   its gallery along when it books that time. They lie at the entry like any other
   attachment. The key needs the right to book.
