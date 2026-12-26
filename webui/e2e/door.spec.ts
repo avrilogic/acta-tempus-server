@@ -83,6 +83,8 @@ test.describe('Door of an organisation', () => {
 		await page.goto('/enter/nordlicht');
 		await expect(page.getByTestId('door-refusal')).toContainText(email);
 		await page.getByRole('button', { name: 'Mit einem anderen Konto anmelden' }).click();
+		// Signed out, the same address shows the sign-in.
+		await expect(page.getByRole('heading', { name: 'Anmelden', exact: true })).toBeVisible();
 		await expect(page.getByRole('heading', { name: /Nordlicht/ })).toBeVisible();
 		// A person's space and an address nobody has look the same.
 		for (const slug of [personal, 'gibt-es-nicht']) {
