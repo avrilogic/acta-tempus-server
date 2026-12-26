@@ -48,11 +48,12 @@ SHA-256. A person has at most 20 active keys.
 | Lesen       | `whoami`, `get_day`, `list_entries`, `list_changes`, `list_projects`, `get_project`, `list_customers`, `list_activities`                            |
 | Beschreiben | `describe_entries`, `describe_timer`, `split_entry`, `revert_change`                                                                                |
 | Buchen      | `create_entry`, `update_entry`, `start_timer`, `stop_timer`, `switch_timer`, `revert_change` (opt-in, off by default)                               |
+| Stempeln    | `clock_in`, `clock_out`, and `clock` in `get_day` (opt-in, off by default)                                                                          |
 | Stammdaten  | `create_customer`, `update_customer`, `create_project`, `update_project`, `create_activity`, `update_activity`, `revert_change` (opt-in; specs/015) |
 
 A key can never do more than its person may do in that organisation, and
-never reaches other people's entries, deleting entries, attendance, leave,
-exports, settings, members or keys — also not with an admin's key. Of
+never reaches other people's entries, deleting entries, corrections of
+attendance, leave, exports, settings, members or keys — also not with an admin's key. Of
 documents it can only add one to an own entry ("Files for an entry").
 
 With "Buchen" the agent also steers the person's timer:
@@ -66,10 +67,19 @@ timer is kept per operation in `agent_timer_ops`
 (`backend/crates/entries/src/agent_timer.rs`, tools in
 `backend/crates/mcp/src/tools/timer.rs`).
 
+With "Stempeln" a program stamps its person in and out of the Stempeluhr:
+`clock_in` and `clock_out`, now or at an earlier `at` inside the key's write
+window. That is for a program that was offline, such as ActaTempus Desktop: it
+sends the stamps of the day when it has a connection again. The rules are those
+of the app: only where working time comes from the Stempeluhr, one open
+presence per day, no two presences at the same time, and a timer that runs ends
+with the stamp and is booked. An undo does not exist for stamps; the person
+corrects them under _Arbeitszeit_ (`backend/crates/mcp/src/tools/clock.rs`).
+
 ## Files for an entry
 
 With "Buchen" a program puts a file to an own entry, such as the picture that
-ActaTempus DVR sends along with a booking. A file has no place in the JSON of a
+ActaTempus Desktop sends along with a booking. A file has no place in the JSON of a
 tool, so it has an address of its own, with the same key and the same gates:
 
 ```bash
@@ -91,13 +101,13 @@ and add to the project's `.mcp.json`:
 
 ```json
 {
-	"mcpServers": {
-		"acta-tempus": {
-			"type": "http",
-			"url": "https://zeit.example.com/mcp",
-			"headers": { "Authorization": "Bearer ${ACTA_TEMPUS_KEY}" }
-		}
-	}
+  "mcpServers": {
+    "acta-tempus": {
+      "type": "http",
+      "url": "https://zeit.example.com/mcp",
+      "headers": { "Authorization": "Bearer ${ACTA_TEMPUS_KEY}" }
+    }
+  }
 }
 ```
 

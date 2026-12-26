@@ -8,6 +8,16 @@ English and German (process: `docu/release.md`).
 
 ## [Unreleased]
 
+### New
+
+- **Clock in and out from other programs:** an API key can get the new right “Clock in and out”.
+  ActaTempus Desktop then clocks you in and out, also later when you were offline. The right
+  is off until you switch it on under **Profile → API keys**.
+
+### Improved
+
+- **Pauses for programs:** they now see how long the timer has really run, without its pauses.
+
 ## [0.5.0] – 2026-12-26
 
 ### New

@@ -68,9 +68,14 @@ Input: `{ day?: Day }` (default today). Output:
 `{ day, entries: Entry[] (by start), gaps: [{ start, end, durationSec }]
 (between the first start and the last end or now, ≥ 1 minute), timer:
 { running: true, here: true, version, projectId, project, activityId,
-activity, description, since: Instant, state } | { running: true, here:
-false } | { running: false }, worked: { seconds, mode: "entries" |
-"clock" }, writable: boolean }`
+activity, description, since: Instant, state, elapsedSec } | { running: true,
+here: false } | { running: false }, worked: { seconds, mode: "entries" |
+"clock" }, clock: { sessions: [{ start, end|null, type }], unresolved } | null,
+writable: boolean }`
+
+`elapsedSec` is without the pauses. `clock` holds the presences of the
+Stempeluhr; null without the right "Stempeln" and when working time comes from
+entries. `unresolved`: the day before has a presence without an end.
 
 `here: false` when the person's timer runs in another organisation: no
 details.
@@ -174,6 +179,17 @@ window; description is not changed here (use `describe_entries`).
 
 Output: `{ ok: true, entry: Entry, operationId } | Refusal`.
 
+### `clock_in`, `clock_out`
+
+Right "Stempeln". Input: `{ requestId, at?: Instant }` (default now; not in the
+future, inside the window). Rules: as the Stempeluhr of the app; the mode of
+that day is "clock"; one open presence per day; `overlap` when another presence
+lies in that time; `clock_out` ends the open presence of the same day
+(`not_found` without one) and books a timer that started before.
+
+Output: `{ ok: true, at, entries: Entry[], clock } | Refusal`; `clock` as in
+`get_day`, of today. No `operationId`: stamps have no undo here.
+
 ## Every write
 
 - Carries `requestId`; the same id with the same key returns the first
@@ -184,6 +200,5 @@ Output: `{ ok: true, entry: Entry, operationId } | Refusal`.
 
 ## Never over MCP
 
-Deleting entries, other people's entries, starting/switching/stopping the
-timer, attendance, leave, documents, exports, settings, members, keys,
+Deleting entries, other people's entries, corrections of attendance, leave, documents, exports, settings, members, keys,
 administration. No tool has a parameter that reaches them.

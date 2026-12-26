@@ -3,6 +3,7 @@
 
 mod book;
 mod changes;
+mod clock;
 mod describe;
 mod masterdata;
 mod read;
@@ -78,6 +79,7 @@ impl Call<'_> {
             "start_timer" => self.start_timer(read(arguments)?).await,
             "stop_timer" => self.stop_timer(read(arguments)?).await,
             "switch_timer" => self.switch_timer(read(arguments)?).await,
+            "clock_in" | "clock_out" => self.stamp(tool, read(arguments)?).await,
             "create_customer" | "update_customer" => self.customer(tool, read(arguments)?).await,
             "create_project" | "update_project" => self.project(tool, read(arguments)?).await,
             "create_activity" | "update_activity" => self.activity(tool, read(arguments)?).await,

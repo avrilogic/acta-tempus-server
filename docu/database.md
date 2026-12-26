@@ -664,21 +664,21 @@ Indexes: `(org_id, user_id)`.
 
 Personal keys for the MCP service ([agent-bridge.md](agent-bridge.md)).
 
-| Column                   | Type                             | References, on delete  | Description                                               |
-| ------------------------ | -------------------------------- | ---------------------- | --------------------------------------------------------- |
-| `id`                     | text PK                          |                        | `key-…`                                                   |
-| `user_id`                | text NOT NULL                    | users, cascade         |                                                           |
-| `org_id`                 | text NOT NULL                    | organizations, cascade | a key works in one organisation                           |
-| `name`                   | text NOT NULL                    |                        |                                                           |
-| `lookup`                 | text NOT NULL UNIQUE             |                        | 16 hex characters, the visible part `atk_<lookup>`        |
-| `secret_hash`            | text NOT NULL                    |                        | SHA-256 of the secret, never the secret                   |
-| `scopes`                 | jsonb NOT NULL                   |                        | `read` always; `describe`, `book`, `masterdata` as chosen |
-| `write_window_days`      | integer NOT NULL DEFAULT `14`    |                        | days back the key may write, capped by the organisation   |
-| `write_window_unlimited` | boolean NOT NULL DEFAULT `false` |                        | personal organisations only: no lower bound               |
-| `expires_at`             | bigint NOT NULL                  |                        | epoch ms                                                  |
-| `created_at`             | bigint NOT NULL                  |                        | epoch ms                                                  |
-| `last_used_at`           | bigint                           |                        | epoch ms                                                  |
-| `revoked_at`             | bigint                           |                        | epoch ms                                                  |
+| Column                   | Type                             | References, on delete  | Description                                                        |
+| ------------------------ | -------------------------------- | ---------------------- | ------------------------------------------------------------------ |
+| `id`                     | text PK                          |                        | `key-…`                                                            |
+| `user_id`                | text NOT NULL                    | users, cascade         |                                                                    |
+| `org_id`                 | text NOT NULL                    | organizations, cascade | a key works in one organisation                                    |
+| `name`                   | text NOT NULL                    |                        |                                                                    |
+| `lookup`                 | text NOT NULL UNIQUE             |                        | 16 hex characters, the visible part `atk_<lookup>`                 |
+| `secret_hash`            | text NOT NULL                    |                        | SHA-256 of the secret, never the secret                            |
+| `scopes`                 | jsonb NOT NULL                   |                        | `read` always; `describe`, `book`, `clock`, `masterdata` as chosen |
+| `write_window_days`      | integer NOT NULL DEFAULT `14`    |                        | days back the key may write, capped by the organisation            |
+| `write_window_unlimited` | boolean NOT NULL DEFAULT `false` |                        | personal organisations only: no lower bound                        |
+| `expires_at`             | bigint NOT NULL                  |                        | epoch ms                                                           |
+| `created_at`             | bigint NOT NULL                  |                        | epoch ms                                                           |
+| `last_used_at`           | bigint                           |                        | epoch ms                                                           |
+| `revoked_at`             | bigint                           |                        | epoch ms                                                           |
 
 Indexes: `(user_id, created_at)`.
 

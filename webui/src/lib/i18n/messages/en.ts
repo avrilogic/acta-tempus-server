@@ -1486,11 +1486,14 @@ export const en: Record<MessageKey, string> = {
 	'apiKeys.scope.read': 'Read',
 	'apiKeys.scope.describe': 'Describe',
 	'apiKeys.scope.book': 'Book',
+	'apiKeys.scope.clock': 'Clock in and out',
 	'apiKeys.scope.masterdata': 'Master data',
 	'apiKeys.scopeHint.read': 'Read your entries, projects and activities.',
 	'apiKeys.scopeHint.describe':
 		'Set the description and activity of your entries and the running timer.',
 	'apiKeys.scopeHint.book': 'Create and move your entries, never delete them.',
+	'apiKeys.scopeHint.clock':
+		'Clock in and out of the attendance clock, also later within the window below.',
 	'apiKeys.scopeHint.masterdata':
 		'Create and change customers, projects and activities, never delete them.',
 	'apiKeys.window': 'up to {days} days back',
