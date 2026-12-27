@@ -112,6 +112,19 @@ async fn an_agent_reads_a_day_from_the_computer_and_nothing_stays() {
         assert_eq!((&block["activeSec"], &block["projectId"]), (&json!(5100), &Value::Null));
         assert_eq!(block["windows"][0], json!({ "program": "VS Code", "title": "a b", "activeSec": 2580 }));
 
+        // A computer that hangs up is gone at once.
+        let there = "select count(*) from computers";
+        let waiting = post(&service, &computer, "/mcp/computer/wait", json!({}));
+        let hung_up = tokio::time::timeout(std::time::Duration::from_millis(500), waiting).await;
+        assert!(hung_up.is_err());
+        let gone = async {
+            while db::query_scalar::<i64>(there).fetch_one(&app.db).await.unwrap() != 0 {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        };
+        tokio::time::timeout(std::time::Duration::from_secs(5), gone).await.unwrap();
+        assert_eq!(ask(&service, &agent).await["computers"], json!([]));
+
         // Nothing of it stays, and what comes twice is too late.
         let left: i64 =
             db::query_scalar("select count(*) from computer_questions").fetch_one(&app.db).await.unwrap();

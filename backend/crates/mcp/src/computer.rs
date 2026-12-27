@@ -6,7 +6,7 @@
 
 use std::time::Duration;
 
-use acta_platform::events::UserEvent;
+use acta_platform::events::{UserEvent, UserEvents};
 use acta_platform::ids::new_id;
 use acta_platform::{App, Result, db, now_ms};
 use acta_rules::agent::text::{collapse_spaces, cut};
@@ -19,6 +19,7 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use tokio::sync::watch::Receiver;
 use tokio::time::{Instant, sleep_until, timeout_at};
 
 use crate::handler::{enter, failed};
@@ -133,14 +134,54 @@ async fn next_question(app: &App, p: &Principal) -> Result<Response> {
     // Listens before it looks, so nothing in between is lost.
     let mut events = app.events.subscribe(p.user_id());
     let mut stop = app.shutdown.clone();
+    let mut here = Here { app: app.clone(), key_id: p.key.id.clone(), since: now_ms(), left: true };
     db::query(
         "insert into computers (key_id, seen_at) values ($1, $2)
          on conflict (key_id) do update set seen_at = excluded.seen_at",
     )
-    .bind(&p.key.id)
-    .bind(now_ms())
+    .bind(&here.key_id)
+    .bind(here.since)
     .execute(&app.db)
     .await?;
+    let asked = until_asked(app, p, &mut events, &mut stop).await;
+    here.left = false;
+    asked
+}
+
+/// Dropped while it waits, the computer hung up: switched off, or no longer
+/// allowed. No agent has to wait for it then.
+struct Here {
+    app: App,
+    key_id: String,
+    since: i64,
+    left: bool,
+}
+
+impl Drop for Here {
+    fn drop(&mut self) {
+        if !self.left {
+            return;
+        }
+        let (app, key_id, since) = (self.app.clone(), std::mem::take(&mut self.key_id), self.since);
+        tokio::spawn(async move {
+            // It may be back already, with another request.
+            let gone = db::query("delete from computers where key_id = $1 and seen_at = $2")
+                .bind(key_id)
+                .bind(since)
+                .execute(&app.db);
+            if let Err(error) = gone.await {
+                tracing::warn!(%error, "a computer that hung up");
+            }
+        });
+    }
+}
+
+async fn until_asked(
+    app: &App,
+    p: &Principal,
+    events: &mut UserEvents,
+    stop: &mut Receiver<bool>,
+) -> Result<Response> {
     let end = Instant::now() + OPEN;
     loop {
         let question: Option<(String, String, String)> = db::query_as(
