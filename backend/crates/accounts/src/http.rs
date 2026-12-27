@@ -4,7 +4,7 @@
 
 use acta_platform::answer::{Refusal, refusals};
 use acta_platform::session::Session;
-use acta_platform::{Actor, App, Error, Result, cookies};
+use acta_platform::{Actor, App, Error, Kind, Result, cookies};
 use axum::extract::{Path, RawQuery, State};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
@@ -67,7 +67,9 @@ async fn open_seats(State(app): State<App>, user: Option<Extension<Actor>>) -> A
 /// Whether the page of the operator asks. Its key is too long to be guessed, so
 /// nobody counts wrong ones.
 fn asked_by_page(app: &App, headers: &HeaderMap) -> Result<()> {
-    let key = app.config.seats_key.as_ref().ok_or_else(|| Error::not_found("Not found"))?;
+    // Not a 404: to the page that means that the organisation is gone.
+    let missing = || Error::new(Kind::Unavailable, "SEATS_KEY is not set");
+    let key = app.config.seats_key.as_ref().ok_or_else(missing)?;
     let given = headers.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok());
     let given = given.and_then(|v| v.strip_prefix("Bearer ")).unwrap_or_default();
     let hash = |text: &str| Sha256::digest(text.as_bytes());

@@ -152,6 +152,8 @@ mod tests {
         testdb::with(async |mut app| {
             let p = testdb::seed_people(&app).await;
             assert!(open(&app, &p.admin).await.is_err());
+            let early = call(&app, "GET", "/api/seats/orgs/org-one", KEY, Value::Null).await;
+            assert_eq!(early.0, StatusCode::SERVICE_UNAVAILABLE);
             let config = Arc::make_mut(&mut app.config);
             *config = with_seats(config);
 

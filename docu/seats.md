@@ -10,7 +10,7 @@ and the page sets the number. ActaTempus does not know why the number is what it
 | Variable    |                                                                                                                                   |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `SEATS_URL` | the page; `{org}` becomes the id and `{slug}` the address of the organisation. Alone it is a link and nothing more                |
-| `SEATS_KEY` | a secret that both sides know, at least 32 characters, e.g. from `openssl rand -base64 32`. Without it the calls below answer 404 |
+| `SEATS_KEY` | a secret that both sides know, at least 32 characters, e.g. from `openssl rand -base64 32`. Without it the calls below answer 503 |
 
 ## The way there
 
