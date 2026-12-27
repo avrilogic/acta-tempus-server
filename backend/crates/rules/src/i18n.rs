@@ -303,6 +303,10 @@ fn texts(key: &str) -> Option<(&'static str, &'static str)> {
             "Der Rechner antwortet nicht; vielleicht schläft er.",
             "The computer does not answer; it may be asleep.",
         ),
+        "mcp.computer.closed" => (
+            "Dieser Rechner ist verbunden, gibt seinen Tag aber nicht frei. Frag die Person, ob sie das möchte: in ActaTempus Desktop unter Einstellungen → „Agenten dürfen meinen Tag lesen“.",
+            "This computer is connected but does not give out its day. Ask the person whether they want that: in ActaTempus Desktop under Einstellungen → \"Agenten dürfen meinen Tag lesen\".",
+        ),
         "mcp.computer.nothing" => (
             "An diesem Tag wurde auf dem Rechner nichts aufgezeichnet.",
             "Nothing was recorded on the computer that day.",

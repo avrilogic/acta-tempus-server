@@ -104,7 +104,9 @@ corrects them under _Arbeitszeit_ (`backend/crates/mcp/src/tools/clock.rs`).
 With "Vom Rechner lesen" an agent asks what its person did at the computer
 (`get_computer_day`, specs/025). ActaTempus Desktop answers, when it runs, is
 connected for the same organisation and its switch "Agenten dürfen meinen Tag
-lesen" is on. ActaTempus hands both on and keeps nothing.
+lesen" is on. ActaTempus hands both on and keeps nothing. A computer that is connected
+with the switch off is named too, with a hint for the person: a program that signed in as
+"ActaTempus Desktop …" and called within the last five minutes.
 
 A program that gives out a day keeps a request open, with its key as Bearer:
 

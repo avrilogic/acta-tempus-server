@@ -2358,13 +2358,16 @@ select {
 
 /* ============ PROJECT TABLE (grouped by customer) ============ */
 .projTable {
+	/* Header and rows are grids of their own; the headings have to fit in German too. */
+	--proj-cols: minmax(200px, 1.6fr) 120px 132px 88px minmax(180px, 1.1fr) 44px;
+	min-width: 904px;
 	display: flex;
 	flex-direction: column;
 	gap: var(--s-5);
 }
 .projTable__cols {
 	display: grid;
-	grid-template-columns: minmax(200px, 1.6fr) 96px 88px 52px minmax(180px, 1.1fr) 44px;
+	grid-template-columns: var(--proj-cols);
 	align-items: center;
 	gap: var(--s-4);
 }
@@ -2415,7 +2418,7 @@ select {
 
 .projTable__row {
 	display: grid;
-	grid-template-columns: minmax(200px, 1.6fr) 96px 88px 52px minmax(180px, 1.1fr) 44px;
+	grid-template-columns: var(--proj-cols);
 	align-items: center;
 	gap: var(--s-4);
 	padding: var(--s-3) var(--s-5);

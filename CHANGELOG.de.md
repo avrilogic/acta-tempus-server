@@ -8,6 +8,16 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
 
 ## [Unveröffentlicht]
 
+### Verbessert
+
+- **Agenten sagen, welcher Rechner zu ist:** Ist ActaTempus Desktop verbunden, gibt seinen Tag aber
+  nicht frei, nennt dein Agent jetzt den Rechner und den Schalter, der aus ist, statt nur nichts zu
+  finden.
+
+### Behoben
+
+- Die Überschriften der Projekttabelle überlappen nicht mehr.
+
 ## [1.0.0] – 2026-12-27
 
 ### Neu

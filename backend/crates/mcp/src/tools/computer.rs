@@ -45,6 +45,7 @@ impl Call<'_> {
                     Trouble::Nothing => "mcp.computer.nothing",
                     Trouble::Failed => "mcp.computer.failed",
                     Trouble::Silent => "mcp.computer.silent",
+                    Trouble::Closed => "mcp.computer.closed",
                 };
                 let hint = t(self.p.locale, key, &[]);
                 return json!({ "name": computer.name, "blocks": [], "hint": hint });

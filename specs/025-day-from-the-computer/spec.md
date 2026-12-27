@@ -26,6 +26,8 @@ stops it on its own, at once.
   names one. Never pictures.
 - **FR-002** It asks every computer of the person that is there now, connected for the same
   organisation as the agent, and names each by its connection. Without one it says what to do.
+  One that is connected but does not give its day out is named with a hint, so that the person
+  learns from the agent which switch is off on which computer.
 - **FR-003** The right `computer` is its own. Without it the tool does not exist for the agent.
   The page `/allow` offers it, switched off.
 - **FR-004** ActaTempus hands question and answer on and keeps neither: they are deleted as they

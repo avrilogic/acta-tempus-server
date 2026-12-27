@@ -8,6 +8,16 @@ English and German (process: `docu/release.md`).
 
 ## [Unreleased]
 
+### Improved
+
+- **Agents say which computer is closed:** when ActaTempus Desktop is connected but does not give out
+  its day, your agent now names the computer and the switch that is off, instead of only finding
+  nothing.
+
+### Fixed
+
+- The headings of the project table no longer overlap.
+
 ## [1.0.0] – 2026-12-27
 
 ### New

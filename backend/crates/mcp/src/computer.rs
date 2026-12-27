@@ -6,6 +6,7 @@
 
 use std::time::Duration;
 
+use acta_agents::programs::DESKTOP_NAME;
 use acta_platform::events::{UserEvent, UserEvents};
 use acta_platform::ids::new_id;
 use acta_platform::{App, Result, db, now_ms};
@@ -29,6 +30,8 @@ use crate::principal::Principal;
 const OPEN: Duration = Duration::from_secs(45);
 /// A computer that did not ask again for this long is gone.
 const GONE_MS: i64 = 75_000;
+/// ActaTempus Desktop calls every minute, whether it gives its day out or not.
+const CONNECTED_MS: i64 = 5 * 60_000;
 /// How long an agent waits.
 const PATIENCE: Duration = Duration::from_secs(12);
 
@@ -78,6 +81,9 @@ pub enum Trouble {
     /// The computer did not answer. It cannot say so itself.
     #[serde(skip_deserializing)]
     Silent,
+    /// The program there is connected, but the person did not release the day.
+    #[serde(skip_deserializing)]
+    Closed,
 }
 
 pub type Told = Result<Vec<Block>, Trouble>;
@@ -254,7 +260,8 @@ async fn take(app: &App, p: &Principal, answer: Answer) -> Result<Response> {
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
-/// Asks every computer that is there now for a day. Only those of the key's own
+/// Asks every computer that is there now for a day, and names those that are connected
+/// without giving it out. Only those of the key's own
 /// organisation: one agent sees no more than the organisation it was let into.
 pub async fn ask(app: &App, p: &Principal, day: Date) -> Result<Vec<Computer>> {
     let now = now_ms();
@@ -269,8 +276,9 @@ pub async fn ask(app: &App, p: &Principal, day: Date) -> Result<Vec<Computer>> {
     .bind(now - GONE_MS)
     .fetch_all(&app.db)
     .await?;
+    let closed = closed(app, p, now).await?;
     if there.is_empty() {
-        return Ok(vec![]);
+        return Ok(closed);
     }
     let mut events = app.events.subscribe(p.user_id());
     let until = Instant::now() + PATIENCE;
@@ -316,7 +324,30 @@ pub async fn ask(app: &App, p: &Principal, day: Date) -> Result<Vec<Computer>> {
         };
         computers.push(Computer { name, told });
     }
+    computers.extend(closed);
     Ok(computers)
+}
+
+/// The computers that are connected and give nothing out. Without them neither the
+/// agent nor the person learns that only a switch is missing. Goes by the name that
+/// ActaTempus Desktop gets; one that the person renamed stays out.
+async fn closed(app: &App, p: &Principal, now: i64) -> Result<Vec<Computer>> {
+    let names: Vec<String> = db::query_scalar(
+        "select k.name from api_keys k
+         where k.user_id = $1 and k.org_id = $2 and k.revoked_at is null and k.expires_at > $3
+           and k.program = '' and k.name like $4 and k.last_used_at > $5
+           and not exists (select 1 from computers c where c.key_id = k.id and c.seen_at > $6)
+         order by k.name, k.id",
+    )
+    .bind(p.user_id())
+    .bind(p.org_id())
+    .bind(now)
+    .bind(format!("{DESKTOP_NAME}%"))
+    .bind(now - CONNECTED_MS)
+    .bind(now - GONE_MS)
+    .fetch_all(&app.db)
+    .await?;
+    Ok(names.into_iter().map(|name| Computer { name, told: Err(Trouble::Closed) }).collect())
 }
 
 /// Removes what nobody came back for; the scheduler calls it.
@@ -344,5 +375,6 @@ mod tests {
         assert_eq!((blocks[0].topic.as_str(), blocks[0].windows[0].title.len()), ("screen dvr", MAX_TITLE));
         // A computer cannot say that it is silent.
         assert!(serde_json::from_value::<Answer>(json!({ "id": "a", "error": "silent" })).is_err());
+        assert!(serde_json::from_value::<Answer>(json!({ "id": "a", "error": "closed" })).is_err());
     }
 }

@@ -255,7 +255,7 @@
 		</p>
 	{:else}
 		<div class="scroll-x">
-			<div class="projTable" style="min-width:720px">
+			<div class="projTable">
 				<div class="projTable__hd projTable__cols">
 					<span>{i18n.t('projects.col.project')}</span>
 					<span>{i18n.t('projects.status')}</span>

@@ -32,6 +32,9 @@ use crate::api_keys::{
 
 /// ActaTempus Desktop introduces itself with this and nothing else.
 pub const DESKTOP: &str = "acta-tempus-desktop";
+/// What its connection is called unless the person names it otherwise, with the
+/// computer behind it.
+pub const DESKTOP_NAME: &str = "ActaTempus Desktop";
 const DESKTOP_REDIRECT: &str = "http://127.0.0.1/callback";
 /// The page of the web app where the person says yes or no.
 pub const PAGE: &str = "/allow";
@@ -85,7 +88,7 @@ pub fn introduce(name: &str, redirects: Vec<String>) -> std::result::Result<(Str
 fn client_of(id: &str) -> Option<Client> {
     if id == DESKTOP {
         let redirects = vec![DESKTOP_REDIRECT.to_owned()];
-        return Some(Client { name: "ActaTempus Desktop".to_owned(), redirects });
+        return Some(Client { name: DESKTOP_NAME.to_owned(), redirects });
     }
     let content = URL_SAFE_NO_PAD.decode(id.strip_prefix(CLIENT_PREFIX)?).ok()?;
     let said: Client = serde_json::from_slice(&content).ok()?;

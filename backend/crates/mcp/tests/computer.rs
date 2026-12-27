@@ -5,7 +5,7 @@ use acta_agents::api_keys::{ApiKeyScope, NewKey, create_key};
 use acta_mcp::{Store, Uploads};
 use acta_platform::session::load_actor;
 use acta_platform::testdb::{seed_people, with};
-use acta_platform::{Actor, App, db};
+use acta_platform::{Actor, App, db, now_ms};
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::response::IntoResponse;
@@ -77,6 +77,29 @@ async fn an_agent_reads_a_day_from_the_computer_and_nothing_stays() {
         let none = ask(&service, &agent).await;
         assert_eq!(none["computers"], json!([]));
         assert!(none["hint"].as_str().unwrap().contains("ActaTempus Desktop"));
+
+        // A desktop that signed in and called just now, but gives nothing out, is named;
+        // not one that was last heard of long ago, nor another program.
+        for (name, ago) in
+            [("ActaTempus Desktop (BUERO)", 0), ("ActaTempus Desktop (ALT)", 600_000), ("Skript", 0)]
+        {
+            key(&app, &me, name, "org-one", &[]).await;
+            db::query("update api_keys set program = '', last_used_at = $2 where name = $1")
+                .bind(name)
+                .bind(now_ms() - ago)
+                .execute(&app.db)
+                .await
+                .unwrap();
+        }
+        let closed = ask(&service, &agent).await["computers"].clone();
+        assert_eq!(closed.as_array().unwrap().len(), 1);
+        assert_eq!(
+            (&closed[0]["name"], &closed[0]["blocks"]),
+            (&json!("ActaTempus Desktop (BUERO)"), &json!([]))
+        );
+        assert!(closed[0]["hint"].as_str().unwrap().contains("Agenten dürfen meinen Tag lesen"));
+        assert_eq!(ask(&service, &foreign).await["computers"], json!([]));
+        db::query("update api_keys set revoked_at = 1 where program = ''").execute(&app.db).await.unwrap();
 
         let waiting = async {
             let (status, question) = post(&service, &computer, "/mcp/computer/wait", json!({})).await;
