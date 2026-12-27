@@ -60,6 +60,7 @@ Repository variables (Settings → Actions → Variables):
 | `REGISTRY`      | required: host of the registry, e.g. `registry.example.com`; the owner's name comes after it |
 | `IMAGE_NAME`    | default `acta-tempus`                                                                        |
 | `EXTRA_CA_CERT` | PEM of a CA, for a Gitea whose certificate comes from a CA of its own (releases)             |
+| `GH_IMAGE`      | `ghcr.io/<owner>/<image>`: a release's image goes there as well ([release.md](release.md))    |
 
 In Gitea a package does not inherit the visibility of the repository: link it to
 the repository under user → _Packages_ → _Settings_. Whoever pulls a private one logs

@@ -161,3 +161,12 @@ jobs:
           set -eu
           for t in ${{ steps.tags.outputs.tags }}; do docker rmi "${t}" || true; done
           docker logout "${REGISTRY}" || true
+
+  github:
+    needs: image
+    if: startsWith(gitea.ref, 'refs/tags/v')
+    uses: ./.gitea/workflows/github.yml
+    with:
+      tag: ${{ gitea.ref_name }}
+      what: image
+    secrets: inherit

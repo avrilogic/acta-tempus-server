@@ -1,0 +1,126 @@
+# Offers a release on GitHub as well (docu/release.md, "Auf GitHub"): the files of
+# the Gitea release and the image, the same bytes, nothing is built again.
+#
+# windows.yml and image.yml call it for a tag once their part is out. By hand it
+# repeats that, or brings an older version; `draft` leaves the release a draft.
+#
+#   Variables  GH_REPO   <owner>/<repo> on GitHub; without it nothing happens here
+#              GH_IMAGE  ghcr.io/<owner>/<image>; without it no image
+#   Secrets    GH_RELEASE_TOKEN   fine-grained, "Contents: read and write" on GH_REPO
+#              GH_PACKAGES_TOKEN  classic, only `write:packages`: ghcr.io takes no
+#                                 fine-grained one
+name: github
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      what:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The version's tag, vX.Y.Z
+        type: string
+        required: true
+      what:
+        type: choice
+        options: [release, image]
+        default: release
+      draft:
+        description: Leave a new release a draft
+        type: boolean
+        default: false
+
+env:
+  BUILDX_VERSION: 'v0.37.2'
+  # As in image.yml.
+  BUILDX_SHA256: '982ca20490b45ed1ec8d99795974d3d874a358f75938c9c237305010e6b7e548'
+
+jobs:
+  release:
+    name: Release on GitHub
+    if: inputs.what == 'release' && vars.GH_REPO != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Only for a Gitea whose certificate comes from a CA of its own.
+      - name: Trust the CA of the server
+        if: vars.EXTRA_CA_CERT != ''
+        env:
+          CA: ${{ vars.EXTRA_CA_CERT }}
+        run: |
+          printf '%s\n' "$CA" > /tmp/extra-ca.pem
+          echo "NODE_EXTRA_CA_CERTS=/tmp/extra-ca.pem" >> "$GITHUB_ENV"
+      - name: The same release on GitHub
+        env:
+          TAG: ${{ inputs.tag }}
+          GITEA_API: ${{ gitea.server_url }}/api/v1/repos/${{ gitea.repository }}
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+          GH_REPO: ${{ vars.GH_REPO }}
+          GH_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          if [ "$DRAFT" = true ]; then set -- --draft; else set --; fi
+          node scripts/github-release.mjs "$@"
+
+  image:
+    name: Image on ghcr.io
+    if: inputs.what == 'image' && vars.GH_IMAGE != ''
+    runs-on: ubuntu-latest
+    steps:
+      # Copies from registry to registry. A push out of a Docker daemon packs the
+      # layers again, and the image could get another digest.
+      - name: Provide buildx
+        run: |
+          set -eu
+          curl -fsSL -o /usr/local/bin/buildx \
+            "https://github.com/docker/buildx/releases/download/${BUILDX_VERSION}/buildx-${BUILDX_VERSION}.linux-amd64"
+          echo "${BUILDX_SHA256}  /usr/local/bin/buildx" | sha256sum -c -
+          chmod +x /usr/local/bin/buildx
+      - name: The same image on ghcr.io
+        env:
+          TAG: ${{ inputs.tag }}
+          REGISTRY: ${{ vars.REGISTRY }}
+          SOURCE: ${{ vars.REGISTRY }}/${{ gitea.repository_owner }}/${{ vars.IMAGE_NAME || 'acta-tempus' }}
+          TARGET: ${{ vars.GH_IMAGE }}
+          REGISTRY_USER: ${{ secrets.REGISTRY_USER }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+          CA: ${{ vars.EXTRA_CA_CERT }}
+        run: |
+          set -eu
+          # For buildx; the CAs of the system stay valid beside it.
+          if [ -n "$CA" ]; then
+            mkdir -p /tmp/extra-ca && printf '%s\n' "$CA" > /tmp/extra-ca/ca.pem
+            export SSL_CERT_DIR=/tmp/extra-ca
+          fi
+          DOCKER_CONFIG=$(mktemp -d); export DOCKER_CONFIG
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          node -e '
+            const { REGISTRY, REGISTRY_USER, REGISTRY_TOKEN, TARGET, GH_TOKEN } = process.env;
+            const auth = (user, token) => ({ auth: Buffer.from(`${user}:${token}`).toString("base64") });
+            const [host, owner] = TARGET.split("/");
+            const auths = {};
+            if (REGISTRY_TOKEN) auths[REGISTRY] = auth(REGISTRY_USER, REGISTRY_TOKEN);
+            if (GH_TOKEN) auths[host] = auth(owner, GH_TOKEN);
+            console.log(JSON.stringify({ auths }));
+          ' > "$DOCKER_CONFIG/config.json"
+
+          digest_of() { buildx imagetools inspect "$1" --format '{{.Manifest.Digest}}' 2>/dev/null || true; }
+          version="${TAG#v}"
+          digest=$(digest_of "$SOURCE:$version")
+          [ -n "$digest" ] || { echo "::error::$SOURCE:$version is not in the registry"; exit 1; }
+          # The moving tags go along where this version has them here: an older one that
+          # is brought later must not become `latest`.
+          set --
+          for t in "$version" "${version%.*}" "${version%%.*}" latest; do
+            if [ "$(digest_of "$SOURCE:$t")" = "$digest" ]; then set -- "$@" -t "$TARGET:$t"; fi
+          done
+          buildx imagetools create --prefer-index=false "$@" "$SOURCE@$digest"
+          there=$(digest_of "$TARGET:$version")
+          echo "$TARGET:$version is $there"
+          [ "$there" = "$digest" ] || { echo "::error::here it is $digest"; exit 1; }

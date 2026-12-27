@@ -15,6 +15,7 @@ Changelog öffentlich macht.
 | Release mit Notizen                                   | Gitea → _Releases_ des Repositorys                                  |
 | Windows-Paket                                         | als Datei am Gitea-Release, `acta-tempus-X.Y.Z-windows-x64.zip`     |
 | Image                                                 | `<registry>/<name>/acta-tempus:X.Y.Z`, `:X.Y`, `:X`, `:latest`      |
+| Dasselbe auf GitHub                                   | _Releases_ und _Packages_, siehe [Auf GitHub](#auf-github)          |
 
 Die Version in `backend/Cargo.toml` bleibt `0.0.0`. Der Bau des Images gibt
 `APP_VERSION` mit: Ein Tag baut `0.3.0`, jeder andere Stand `0.3.0+<commit>`
@@ -65,6 +66,9 @@ Der Tag startet drei Läufe:
   Backend, ohne etwas zu veröffentlichen; von Hand gestartet liegt das Zip als Artefakt
   am Lauf. Signiert ist das Programm nicht, Windows warnt beim ersten Öffnen.
 
+`windows.yml` und `image.yml` rufen danach `github.yml` auf, siehe
+[Auf GitHub](#auf-github).
+
 Probelauf ohne Schreiben: `TAG=vX.Y.Z node scripts/release-publish.mjs --dry`.
 
 Eine Vorabversion (`vX.Y.Z-rc.1`) bekommt ein Gitea-Release als Vorabversion mit dem
@@ -72,8 +76,36 @@ Abschnitt `## [X.Y.Z-rc.1]` oder, falls es ihn nicht gibt, `## [Unveröffentlich
 und das Image bekommt nur seinen exakten Tag. In `webui/package.json` steht dabei
 `X.Y.Z`.
 
+## Auf GitHub
+
+Gebaut wird nur in Gitea. `github.yml` bietet dieselben Dateien und dasselbe Image auch
+auf GitHub an, Byte für Byte:
+
+- **Release** (`scripts/github-release.mjs`): lädt die Dateien des Gitea-Releases, prüft
+  sie gegen ihre Prüfsummen, bringt den Tag nach GitHub, falls er dort fehlt, und legt das
+  Release als Entwurf an. Öffentlich wird es erst, wenn alle Dateien da sind.
+- **Image**: kopiert `X.Y.Z` von Registry zu Registry, der Digest bleibt gleich. `X.Y`, `X`
+  und `latest` gehen mit, wenn sie hier auf diese Version zeigen.
+
+Ein zweiter Lauf verdoppelt nichts, er ändert nur, was abweicht. Nachholen oder
+wiederholen: _Actions → github → Run workflow_ mit dem Tag; `draft` lässt ein neues Release
+als Entwurf stehen. Ansehen ohne Schreiben, in einem Klon:
+
+```sh
+TAG=vX.Y.Z GITEA_API=https://<gitea>/api/v1/repos/<owner>/<repo> GH_REPO=<owner>/<repo> \
+  node scripts/github-release.mjs --dry
+```
+
+Der Code kommt über einen Push-Spiegel von Gitea nach GitHub. Er überschreibt dort alles,
+was es in Gitea nicht gibt. Ein Pull Request auf GitHub wird darum nie dort gemergt, sondern
+in Gitea: `git fetch https://github.com/<owner>/<repo> pull/<n>/head`. Kommen seine Commits
+mit dem Spiegel zurück, zeigt GitHub ihn als gemergt.
+
 ## Zugänge
 
 - Gitea-Release: das automatische Actions-Token (`secrets.GITEA_TOKEN`).
 - Hat Gitea ein Zertifikat einer eigenen CA, steht deren PEM in der Variable
   `EXTRA_CA_CERT` des Repositorys; `release.yml` und `windows.yml` geben es Node mit.
+- GitHub: Variablen `GH_REPO` und `GH_IMAGE`, Secrets `GH_RELEASE_TOKEN` und
+  `GH_PACKAGES_TOKEN`; was sie dürfen, steht oben in `github.yml`. Ohne die Variablen
+  passiert auf GitHub nichts.

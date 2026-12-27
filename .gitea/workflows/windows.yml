@@ -1,5 +1,6 @@
 # The Windows program as a zip (docu/deploy/windows.md): with a tag `v*` attached to
-# its Gitea release, on main only to see that it still builds. The runner is
+# its Gitea release and brought to GitHub (github.yml), on main only to see that it
+# still builds. The runner is
 # Linux; Rust and MinGW-w64 build for Windows from there, so the program needs no
 # runtime of Microsoft.
 #
@@ -99,3 +100,13 @@ jobs:
         run: |
           node scripts/release-publish.mjs
           node scripts/windows-package.mjs attach "$ZIP"
+
+  # The release has all its files now.
+  github:
+    needs: package
+    if: startsWith(gitea.ref, 'refs/tags/v')
+    uses: ./.gitea/workflows/github.yml
+    with:
+      tag: ${{ gitea.ref_name }}
+      what: release
+    secrets: inherit
