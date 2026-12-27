@@ -196,7 +196,8 @@ mod tests {
             .fetch_one(&mut sqlx::PgConnection::connect(&url).await.unwrap())
             .await
             .unwrap();
-            assert_eq!((rows, counters), (21, true));
+            let all = i64::try_from(sqlx::migrate!("./migrations").iter().count()).unwrap();
+            assert_eq!((rows, counters), (all, true));
         })
         .await;
     }
