@@ -34,9 +34,29 @@ The other settings are `MCP_ORIGINS`, `MCP_REQUESTS_PER_MINUTE` (120 per key),
 [docker.md](docker.md#configuration). All limits are counted in PostgreSQL and hold
 for all replicas together.
 
+## Connecting a program
+
+_Profil → Programme_ (`/profile/api-keys`) shows the address, `https://zeit.example.com/mcp`.
+A program that knows MCP with a sign-in needs nothing else: it opens the browser, the person
+signs in and clicks "Erlauben" (specs/024).
+
+- **Claude** (web, desktop, phone): <https://claude.ai/customize/connectors>, add a custom
+  connector, enter the address. Anthropic's servers call it, so it must be reachable from the
+  internet.
+- **Claude Code**: `claude mcp add --transport http actatempus https://zeit.example.com/mcp`,
+  then `/mcp` in Claude Code and sign in.
+- **ActaTempus Desktop** signs in the same way, from its settings.
+
+Every connection has a name of its own, so several devices can be told apart, and can be
+changed or disconnected one by one. It is a key as described below, with the write window of
+the organisation, and ends when it has not been used for 90 days.
+
+For the sign-in `ORIGIN` must be set, and a proxy in front must pass `/mcp`, `/oauth/` and
+`/.well-known/` on to the program.
+
 ## Keys
 
-_Profil → API-Schlüssel_ (`/profile/api-keys`): name, organisation (fixed),
+For scripts and programs without that sign-in: _Profil → Programme → API-Schlüssel_: name, organisation (fixed),
 rights, write window (0–90 days back, at most the organisation's ceiling;
 in a personal organisation also "Unbegrenzt", the default for new keys),
 validity (30, 90, 180 or 365 days). The key (`atk_<16 hex>_<43 characters>`)
@@ -94,7 +114,7 @@ that came with a key along; one that a person attached keeps the entry
 (`changed_since`). A refusal is `{ "error", "message" }` or
 `{ "message" }`.
 
-## Setup in Claude Code
+## Setup in Claude Code with a key
 
 Store the key in an environment variable on that computer (`ACTA_TEMPUS_KEY`)
 and add to the project's `.mcp.json`:

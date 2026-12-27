@@ -8,15 +8,19 @@ use acta_platform::platform_settings::get_platform_settings;
 use acta_platform::rpc::{actor, timestamp};
 use acta_platform::{App, Error};
 use acta_rules::agent::postgate::UpdateKind;
+use acta_rules::agent::program::Place;
 use acta_rules::agent::report::{ReportKind, ReportSource};
 use acta_rules::permissions::Ability;
-use buffa::{EnumValue, MessageField, ProtoBox};
+use buffa::{EnumValue, MessageField, MessageFieldView, ProtoBox};
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, Router, ServiceRequest, ServiceResult};
+use http::Uri;
 
 use crate::agent_reports::{self, ForwardState, ReportFilter, ReportStatus};
 use crate::api_keys::{self, ApiKeyScope, ApiKeyState, InactiveReason, KeyPatch, NewKey};
+use crate::pb::__buffa::view::ProgramAskView;
 use crate::pb::{self, AgentReportsServiceExt, ApiKeysServiceExt};
+use crate::programs::{self, Ask};
 
 /// What each call needs; the server refuses what is not here.
 pub const ACCESS: &Access = &[
@@ -25,6 +29,8 @@ pub const ACCESS: &Access = &[
     ("acta.agents.v1.ApiKeysService/Create", Need::SignedIn),
     ("acta.agents.v1.ApiKeysService/Update", Need::SignedIn),
     ("acta.agents.v1.ApiKeysService/Revoke", Need::SignedIn),
+    ("acta.agents.v1.ApiKeysService/AskProgram", Need::SignedIn),
+    ("acta.agents.v1.ApiKeysService/AllowProgram", Need::SignedIn),
     ("acta.agents.v1.AgentReportsService/List", Need::Can(Ability::AdminAccess)),
     ("acta.agents.v1.AgentReportsService/Get", Need::Can(Ability::AdminAccess)),
     ("acta.agents.v1.AgentReportsService/SetStatus", Need::Can(Ability::AdminAccess)),
@@ -51,6 +57,27 @@ fn unknown() -> Error {
 
 #[derive(Clone)]
 struct ApiKeys(App);
+
+fn ask_of(ask: &MessageFieldView<ProgramAskView<'_>>) -> Ask {
+    let Some(ask) = ask.as_option() else { return Ask::default() };
+    Ask {
+        client_id: ask.client_id.to_owned(),
+        redirect_uri: ask.redirect_uri.to_owned(),
+        response_type: ask.response_type.to_owned(),
+        code_challenge: ask.code_challenge.to_owned(),
+        code_challenge_method: ask.code_challenge_method.to_owned(),
+        scope: ask.scope.to_owned(),
+        state: ask.state.to_owned(),
+        resource: ask.resource.to_owned(),
+        device: ask.device.to_owned(),
+    }
+}
+
+impl ApiKeys {
+    fn issuer(&self, ctx: &RequestContext) -> String {
+        programs::issuer(&self.0.config, ctx.headers(), &Uri::default())
+    }
+}
 
 fn to_scope(scope: ApiKeyScope) -> EnumValue<pb::ApiKeyScope> {
     match scope {
@@ -104,6 +131,7 @@ impl From<api_keys::KeyListItem> for pb::ApiKey {
             revoked_at: instant(k.revoked_at),
             state: state.into(),
             inactive_reason,
+            program: k.program,
             ..Default::default()
         }
     }
@@ -197,6 +225,37 @@ impl pb::ApiKeysService for ApiKeys {
     ) -> ServiceResult<pb::RevokeResponse> {
         api_keys::revoke_key(&self.0, actor(&ctx)?, r.id).await?;
         Response::ok(pb::RevokeResponse::default())
+    }
+
+    async fn ask_program(
+        &self,
+        ctx: RequestContext,
+        r: ServiceRequest<'_, pb::AskProgramRequest>,
+    ) -> ServiceResult<pb::AskProgramResponse> {
+        let program = programs::look_at(&self.0.config, &ask_of(&r.ask), &self.issuer(&ctx))?;
+        Response::ok(pb::AskProgramResponse {
+            name: program.name,
+            host: match program.place {
+                Place::Here => String::new(),
+                Place::Web(host) => host,
+            },
+            scopes: program.scopes.into_iter().map(to_scope).collect(),
+            suggested: program.suggested.into_iter().map(to_scope).collect(),
+            refuse_url: program.refuse_url,
+            ..Default::default()
+        })
+    }
+
+    async fn allow_program(
+        &self,
+        ctx: RequestContext,
+        r: ServiceRequest<'_, pb::AllowProgramRequest>,
+    ) -> ServiceResult<pb::AllowProgramResponse> {
+        let scopes = from_scopes(&r.scopes)?;
+        let me = actor(&ctx)?;
+        let yes = programs::Yes { name: r.name, org_id: r.org_id, scopes: &scopes };
+        let url = programs::allow(&self.0, me, &ask_of(&r.ask), yes, &self.issuer(&ctx)).await?;
+        Response::ok(pb::AllowProgramResponse { redirect_url: url, ..Default::default() })
     }
 }
 

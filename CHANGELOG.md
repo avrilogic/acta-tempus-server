@@ -10,12 +10,17 @@ English and German (process: `docu/release.md`).
 
 ### New
 
+- **Connect Claude without a key:** enter the address of ActaTempus in Claude, sign in in the
+  browser, click “Allow”. Under **Profile → Programs** you see everything that is connected, each
+  device with its own name, and can disconnect it there. API keys stay for scripts and for
+  programs that cannot do this.
+- **Imprint and privacy statement:** operators can link theirs (`IMPRINT_URL`, `PRIVACY_URL`).
 - **A ready-made image for Docker and Kubernetes:** every release is at
   `ghcr.io/avrilogic/acta-tempus`, nobody has to build it any more. Compose file and Helm chart
   take it by themselves; whoever builds an image sets `IMAGE` or `image.repository`.
 - **Clock in and out from other programs:** an API key can get the new right “Clock in and out”.
   ActaTempus Desktop then clocks you in and out, also later when you were offline. The right
-  is off until you switch it on under **Profile → API keys**.
+  is off until you switch it on under **Profile → Programs**.
 - **Create organisations yourself:** when you sign up, choose “For my team”, give the
   organisation a name and an address, then invite the others. With an account you can do it
   later, too, under **Profile → Organisations**.

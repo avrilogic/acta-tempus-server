@@ -29,7 +29,7 @@ connectrpc-build = "0.10"
 buffa = { version = "0.9", features = ["json"] }
 buffa-types = { version = "0.9", features = ["json"] }
 
-axum = { version = "0.8", default-features = false, features = ["http1", "http2", "json", "multipart", "query", "tokio"] }
+axum = { version = "0.8", default-features = false, features = ["form", "http1", "http2", "json", "multipart", "query", "tokio"] }
 bytes = "1"
 futures = { version = "0.3", default-features = false, features = ["std"] }
 http = "1"

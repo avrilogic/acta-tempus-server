@@ -24,6 +24,7 @@ pub(crate) use named;
 pub mod errors;
 pub mod overlap;
 pub mod postgate;
+pub mod program;
 pub mod report;
 pub mod split;
 pub mod text;

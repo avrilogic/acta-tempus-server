@@ -5,13 +5,14 @@
 
 use std::fmt;
 
-use acta_platform::db::{self, AssertSqlSafe, FromRow, Json};
+use acta_platform::db::{self, AssertSqlSafe, Connection, FromRow, Json};
 use acta_platform::ids::new_id;
 use acta_platform::{Actor, App, Error, Result, now_ms};
 use acta_rules::agent::text::{trim, utf16_len};
 use acta_rules::permissions::{Ability, Role, Standing, can};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
@@ -23,6 +24,8 @@ pub const PERSONAL_CEILING: i32 = 90;
 /// The abilities the right "Stammdaten" needs in the key's organisation (specs/015 R2).
 pub const MASTERDATA_ABILITIES: [Ability; 3] =
     [Ability::ProjectsManage, Ability::CustomersManage, Ability::ActivitiesManage];
+/// A key that a program got by signing in ends when it has not been used for so long.
+pub const UNUSED_DAYS: i64 = 90;
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 const TOUCH_MS: i64 = 60 * 1000;
 const LOOKUP_LEN: usize = 16;
@@ -75,6 +78,9 @@ pub struct KeyRow {
     pub created_at: i64,
     pub last_used_at: Option<i64>,
     pub revoked_at: Option<i64>,
+    /// Where the program is that got it by signing in: its host, empty for one on
+    /// the person's own computer. `None`: made by hand (specs/024).
+    pub program: Option<String>,
 }
 
 impl KeyRow {
@@ -84,7 +90,8 @@ impl KeyRow {
 }
 
 const COLUMNS: &str = "k.id, k.user_id, k.org_id, k.name, k.lookup, k.scopes, k.write_window_days,
-    k.write_window_unlimited, k.expires_at, k.created_at, k.last_used_at, k.revoked_at";
+    k.write_window_unlimited, k.expires_at, k.created_at, k.last_used_at, k.revoked_at,
+    k.program";
 
 fn hash_secret(secret: &str) -> String {
     hex::encode(Sha256::digest(secret.as_bytes()))
@@ -155,19 +162,22 @@ pub async fn verify_key(app: &App, parts: &KeyParts) -> Result<Option<KeyRow>> {
         .map(|r| r.key))
 }
 
-/// Writes `last_used_at` at most once a minute.
+/// Writes `last_used_at` at most once a minute. A program that signed in stays
+/// connected as long as it is used.
 pub async fn touch_last_used(app: &App, key: &KeyRow) -> Result<()> {
     let now = now_ms();
     if key.last_used_at.is_some_and(|at| now - at < TOUCH_MS) {
         return Ok(());
     }
     db::query(
-        "update api_keys set last_used_at = $2
+        "update api_keys set last_used_at = $2,
+           expires_at = case when program is null then expires_at else $4 end
          where id = $1 and (last_used_at is null or last_used_at < $3)",
     )
     .bind(&key.id)
     .bind(now)
     .bind(now - TOUCH_MS)
+    .bind(now + UNUSED_DAYS * DAY_MS)
     .execute(&app.db)
     .await?;
     Ok(())
@@ -281,6 +291,7 @@ pub struct KeyListItem {
     pub last_used_at: Option<i64>,
     pub revoked_at: Option<i64>,
     pub state: ApiKeyState,
+    pub program: Option<String>,
 }
 
 pub async fn list_keys(app: &App, me: &Actor) -> Result<Vec<KeyListItem>> {
@@ -333,6 +344,7 @@ pub async fn list_keys(app: &App, me: &Actor) -> Result<Vec<KeyListItem>> {
             created_at: key.created_at,
             last_used_at: key.last_used_at,
             revoked_at: key.revoked_at,
+            program: key.program,
         }
     };
     Ok(rows.into_iter().map(item).collect())
@@ -399,60 +411,101 @@ impl fmt::Debug for CreatedKey {
     }
 }
 
-pub async fn create_key(app: &App, me: &Actor, input: &NewKey) -> Result<CreatedKey> {
+/// A key that the person may have, looked at and not made yet.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Approved {
+    user_id: String,
+    org_id: String,
+    name: String,
+    pub(crate) scopes: Vec<String>,
+    days: i32,
+    unlimited: bool,
+}
+
+/// Looks at everything but the number of keys. `window` finds the stored window.
+pub(crate) async fn approve(
+    app: &App,
+    me: &Actor,
+    name: &str,
+    org_id: &str,
+    scopes: &[ApiKeyScope],
+    window: impl FnOnce(&OrgOption) -> Result<(i32, bool)>,
+) -> Result<Approved> {
     let options = key_options(app, me).await?;
     let option = options
         .iter()
-        .find(|o| o.id == input.org_id)
+        .find(|o| o.id == org_id)
         .ok_or_else(|| Error::not_found("Organisation nicht gefunden."))?;
     if !option.allowed {
         return Err(Error::forbidden("Agent-Zugriff ist in dieser Organisation ausgeschaltet."));
     }
-    if !EXPIRY_DAYS.contains(&input.expires_in_days) {
-        return Err(Error::invalid("Ungültige Laufzeit."));
-    }
-    let name = clean_name(&input.name)?;
-    let (days, unlimited) = check_window(input.write_window_days, option)?;
-    let scopes = check_scopes(&input.scopes, option)?;
+    let name = clean_name(name)?;
+    let (days, unlimited) = window(option)?;
+    let scopes = check_scopes(scopes, option)?.0.into_iter().map(str::to_owned).collect();
+    Ok(Approved { user_id: me.id.clone(), org_id: org_id.to_owned(), name, scopes, days, unlimited })
+}
 
-    let now = now_ms();
-    let mut tx = app.db.begin().await?;
-    // One at a time per person: two calls at once must not both be the twentieth.
-    db::lock(&mut tx, &[format!("api-keys:{}", me.id)]).await?;
+pub(crate) async fn has_room(db: &mut Connection, user_id: &str) -> Result<()> {
     let active: i64 = db::query_scalar(
         "select count(*) from api_keys where user_id = $1 and revoked_at is null and expires_at > $2",
     )
-    .bind(&me.id)
-    .bind(now)
-    .fetch_one(&mut *tx)
+    .bind(user_id)
+    .bind(now_ms())
+    .fetch_one(db)
     .await?;
     if active >= MAX_ACTIVE_KEYS {
         return Err(Error::conflict(format!(
-            "Höchstens {MAX_ACTIVE_KEYS} aktive Schlüssel; widerrufe einen alten."
+            "Höchstens {MAX_ACTIVE_KEYS} Verbindungen und Schlüssel; trenne zuerst eine alte."
         )));
     }
+    Ok(())
+}
+
+pub(crate) async fn make_key(
+    app: &App,
+    approved: &Approved,
+    valid_days: i64,
+    program: Option<&str>,
+) -> Result<CreatedKey> {
+    let now = now_ms();
+    let mut tx = app.db.begin().await?;
+    // One at a time per person: two calls at once must not both be the twentieth.
+    db::lock(&mut tx, &[format!("api-keys:{}", approved.user_id)]).await?;
+    has_room(&mut tx, &approved.user_id).await?;
     let parts = generate_key();
     let id = new_id("key");
     db::query(
         "insert into api_keys (id, user_id, org_id, name, lookup, secret_hash, scopes, write_window_days,
-                               write_window_unlimited, expires_at, created_at)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+                               write_window_unlimited, expires_at, created_at, program)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
     )
     .bind(&id)
-    .bind(&me.id)
-    .bind(&option.id)
-    .bind(name)
+    .bind(&approved.user_id)
+    .bind(&approved.org_id)
+    .bind(&approved.name)
     .bind(&parts.lookup)
     .bind(hash_secret(&parts.secret))
-    .bind(scopes)
-    .bind(days)
-    .bind(unlimited)
-    .bind(now + i64::from(input.expires_in_days) * DAY_MS)
+    .bind(Json(&approved.scopes))
+    .bind(approved.days)
+    .bind(approved.unlimited)
+    .bind(now + valid_days * DAY_MS)
     .bind(now)
+    .bind(program)
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;
     Ok(CreatedKey { id, key: parts.key(), prefix: format!("{KEY_PREFIX}{}", parts.lookup) })
+}
+
+pub async fn create_key(app: &App, me: &Actor, input: &NewKey) -> Result<CreatedKey> {
+    if !EXPIRY_DAYS.contains(&input.expires_in_days) {
+        return Err(Error::invalid("Ungültige Laufzeit."));
+    }
+    let approved = approve(app, me, &input.name, &input.org_id, &input.scopes, |option| {
+        check_window(input.write_window_days, option)
+    })
+    .await?;
+    make_key(app, &approved, input.expires_in_days.into(), None).await
 }
 
 async fn own_key(app: &App, me: &Actor, id: &str) -> Result<KeyRow> {

@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file acta/agents/v1/agents.proto.
  */
 export const file_acta_agents_v1_agents: GenFile = /*@__PURE__*/
-  fileDesc("ChthY3RhL2FnZW50cy92MS9hZ2VudHMucHJvdG8SDmFjdGEuYWdlbnRzLnYxIpUECgZBcGlLZXkSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIOCgZwcmVmaXgYAyABKAkSDgoGb3JnX2lkGAQgASgJEhAKCG9yZ19uYW1lGAUgASgJEisKBnNjb3BlcxgGIAMoDjIbLmFjdGEuYWdlbnRzLnYxLkFwaUtleVNjb3BlEh4KEXdyaXRlX3dpbmRvd19kYXlzGAcgASgFSACIAQESIgoVZWZmZWN0aXZlX3dpbmRvd19kYXlzGAggASgFSAGIAQESLgoKZXhwaXJlc19hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKY3JlYXRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMAoMbGFzdF91c2VkX2F0GAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgpyZXZva2VkX2F0GAwgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIqCgVzdGF0ZRgNIAEoDjIbLmFjdGEuYWdlbnRzLnYxLkFwaUtleVN0YXRlEhwKD2luYWN0aXZlX3JlYXNvbhgOIAEoCUgCiAEBQhQKEl93cml0ZV93aW5kb3dfZGF5c0IYChZfZWZmZWN0aXZlX3dpbmRvd19kYXlzQhIKEF9pbmFjdGl2ZV9yZWFzb24iGwoZQXBpS2V5c1NlcnZpY2VMaXN0UmVxdWVzdCJCChpBcGlLZXlzU2VydmljZUxpc3RSZXNwb25zZRIkCgRrZXlzGAEgAygLMhYuYWN0YS5hZ2VudHMudjEuQXBpS2V5IqsBCg9LZXlPcmdhbmlzYXRpb24SCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIlCgRraW5kGAMgASgOMhcuYWN0YS5hZ2VudHMudjEuT3JnS2luZBIPCgdhbGxvd2VkGAQgASgIEg8KB2NlaWxpbmcYBSABKAUSGQoRdW5saW1pdGVkX2FsbG93ZWQYBiABKAgSGgoSbWFzdGVyZGF0YV9hbGxvd2VkGAcgASgIIhAKDk9wdGlvbnNSZXF1ZXN0Il4KD09wdGlvbnNSZXNwb25zZRI2Cg1vcmdhbmlzYXRpb25zGAEgAygLMh8uYWN0YS5hZ2VudHMudjEuS2V5T3JnYW5pc2F0aW9uEhMKC21jcF9lbmFibGVkGAIgASgIIqkBCg1DcmVhdGVSZXF1ZXN0EgwKBG5hbWUYASABKAkSDgoGb3JnX2lkGAIgASgJEisKBnNjb3BlcxgDIAMoDjIbLmFjdGEuYWdlbnRzLnYxLkFwaUtleVNjb3BlEh4KEXdyaXRlX3dpbmRvd19kYXlzGAQgASgFSACIAQESFwoPZXhwaXJlc19pbl9kYXlzGAUgASgFQhQKEl93cml0ZV93aW5kb3dfZGF5cyI+Cg5DcmVhdGVSZXNwb25zZRIKCgJpZBgBIAEoCRIQCgNrZXkYAiABKAlCA4ABARIOCgZwcmVmaXgYAyABKAkiugEKDVVwZGF0ZVJlcXVlc3QSCgoCaWQYASABKAkSEQoEbmFtZRgCIAEoCUgAiAEBEisKBnNjb3BlcxgDIAMoDjIbLmFjdGEuYWdlbnRzLnYxLkFwaUtleVNjb3BlEh4KEXdyaXRlX3dpbmRvd19kYXlzGAQgASgFSAGIAQESHgoWd3JpdGVfd2luZG93X3VubGltaXRlZBgFIAEoCEIHCgVfbmFtZUIUChJfd3JpdGVfd2luZG93X2RheXMiEAoOVXBkYXRlUmVzcG9uc2UiGwoNUmV2b2tlUmVxdWVzdBIKCgJpZBgBIAEoCSIQCg5SZXZva2VSZXNwb25zZSKsAQoeQWdlbnRSZXBvcnRzU2VydmljZUxpc3RSZXF1ZXN0EjIKBnN0YXR1cxgBIAEoDjIiLmFjdGEuYWdlbnRzLnYxLlJlcG9ydFN0YXR1c0ZpbHRlchIoCgRraW5kGAIgASgOMhouYWN0YS5hZ2VudHMudjEuUmVwb3J0S2luZBIsCgZzb3VyY2UYAyABKA4yHC5hY3RhLmFnZW50cy52MS5SZXBvcnRTb3VyY2UinAEKH0FnZW50UmVwb3J0c1NlcnZpY2VMaXN0UmVzcG9uc2USLwoHcmVwb3J0cxgBIAMoCzIeLmFjdGEuYWdlbnRzLnYxLlJlcG9ydExpc3RJdGVtEiwKBmNvdW50cxgCIAEoCzIcLmFjdGEuYWdlbnRzLnYxLlJlcG9ydENvdW50cxIaChJmb3J3YXJkX2NvbmZpZ3VyZWQYAyABKAgiPQoMUmVwb3J0Q291bnRzEgwKBG9wZW4YASABKAUSDAoEZG9uZRgCIAEoBRIRCglkaXNjYXJkZWQYAyABKAUi+wQKDlJlcG9ydExpc3RJdGVtEgoKAmlkGAEgASgJEg4KBm51bWJlchgCIAEoBRIsCgZzb3VyY2UYAyABKA4yHC5hY3RhLmFnZW50cy52MS5SZXBvcnRTb3VyY2USKAoEa2luZBgEIAEoDjIaLmFjdGEuYWdlbnRzLnYxLlJlcG9ydEtpbmQSDQoFdGl0bGUYBSABKAkSLAoGc3RhdHVzGAYgASgOMhwuYWN0YS5hZ2VudHMudjEuUmVwb3J0U3RhdHVzEg0KBWNvdW50GAcgASgFEg4KBmNsaWVudBgIIAEoCRITCgtwZXJzb25fbmFtZRgJIAEoCRIVCghvcmdfbmFtZRgKIAEoCUgAiAEBEhUKCGtleV9uYW1lGAsgASgJSAGIAQESEQoEcGFnZRgMIAEoCUgCiAEBEhIKCnNjcmVlbnNob3QYDSABKAgSLgoKY3JlYXRlZF9hdBgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKwoHbGFzdF9hdBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGAoLZ2l0ZWFfaXNzdWUYECABKAVIA4gBARIWCglnaXRlYV91cmwYESABKAlIBIgBARIcCg9wb3N0Z2F0ZV9udW1iZXIYEiABKAVIBYgBARItCgdmb3J3YXJkGBMgASgOMhwuYWN0YS5hZ2VudHMudjEuRm9yd2FyZFN0YXRlQgsKCV9vcmdfbmFtZUILCglfa2V5X25hbWVCBwoFX3BhZ2VCDgoMX2dpdGVhX2lzc3VlQgwKCl9naXRlYV91cmxCEgoQX3Bvc3RnYXRlX251bWJlciIYCgpHZXRSZXF1ZXN0EgoKAmlkGAEgASgJIpAKCgtHZXRSZXNwb25zZRIKCgJpZBgBIAEoCRIOCgZudW1iZXIYAiABKAUSLAoGc291cmNlGAMgASgOMhwuYWN0YS5hZ2VudHMudjEuUmVwb3J0U291cmNlEigKBGtpbmQYBCABKA4yGi5hY3RhLmFnZW50cy52MS5SZXBvcnRLaW5kEg0KBXRpdGxlGAUgASgJEgwKBHRleHQYBiABKAkSEQoEdG9vbBgHIAEoCUgAiAEBEhYKCWFyZ3VtZW50cxgIIAEoCUgBiAEBEhMKBnJlc3VsdBgJIAEoCUgCiAEBEiwKBnN0YXR1cxgKIAEoDjIcLmFjdGEuYWdlbnRzLnYxLlJlcG9ydFN0YXR1cxIRCgRub3RlGAsgASgJSAOIAQESLQoJY2xvc2VkX2F0GAwgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIWCgljbG9zZWRfYnkYDSABKAlIBIgBARIbCg5jbG9zZWRfYnlfbmFtZRgOIAEoCUgFiAEBEhMKC3BlcnNvbl9uYW1lGA8gASgJEhUKCG9yZ19uYW1lGBAgASgJSAaIAQESFQoIa2V5X25hbWUYESABKAlIB4gBARIXCgprZXlfcHJlZml4GBIgASgJSAiIAQESDgoGY2xpZW50GBMgASgJEhMKC2FwcF92ZXJzaW9uGBQgASgJEg0KBWNvdW50GBUgASgFEi4KCmNyZWF0ZWRfYXQYFiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEisKB2xhc3RfYXQYFyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhgKC2dpdGVhX2lzc3VlGBggASgFSAmIAQESFgoJZ2l0ZWFfdXJsGBkgASgJSAqIAQESHAoPcG9zdGdhdGVfbnVtYmVyGBogASgFSAuIAQESNwoTcG9zdGdhdGVfZGVsZXRlZF9hdBgbIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEQoEcGFnZRgcIAEoCUgMiAEBEhQKB2Jyb3dzZXIYHSABKAlIDYgBARIcCg9zY3JlZW5zaG90X3R5cGUYHiABKAlIDogBARIcCg9zY3JlZW5zaG90X3NpemUYHyABKAVID4gBARIpCgVzZW5kcxggIAMoCzIaLmFjdGEuYWdlbnRzLnYxLlJlcG9ydFNlbmQSJwoEam9icxghIAMoCzIZLmFjdGEuYWdlbnRzLnYxLlJlcG9ydEpvYhItCgd1cGRhdGVzGCIgAygLMhwuYWN0YS5hZ2VudHMudjEuUmVwb3J0VXBkYXRlEi0KB2ZvcndhcmQYIyABKA4yHC5hY3RhLmFnZW50cy52MS5Gb3J3YXJkU3RhdGUSGgoSZm9yd2FyZF9jb25maWd1cmVkGCQgASgIQgcKBV90b29sQgwKCl9hcmd1bWVudHNCCQoHX3Jlc3VsdEIHCgVfbm90ZUIMCgpfY2xvc2VkX2J5QhEKD19jbG9zZWRfYnlfbmFtZUILCglfb3JnX25hbWVCCwoJX2tleV9uYW1lQg0KC19rZXlfcHJlZml4Qg4KDF9naXRlYV9pc3N1ZUIMCgpfZ2l0ZWFfdXJsQhIKEF9wb3N0Z2F0ZV9udW1iZXJCBwoFX3BhZ2VCCgoIX2Jyb3dzZXJCEgoQX3NjcmVlbnNob3RfdHlwZUISChBfc2NyZWVuc2hvdF9zaXplItQBCgpSZXBvcnRTZW5kEiYKAmF0GAEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIOCgZyZXBlYXQYAiABKAgSEAoIcmVvcGVuZWQYAyABKAgSEQoEdGV4dBgEIAEoCUgAiAEBEhEKBHRvb2wYBSABKAlIAYgBARIWCglhcmd1bWVudHMYBiABKAlIAogBARITCgZyZXN1bHQYByABKAlIA4gBAUIHCgVfdGV4dEIHCgVfdG9vbEIMCgpfYXJndW1lbnRzQgkKB19yZXN1bHQinQEKCVJlcG9ydEpvYhIpCgZhY3Rpb24YASABKA4yGS5hY3RhLmFnZW50cy52MS5Kb2JBY3Rpb24SEAoIYXR0ZW1wdHMYAiABKAUSKwoHbmV4dF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFwoKbGFzdF9lcnJvchgEIAEoCUgAiAEBQg0KC19sYXN0X2Vycm9yIvABCgxSZXBvcnRVcGRhdGUSKAoEa2luZBgBIAEoDjIaLmFjdGEuYWdlbnRzLnYxLlVwZGF0ZUtpbmQSLAoGc3RhdHVzGAIgASgOMhwuYWN0YS5hZ2VudHMudjEuUmVwb3J0U3RhdHVzEhEKBHRleHQYAyABKAlIAIgBARITCgZhdXRob3IYBCABKAlIAYgBARIWCglpc3N1ZV91cmwYBSABKAlIAogBARImCgJhdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBwoFX3RleHRCCQoHX2F1dGhvckIMCgpfaXNzdWVfdXJsImgKEFNldFN0YXR1c1JlcXVlc3QSCgoCaWQYASABKAkSLAoGc3RhdHVzGAIgASgOMhwuYWN0YS5hZ2VudHMudjEuUmVwb3J0U3RhdHVzEhEKBG5vdGUYAyABKAlIAIgBAUIHCgVfbm90ZSITChFTZXRTdGF0dXNSZXNwb25zZSIbCg1SZW1vdmVSZXF1ZXN0EgoKAmlkGAEgASgJIhAKDlJlbW92ZVJlc3BvbnNlIg0KC01pbmVSZXF1ZXN0IjkKDE1pbmVSZXNwb25zZRIpCgdyZXBvcnRzGAEgAygLMhguYWN0YS5hZ2VudHMudjEuTXlSZXBvcnQinAQKCE15UmVwb3J0EgoKAmlkGAEgASgJEg4KBm51bWJlchgCIAEoBRIsCgZzb3VyY2UYAyABKA4yHC5hY3RhLmFnZW50cy52MS5SZXBvcnRTb3VyY2USKAoEa2luZBgEIAEoDjIaLmFjdGEuYWdlbnRzLnYxLlJlcG9ydEtpbmQSDQoFdGl0bGUYBSABKAkSLAoGc3RhdHVzGAYgASgOMhwuYWN0YS5hZ2VudHMudjEuUmVwb3J0U3RhdHVzEhUKCGtleV9uYW1lGAcgASgJSACIAQESLgoKY3JlYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKwoHbGFzdF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDQoFY291bnQYCiABKAUSDAoEdGV4dBgLIAEoCRIRCgR0b29sGAwgASgJSAGIAQESFgoJYXJndW1lbnRzGA0gASgJSAKIAQESEwoGcmVzdWx0GA4gASgJSAOIAQESEQoEcGFnZRgPIAEoCUgEiAEBEhIKCnNjcmVlbnNob3QYECABKAgSLwoHdXBkYXRlcxgRIAMoCzIeLmFjdGEuYWdlbnRzLnYxLk15UmVwb3J0VXBkYXRlQgsKCV9rZXlfbmFtZUIHCgVfdG9vbEIMCgpfYXJndW1lbnRzQgkKB19yZXN1bHRCBwoFX3BhZ2UizAEKDk15UmVwb3J0VXBkYXRlEigKBGtpbmQYASABKA4yGi5hY3RhLmFnZW50cy52MS5VcGRhdGVLaW5kEiwKBnN0YXR1cxgCIAEoDjIcLmFjdGEuYWdlbnRzLnYxLlJlcG9ydFN0YXR1cxIRCgR0ZXh0GAMgASgJSACIAQESEwoGYXV0aG9yGAQgASgJSAGIAQESJgoCYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgcKBV90ZXh0QgkKB19hdXRob3IqrwEKC0FwaUtleVNjb3BlEh0KGUFQSV9LRVlfU0NPUEVfVU5TUEVDSUZJRUQQABIWChJBUElfS0VZX1NDT1BFX1JFQUQQARIaChZBUElfS0VZX1NDT1BFX0RFU0NSSUJFEAISFgoSQVBJX0tFWV9TQ09QRV9CT09LEAMSHAoYQVBJX0tFWV9TQ09QRV9NQVNURVJEQVRBEAQSFwoTQVBJX0tFWV9TQ09QRV9DTE9DSxAFKpgBCgtBcGlLZXlTdGF0ZRIdChlBUElfS0VZX1NUQVRFX1VOU1BFQ0lGSUVEEAASGAoUQVBJX0tFWV9TVEFURV9BQ1RJVkUQARIZChVBUElfS0VZX1NUQVRFX0VYUElSRUQQAhIZChVBUElfS0VZX1NUQVRFX1JFVk9LRUQQAxIaChZBUElfS0VZX1NUQVRFX0lOQUNUSVZFEAQqTQoHT3JnS2luZBIYChRPUkdfS0lORF9VTlNQRUNJRklFRBAAEhEKDU9SR19LSU5EX1RFQU0QARIVChFPUkdfS0lORF9QRVJTT05BTBACKmAKDFJlcG9ydFNvdXJjZRIdChlSRVBPUlRfU09VUkNFX1VOU1BFQ0lGSUVEEAASFwoTUkVQT1JUX1NPVVJDRV9BR0VOVBABEhgKFFJFUE9SVF9TT1VSQ0VfUEVSU09OEAIqagoKUmVwb3J0S2luZBIbChdSRVBPUlRfS0lORF9VTlNQRUNJRklFRBAAEhMKD1JFUE9SVF9LSU5EX0JVRxABEhQKEFJFUE9SVF9LSU5EX0lERUEQAhIUChBSRVBPUlRfS0lORF9OT1RFEAMqegoMUmVwb3J0U3RhdHVzEh0KGVJFUE9SVF9TVEFUVVNfVU5TUEVDSUZJRUQQABIWChJSRVBPUlRfU1RBVFVTX09QRU4QARIWChJSRVBPUlRfU1RBVFVTX0RPTkUQAhIbChdSRVBPUlRfU1RBVFVTX0RJU0NBUkRFRBADKroBChJSZXBvcnRTdGF0dXNGaWx0ZXISJAogUkVQT1JUX1NUQVRVU19GSUxURVJfVU5TUEVDSUZJRUQQABIdChlSRVBPUlRfU1RBVFVTX0ZJTFRFUl9PUEVOEAESHQoZUkVQT1JUX1NUQVRVU19GSUxURVJfRE9ORRACEiIKHlJFUE9SVF9TVEFUVVNfRklMVEVSX0RJU0NBUkRFRBADEhwKGFJFUE9SVF9TVEFUVVNfRklMVEVSX0FMTBAEKpIBCgxGb3J3YXJkU3RhdGUSHQoZRk9SV0FSRF9TVEFURV9VTlNQRUNJRklFRBAAEhYKEkZPUldBUkRfU1RBVEVfTk9ORRABEhkKFUZPUldBUkRfU1RBVEVfUEVORElORxACEhgKFEZPUldBUkRfU1RBVEVfRkFJTEVEEAMSFgoSRk9SV0FSRF9TVEFURV9ET05FEAQqsQEKCUpvYkFjdGlvbhIaChZKT0JfQUNUSU9OX1VOU1BFQ0lGSUVEEAASFQoRSk9CX0FDVElPTl9DUkVBVEUQARIVChFKT0JfQUNUSU9OX0FQUEVORBACEhUKEUpPQl9BQ1RJT05fQVRUQUNIEAMSFgoSSk9CX0FDVElPTl9DT01NRU5UEAQSFAoQSk9CX0FDVElPTl9DTE9TRRAFEhUKEUpPQl9BQ1RJT05fUkVPUEVOEAYqjAEKClVwZGF0ZUtpbmQSGwoXVVBEQVRFX0tJTkRfVU5TUEVDSUZJRUQQABIVChFVUERBVEVfS0lORF9SRVBMWRABEhYKElVQREFURV9LSU5EX1NUQVRVUxACEhkKFVVQREFURV9LSU5EX0ZPUldBUkRFRBADEhcKE1VQREFURV9LSU5EX0RFTEVURUQQBDKWAwoOQXBpS2V5c1NlcnZpY2USXQoETGlzdBIpLmFjdGEuYWdlbnRzLnYxLkFwaUtleXNTZXJ2aWNlTGlzdFJlcXVlc3QaKi5hY3RhLmFnZW50cy52MS5BcGlLZXlzU2VydmljZUxpc3RSZXNwb25zZRJKCgdPcHRpb25zEh4uYWN0YS5hZ2VudHMudjEuT3B0aW9uc1JlcXVlc3QaHy5hY3RhLmFnZW50cy52MS5PcHRpb25zUmVzcG9uc2USRwoGQ3JlYXRlEh0uYWN0YS5hZ2VudHMudjEuQ3JlYXRlUmVxdWVzdBoeLmFjdGEuYWdlbnRzLnYxLkNyZWF0ZVJlc3BvbnNlEkcKBlVwZGF0ZRIdLmFjdGEuYWdlbnRzLnYxLlVwZGF0ZVJlcXVlc3QaHi5hY3RhLmFnZW50cy52MS5VcGRhdGVSZXNwb25zZRJHCgZSZXZva2USHS5hY3RhLmFnZW50cy52MS5SZXZva2VSZXF1ZXN0Gh4uYWN0YS5hZ2VudHMudjEuUmV2b2tlUmVzcG9uc2UynAMKE0FnZW50UmVwb3J0c1NlcnZpY2USZwoETGlzdBIuLmFjdGEuYWdlbnRzLnYxLkFnZW50UmVwb3J0c1NlcnZpY2VMaXN0UmVxdWVzdBovLmFjdGEuYWdlbnRzLnYxLkFnZW50UmVwb3J0c1NlcnZpY2VMaXN0UmVzcG9uc2USPgoDR2V0EhouYWN0YS5hZ2VudHMudjEuR2V0UmVxdWVzdBobLmFjdGEuYWdlbnRzLnYxLkdldFJlc3BvbnNlElAKCVNldFN0YXR1cxIgLmFjdGEuYWdlbnRzLnYxLlNldFN0YXR1c1JlcXVlc3QaIS5hY3RhLmFnZW50cy52MS5TZXRTdGF0dXNSZXNwb25zZRJHCgZSZW1vdmUSHS5hY3RhLmFnZW50cy52MS5SZW1vdmVSZXF1ZXN0Gh4uYWN0YS5hZ2VudHMudjEuUmVtb3ZlUmVzcG9uc2USQQoETWluZRIbLmFjdGEuYWdlbnRzLnYxLk1pbmVSZXF1ZXN0GhwuYWN0YS5hZ2VudHMudjEuTWluZVJlc3BvbnNlYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("ChthY3RhL2FnZW50cy92MS9hZ2VudHMucHJvdG8SDmFjdGEuYWdlbnRzLnYxIrcECgZBcGlLZXkSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIOCgZwcmVmaXgYAyABKAkSDgoGb3JnX2lkGAQgASgJEhAKCG9yZ19uYW1lGAUgASgJEisKBnNjb3BlcxgGIAMoDjIbLmFjdGEuYWdlbnRzLnYxLkFwaUtleVNjb3BlEh4KEXdyaXRlX3dpbmRvd19kYXlzGAcgASgFSACIAQESIgoVZWZmZWN0aXZlX3dpbmRvd19kYXlzGAggASgFSAGIAQESLgoKZXhwaXJlc19hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKY3JlYXRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMAoMbGFzdF91c2VkX2F0GAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgpyZXZva2VkX2F0GAwgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIqCgVzdGF0ZRgNIAEoDjIbLmFjdGEuYWdlbnRzLnYxLkFwaUtleVN0YXRlEhwKD2luYWN0aXZlX3JlYXNvbhgOIAEoCUgCiAEBEhQKB3Byb2dyYW0YDyABKAlIA4gBAUIUChJfd3JpdGVfd2luZG93X2RheXNCGAoWX2VmZmVjdGl2ZV93aW5kb3dfZGF5c0ISChBfaW5hY3RpdmVfcmVhc29uQgoKCF9wcm9ncmFtIhsKGUFwaUtleXNTZXJ2aWNlTGlzdFJlcXVlc3QiQgoaQXBpS2V5c1NlcnZpY2VMaXN0UmVzcG9uc2USJAoEa2V5cxgBIAMoCzIWLmFjdGEuYWdlbnRzLnYxLkFwaUtleSKrAQoPS2V5T3JnYW5pc2F0aW9uEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSJQoEa2luZBgDIAEoDjIXLmFjdGEuYWdlbnRzLnYxLk9yZ0tpbmQSDwoHYWxsb3dlZBgEIAEoCBIPCgdjZWlsaW5nGAUgASgFEhkKEXVubGltaXRlZF9hbGxvd2VkGAYgASgIEhoKEm1hc3RlcmRhdGFfYWxsb3dlZBgHIAEoCCIQCg5PcHRpb25zUmVxdWVzdCJeCg9PcHRpb25zUmVzcG9uc2USNgoNb3JnYW5pc2F0aW9ucxgBIAMoCzIfLmFjdGEuYWdlbnRzLnYxLktleU9yZ2FuaXNhdGlvbhITCgttY3BfZW5hYmxlZBgCIAEoCCKpAQoNQ3JlYXRlUmVxdWVzdBIMCgRuYW1lGAEgASgJEg4KBm9yZ19pZBgCIAEoCRIrCgZzY29wZXMYAyADKA4yGy5hY3RhLmFnZW50cy52MS5BcGlLZXlTY29wZRIeChF3cml0ZV93aW5kb3dfZGF5cxgEIAEoBUgAiAEBEhcKD2V4cGlyZXNfaW5fZGF5cxgFIAEoBUIUChJfd3JpdGVfd2luZG93X2RheXMiPgoOQ3JlYXRlUmVzcG9uc2USCgoCaWQYASABKAkSEAoDa2V5GAIgASgJQgOAAQESDgoGcHJlZml4GAMgASgJIroBCg1VcGRhdGVSZXF1ZXN0EgoKAmlkGAEgASgJEhEKBG5hbWUYAiABKAlIAIgBARIrCgZzY29wZXMYAyADKA4yGy5hY3RhLmFnZW50cy52MS5BcGlLZXlTY29wZRIeChF3cml0ZV93aW5kb3dfZGF5cxgEIAEoBUgBiAEBEh4KFndyaXRlX3dpbmRvd191bmxpbWl0ZWQYBSABKAhCBwoFX25hbWVCFAoSX3dyaXRlX3dpbmRvd19kYXlzIhAKDlVwZGF0ZVJlc3BvbnNlIhsKDVJldm9rZVJlcXVlc3QSCgoCaWQYASABKAkiEAoOUmV2b2tlUmVzcG9uc2UiwwEKClByb2dyYW1Bc2sSEQoJY2xpZW50X2lkGAEgASgJEhQKDHJlZGlyZWN0X3VyaRgCIAEoCRIVCg1yZXNwb25zZV90eXBlGAMgASgJEhYKDmNvZGVfY2hhbGxlbmdlGAQgASgJEh0KFWNvZGVfY2hhbGxlbmdlX21ldGhvZBgFIAEoCRINCgVzY29wZRgGIAEoCRINCgVzdGF0ZRgHIAEoCRIQCghyZXNvdXJjZRgIIAEoCRIOCgZkZXZpY2UYCSABKAkiPAoRQXNrUHJvZ3JhbVJlcXVlc3QSJwoDYXNrGAEgASgLMhouYWN0YS5hZ2VudHMudjEuUHJvZ3JhbUFzayKhAQoSQXNrUHJvZ3JhbVJlc3BvbnNlEgwKBG5hbWUYASABKAkSDAoEaG9zdBgCIAEoCRIrCgZzY29wZXMYAyADKA4yGy5hY3RhLmFnZW50cy52MS5BcGlLZXlTY29wZRIuCglzdWdnZXN0ZWQYBCADKA4yGy5hY3RhLmFnZW50cy52MS5BcGlLZXlTY29wZRISCgpyZWZ1c2VfdXJsGAUgASgJIokBChNBbGxvd1Byb2dyYW1SZXF1ZXN0EicKA2FzaxgBIAEoCzIaLmFjdGEuYWdlbnRzLnYxLlByb2dyYW1Bc2sSDgoGb3JnX2lkGAIgASgJEisKBnNjb3BlcxgDIAMoDjIbLmFjdGEuYWdlbnRzLnYxLkFwaUtleVNjb3BlEgwKBG5hbWUYBCABKAkiLAoUQWxsb3dQcm9ncmFtUmVzcG9uc2USFAoMcmVkaXJlY3RfdXJsGAEgASgJIqwBCh5BZ2VudFJlcG9ydHNTZXJ2aWNlTGlzdFJlcXVlc3QSMgoGc3RhdHVzGAEgASgOMiIuYWN0YS5hZ2VudHMudjEuUmVwb3J0U3RhdHVzRmlsdGVyEigKBGtpbmQYAiABKA4yGi5hY3RhLmFnZW50cy52MS5SZXBvcnRLaW5kEiwKBnNvdXJjZRgDIAEoDjIcLmFjdGEuYWdlbnRzLnYxLlJlcG9ydFNvdXJjZSKcAQofQWdlbnRSZXBvcnRzU2VydmljZUxpc3RSZXNwb25zZRIvCgdyZXBvcnRzGAEgAygLMh4uYWN0YS5hZ2VudHMudjEuUmVwb3J0TGlzdEl0ZW0SLAoGY291bnRzGAIgASgLMhwuYWN0YS5hZ2VudHMudjEuUmVwb3J0Q291bnRzEhoKEmZvcndhcmRfY29uZmlndXJlZBgDIAEoCCI9CgxSZXBvcnRDb3VudHMSDAoEb3BlbhgBIAEoBRIMCgRkb25lGAIgASgFEhEKCWRpc2NhcmRlZBgDIAEoBSL7BAoOUmVwb3J0TGlzdEl0ZW0SCgoCaWQYASABKAkSDgoGbnVtYmVyGAIgASgFEiwKBnNvdXJjZRgDIAEoDjIcLmFjdGEuYWdlbnRzLnYxLlJlcG9ydFNvdXJjZRIoCgRraW5kGAQgASgOMhouYWN0YS5hZ2VudHMudjEuUmVwb3J0S2luZBINCgV0aXRsZRgFIAEoCRIsCgZzdGF0dXMYBiABKA4yHC5hY3RhLmFnZW50cy52MS5SZXBvcnRTdGF0dXMSDQoFY291bnQYByABKAUSDgoGY2xpZW50GAggASgJEhMKC3BlcnNvbl9uYW1lGAkgASgJEhUKCG9yZ19uYW1lGAogASgJSACIAQESFQoIa2V5X25hbWUYCyABKAlIAYgBARIRCgRwYWdlGAwgASgJSAKIAQESEgoKc2NyZWVuc2hvdBgNIAEoCBIuCgpjcmVhdGVkX2F0GA4gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIrCgdsYXN0X2F0GA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIYCgtnaXRlYV9pc3N1ZRgQIAEoBUgDiAEBEhYKCWdpdGVhX3VybBgRIAEoCUgEiAEBEhwKD3Bvc3RnYXRlX251bWJlchgSIAEoBUgFiAEBEi0KB2ZvcndhcmQYEyABKA4yHC5hY3RhLmFnZW50cy52MS5Gb3J3YXJkU3RhdGVCCwoJX29yZ19uYW1lQgsKCV9rZXlfbmFtZUIHCgVfcGFnZUIOCgxfZ2l0ZWFfaXNzdWVCDAoKX2dpdGVhX3VybEISChBfcG9zdGdhdGVfbnVtYmVyIhgKCkdldFJlcXVlc3QSCgoCaWQYASABKAkikAoKC0dldFJlc3BvbnNlEgoKAmlkGAEgASgJEg4KBm51bWJlchgCIAEoBRIsCgZzb3VyY2UYAyABKA4yHC5hY3RhLmFnZW50cy52MS5SZXBvcnRTb3VyY2USKAoEa2luZBgEIAEoDjIaLmFjdGEuYWdlbnRzLnYxLlJlcG9ydEtpbmQSDQoFdGl0bGUYBSABKAkSDAoEdGV4dBgGIAEoCRIRCgR0b29sGAcgASgJSACIAQESFgoJYXJndW1lbnRzGAggASgJSAGIAQESEwoGcmVzdWx0GAkgASgJSAKIAQESLAoGc3RhdHVzGAogASgOMhwuYWN0YS5hZ2VudHMudjEuUmVwb3J0U3RhdHVzEhEKBG5vdGUYCyABKAlIA4gBARItCgljbG9zZWRfYXQYDCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhYKCWNsb3NlZF9ieRgNIAEoCUgEiAEBEhsKDmNsb3NlZF9ieV9uYW1lGA4gASgJSAWIAQESEwoLcGVyc29uX25hbWUYDyABKAkSFQoIb3JnX25hbWUYECABKAlIBogBARIVCghrZXlfbmFtZRgRIAEoCUgHiAEBEhcKCmtleV9wcmVmaXgYEiABKAlICIgBARIOCgZjbGllbnQYEyABKAkSEwoLYXBwX3ZlcnNpb24YFCABKAkSDQoFY291bnQYFSABKAUSLgoKY3JlYXRlZF9hdBgWIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKwoHbGFzdF9hdBgXIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGAoLZ2l0ZWFfaXNzdWUYGCABKAVICYgBARIWCglnaXRlYV91cmwYGSABKAlICogBARIcCg9wb3N0Z2F0ZV9udW1iZXIYGiABKAVIC4gBARI3ChNwb3N0Z2F0ZV9kZWxldGVkX2F0GBsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIRCgRwYWdlGBwgASgJSAyIAQESFAoHYnJvd3NlchgdIAEoCUgNiAEBEhwKD3NjcmVlbnNob3RfdHlwZRgeIAEoCUgOiAEBEhwKD3NjcmVlbnNob3Rfc2l6ZRgfIAEoBUgPiAEBEikKBXNlbmRzGCAgAygLMhouYWN0YS5hZ2VudHMudjEuUmVwb3J0U2VuZBInCgRqb2JzGCEgAygLMhkuYWN0YS5hZ2VudHMudjEuUmVwb3J0Sm9iEi0KB3VwZGF0ZXMYIiADKAsyHC5hY3RhLmFnZW50cy52MS5SZXBvcnRVcGRhdGUSLQoHZm9yd2FyZBgjIAEoDjIcLmFjdGEuYWdlbnRzLnYxLkZvcndhcmRTdGF0ZRIaChJmb3J3YXJkX2NvbmZpZ3VyZWQYJCABKAhCBwoFX3Rvb2xCDAoKX2FyZ3VtZW50c0IJCgdfcmVzdWx0QgcKBV9ub3RlQgwKCl9jbG9zZWRfYnlCEQoPX2Nsb3NlZF9ieV9uYW1lQgsKCV9vcmdfbmFtZUILCglfa2V5X25hbWVCDQoLX2tleV9wcmVmaXhCDgoMX2dpdGVhX2lzc3VlQgwKCl9naXRlYV91cmxCEgoQX3Bvc3RnYXRlX251bWJlckIHCgVfcGFnZUIKCghfYnJvd3NlckISChBfc2NyZWVuc2hvdF90eXBlQhIKEF9zY3JlZW5zaG90X3NpemUi1AEKClJlcG9ydFNlbmQSJgoCYXQYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBnJlcGVhdBgCIAEoCBIQCghyZW9wZW5lZBgDIAEoCBIRCgR0ZXh0GAQgASgJSACIAQESEQoEdG9vbBgFIAEoCUgBiAEBEhYKCWFyZ3VtZW50cxgGIAEoCUgCiAEBEhMKBnJlc3VsdBgHIAEoCUgDiAEBQgcKBV90ZXh0QgcKBV90b29sQgwKCl9hcmd1bWVudHNCCQoHX3Jlc3VsdCKdAQoJUmVwb3J0Sm9iEikKBmFjdGlvbhgBIAEoDjIZLmFjdGEuYWdlbnRzLnYxLkpvYkFjdGlvbhIQCghhdHRlbXB0cxgCIAEoBRIrCgduZXh0X2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIXCgpsYXN0X2Vycm9yGAQgASgJSACIAQFCDQoLX2xhc3RfZXJyb3Ii8AEKDFJlcG9ydFVwZGF0ZRIoCgRraW5kGAEgASgOMhouYWN0YS5hZ2VudHMudjEuVXBkYXRlS2luZBIsCgZzdGF0dXMYAiABKA4yHC5hY3RhLmFnZW50cy52MS5SZXBvcnRTdGF0dXMSEQoEdGV4dBgDIAEoCUgAiAEBEhMKBmF1dGhvchgEIAEoCUgBiAEBEhYKCWlzc3VlX3VybBgFIAEoCUgCiAEBEiYKAmF0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIHCgVfdGV4dEIJCgdfYXV0aG9yQgwKCl9pc3N1ZV91cmwiaAoQU2V0U3RhdHVzUmVxdWVzdBIKCgJpZBgBIAEoCRIsCgZzdGF0dXMYAiABKA4yHC5hY3RhLmFnZW50cy52MS5SZXBvcnRTdGF0dXMSEQoEbm90ZRgDIAEoCUgAiAEBQgcKBV9ub3RlIhMKEVNldFN0YXR1c1Jlc3BvbnNlIhsKDVJlbW92ZVJlcXVlc3QSCgoCaWQYASABKAkiEAoOUmVtb3ZlUmVzcG9uc2UiDQoLTWluZVJlcXVlc3QiOQoMTWluZVJlc3BvbnNlEikKB3JlcG9ydHMYASADKAsyGC5hY3RhLmFnZW50cy52MS5NeVJlcG9ydCKcBAoITXlSZXBvcnQSCgoCaWQYASABKAkSDgoGbnVtYmVyGAIgASgFEiwKBnNvdXJjZRgDIAEoDjIcLmFjdGEuYWdlbnRzLnYxLlJlcG9ydFNvdXJjZRIoCgRraW5kGAQgASgOMhouYWN0YS5hZ2VudHMudjEuUmVwb3J0S2luZBINCgV0aXRsZRgFIAEoCRIsCgZzdGF0dXMYBiABKA4yHC5hY3RhLmFnZW50cy52MS5SZXBvcnRTdGF0dXMSFQoIa2V5X25hbWUYByABKAlIAIgBARIuCgpjcmVhdGVkX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIrCgdsYXN0X2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBINCgVjb3VudBgKIAEoBRIMCgR0ZXh0GAsgASgJEhEKBHRvb2wYDCABKAlIAYgBARIWCglhcmd1bWVudHMYDSABKAlIAogBARITCgZyZXN1bHQYDiABKAlIA4gBARIRCgRwYWdlGA8gASgJSASIAQESEgoKc2NyZWVuc2hvdBgQIAEoCBIvCgd1cGRhdGVzGBEgAygLMh4uYWN0YS5hZ2VudHMudjEuTXlSZXBvcnRVcGRhdGVCCwoJX2tleV9uYW1lQgcKBV90b29sQgwKCl9hcmd1bWVudHNCCQoHX3Jlc3VsdEIHCgVfcGFnZSLMAQoOTXlSZXBvcnRVcGRhdGUSKAoEa2luZBgBIAEoDjIaLmFjdGEuYWdlbnRzLnYxLlVwZGF0ZUtpbmQSLAoGc3RhdHVzGAIgASgOMhwuYWN0YS5hZ2VudHMudjEuUmVwb3J0U3RhdHVzEhEKBHRleHQYAyABKAlIAIgBARITCgZhdXRob3IYBCABKAlIAYgBARImCgJhdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBwoFX3RleHRCCQoHX2F1dGhvciqvAQoLQXBpS2V5U2NvcGUSHQoZQVBJX0tFWV9TQ09QRV9VTlNQRUNJRklFRBAAEhYKEkFQSV9LRVlfU0NPUEVfUkVBRBABEhoKFkFQSV9LRVlfU0NPUEVfREVTQ1JJQkUQAhIWChJBUElfS0VZX1NDT1BFX0JPT0sQAxIcChhBUElfS0VZX1NDT1BFX01BU1RFUkRBVEEQBBIXChNBUElfS0VZX1NDT1BFX0NMT0NLEAUqmAEKC0FwaUtleVN0YXRlEh0KGUFQSV9LRVlfU1RBVEVfVU5TUEVDSUZJRUQQABIYChRBUElfS0VZX1NUQVRFX0FDVElWRRABEhkKFUFQSV9LRVlfU1RBVEVfRVhQSVJFRBACEhkKFUFQSV9LRVlfU1RBVEVfUkVWT0tFRBADEhoKFkFQSV9LRVlfU1RBVEVfSU5BQ1RJVkUQBCpNCgdPcmdLaW5kEhgKFE9SR19LSU5EX1VOU1BFQ0lGSUVEEAASEQoNT1JHX0tJTkRfVEVBTRABEhUKEU9SR19LSU5EX1BFUlNPTkFMEAIqYAoMUmVwb3J0U291cmNlEh0KGVJFUE9SVF9TT1VSQ0VfVU5TUEVDSUZJRUQQABIXChNSRVBPUlRfU09VUkNFX0FHRU5UEAESGAoUUkVQT1JUX1NPVVJDRV9QRVJTT04QAipqCgpSZXBvcnRLaW5kEhsKF1JFUE9SVF9LSU5EX1VOU1BFQ0lGSUVEEAASEwoPUkVQT1JUX0tJTkRfQlVHEAESFAoQUkVQT1JUX0tJTkRfSURFQRACEhQKEFJFUE9SVF9LSU5EX05PVEUQAyp6CgxSZXBvcnRTdGF0dXMSHQoZUkVQT1JUX1NUQVRVU19VTlNQRUNJRklFRBAAEhYKElJFUE9SVF9TVEFUVVNfT1BFThABEhYKElJFUE9SVF9TVEFUVVNfRE9ORRACEhsKF1JFUE9SVF9TVEFUVVNfRElTQ0FSREVEEAMqugEKElJlcG9ydFN0YXR1c0ZpbHRlchIkCiBSRVBPUlRfU1RBVFVTX0ZJTFRFUl9VTlNQRUNJRklFRBAAEh0KGVJFUE9SVF9TVEFUVVNfRklMVEVSX09QRU4QARIdChlSRVBPUlRfU1RBVFVTX0ZJTFRFUl9ET05FEAISIgoeUkVQT1JUX1NUQVRVU19GSUxURVJfRElTQ0FSREVEEAMSHAoYUkVQT1JUX1NUQVRVU19GSUxURVJfQUxMEAQqkgEKDEZvcndhcmRTdGF0ZRIdChlGT1JXQVJEX1NUQVRFX1VOU1BFQ0lGSUVEEAASFgoSRk9SV0FSRF9TVEFURV9OT05FEAESGQoVRk9SV0FSRF9TVEFURV9QRU5ESU5HEAISGAoURk9SV0FSRF9TVEFURV9GQUlMRUQQAxIWChJGT1JXQVJEX1NUQVRFX0RPTkUQBCqxAQoJSm9iQWN0aW9uEhoKFkpPQl9BQ1RJT05fVU5TUEVDSUZJRUQQABIVChFKT0JfQUNUSU9OX0NSRUFURRABEhUKEUpPQl9BQ1RJT05fQVBQRU5EEAISFQoRSk9CX0FDVElPTl9BVFRBQ0gQAxIWChJKT0JfQUNUSU9OX0NPTU1FTlQQBBIUChBKT0JfQUNUSU9OX0NMT1NFEAUSFQoRSk9CX0FDVElPTl9SRU9QRU4QBiqMAQoKVXBkYXRlS2luZBIbChdVUERBVEVfS0lORF9VTlNQRUNJRklFRBAAEhUKEVVQREFURV9LSU5EX1JFUExZEAESFgoSVVBEQVRFX0tJTkRfU1RBVFVTEAISGQoVVVBEQVRFX0tJTkRfRk9SV0FSREVEEAMSFwoTVVBEQVRFX0tJTkRfREVMRVRFRBAEMsYECg5BcGlLZXlzU2VydmljZRJdCgRMaXN0EikuYWN0YS5hZ2VudHMudjEuQXBpS2V5c1NlcnZpY2VMaXN0UmVxdWVzdBoqLmFjdGEuYWdlbnRzLnYxLkFwaUtleXNTZXJ2aWNlTGlzdFJlc3BvbnNlEkoKB09wdGlvbnMSHi5hY3RhLmFnZW50cy52MS5PcHRpb25zUmVxdWVzdBofLmFjdGEuYWdlbnRzLnYxLk9wdGlvbnNSZXNwb25zZRJHCgZDcmVhdGUSHS5hY3RhLmFnZW50cy52MS5DcmVhdGVSZXF1ZXN0Gh4uYWN0YS5hZ2VudHMudjEuQ3JlYXRlUmVzcG9uc2USRwoGVXBkYXRlEh0uYWN0YS5hZ2VudHMudjEuVXBkYXRlUmVxdWVzdBoeLmFjdGEuYWdlbnRzLnYxLlVwZGF0ZVJlc3BvbnNlEkcKBlJldm9rZRIdLmFjdGEuYWdlbnRzLnYxLlJldm9rZVJlcXVlc3QaHi5hY3RhLmFnZW50cy52MS5SZXZva2VSZXNwb25zZRJTCgpBc2tQcm9ncmFtEiEuYWN0YS5hZ2VudHMudjEuQXNrUHJvZ3JhbVJlcXVlc3QaIi5hY3RhLmFnZW50cy52MS5Bc2tQcm9ncmFtUmVzcG9uc2USWQoMQWxsb3dQcm9ncmFtEiMuYWN0YS5hZ2VudHMudjEuQWxsb3dQcm9ncmFtUmVxdWVzdBokLmFjdGEuYWdlbnRzLnYxLkFsbG93UHJvZ3JhbVJlc3BvbnNlMpwDChNBZ2VudFJlcG9ydHNTZXJ2aWNlEmcKBExpc3QSLi5hY3RhLmFnZW50cy52MS5BZ2VudFJlcG9ydHNTZXJ2aWNlTGlzdFJlcXVlc3QaLy5hY3RhLmFnZW50cy52MS5BZ2VudFJlcG9ydHNTZXJ2aWNlTGlzdFJlc3BvbnNlEj4KA0dldBIaLmFjdGEuYWdlbnRzLnYxLkdldFJlcXVlc3QaGy5hY3RhLmFnZW50cy52MS5HZXRSZXNwb25zZRJQCglTZXRTdGF0dXMSIC5hY3RhLmFnZW50cy52MS5TZXRTdGF0dXNSZXF1ZXN0GiEuYWN0YS5hZ2VudHMudjEuU2V0U3RhdHVzUmVzcG9uc2USRwoGUmVtb3ZlEh0uYWN0YS5hZ2VudHMudjEuUmVtb3ZlUmVxdWVzdBoeLmFjdGEuYWdlbnRzLnYxLlJlbW92ZVJlc3BvbnNlEkEKBE1pbmUSGy5hY3RhLmFnZW50cy52MS5NaW5lUmVxdWVzdBocLmFjdGEuYWdlbnRzLnYxLk1pbmVSZXNwb25zZWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message acta.agents.v1.ApiKey
@@ -96,6 +96,14 @@ export type ApiKey = Message<"acta.agents.v1.ApiKey"> & {
    * @generated from field: optional string inactive_reason = 14;
    */
   inactiveReason?: string | undefined;
+
+  /**
+   * Set when a program got the key by signing in: the host of its web site, empty for
+   * one on the person's own computer. Such a key ends when it is unused for 90 days.
+   *
+   * @generated from field: optional string program = 15;
+   */
+  program?: string | undefined;
 };
 
 /**
@@ -386,6 +394,185 @@ export const RevokeResponseSchema: GenMessage<RevokeResponse> = /*@__PURE__*/
   messageDesc(file_acta_agents_v1_agents, 11);
 
 /**
+ * ProgramAsk is what a program sent along in the address, as it was sent
+ * (RFC 6749, 7636, 8707).
+ *
+ * @generated from message acta.agents.v1.ProgramAsk
+ */
+export type ProgramAsk = Message<"acta.agents.v1.ProgramAsk"> & {
+  /**
+   * @generated from field: string client_id = 1;
+   */
+  clientId: string;
+
+  /**
+   * @generated from field: string redirect_uri = 2;
+   */
+  redirectUri: string;
+
+  /**
+   * @generated from field: string response_type = 3;
+   */
+  responseType: string;
+
+  /**
+   * @generated from field: string code_challenge = 4;
+   */
+  codeChallenge: string;
+
+  /**
+   * @generated from field: string code_challenge_method = 5;
+   */
+  codeChallengeMethod: string;
+
+  /**
+   * @generated from field: string scope = 6;
+   */
+  scope: string;
+
+  /**
+   * @generated from field: string state = 7;
+   */
+  state: string;
+
+  /**
+   * @generated from field: string resource = 8;
+   */
+  resource: string;
+
+  /**
+   * The name of the computer; ActaTempus Desktop says so.
+   *
+   * @generated from field: string device = 9;
+   */
+  device: string;
+};
+
+/**
+ * Describes the message acta.agents.v1.ProgramAsk.
+ * Use `create(ProgramAskSchema)` to create a new message.
+ */
+export const ProgramAskSchema: GenMessage<ProgramAsk> = /*@__PURE__*/
+  messageDesc(file_acta_agents_v1_agents, 12);
+
+/**
+ * @generated from message acta.agents.v1.AskProgramRequest
+ */
+export type AskProgramRequest = Message<"acta.agents.v1.AskProgramRequest"> & {
+  /**
+   * @generated from field: acta.agents.v1.ProgramAsk ask = 1;
+   */
+  ask?: ProgramAsk | undefined;
+};
+
+/**
+ * Describes the message acta.agents.v1.AskProgramRequest.
+ * Use `create(AskProgramRequestSchema)` to create a new message.
+ */
+export const AskProgramRequestSchema: GenMessage<AskProgramRequest> = /*@__PURE__*/
+  messageDesc(file_acta_agents_v1_agents, 13);
+
+/**
+ * @generated from message acta.agents.v1.AskProgramResponse
+ */
+export type AskProgramResponse = Message<"acta.agents.v1.AskProgramResponse"> & {
+  /**
+   * What the program calls itself. Anybody can use any name: show `host` with it.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * The web site that the person is led back to; empty: the own computer.
+   *
+   * @generated from field: string host = 2;
+   */
+  host: string;
+
+  /**
+   * The rights it asks for, and those that are on until the person changes them.
+   *
+   * @generated from field: repeated acta.agents.v1.ApiKeyScope scopes = 3;
+   */
+  scopes: ApiKeyScope[];
+
+  /**
+   * @generated from field: repeated acta.agents.v1.ApiKeyScope suggested = 4;
+   */
+  suggested: ApiKeyScope[];
+
+  /**
+   * Leads back with a no.
+   *
+   * @generated from field: string refuse_url = 5;
+   */
+  refuseUrl: string;
+};
+
+/**
+ * Describes the message acta.agents.v1.AskProgramResponse.
+ * Use `create(AskProgramResponseSchema)` to create a new message.
+ */
+export const AskProgramResponseSchema: GenMessage<AskProgramResponse> = /*@__PURE__*/
+  messageDesc(file_acta_agents_v1_agents, 14);
+
+/**
+ * @generated from message acta.agents.v1.AllowProgramRequest
+ */
+export type AllowProgramRequest = Message<"acta.agents.v1.AllowProgramRequest"> & {
+  /**
+   * @generated from field: acta.agents.v1.ProgramAsk ask = 1;
+   */
+  ask?: ProgramAsk | undefined;
+
+  /**
+   * @generated from field: string org_id = 2;
+   */
+  orgId: string;
+
+  /**
+   * Of those it asks for.
+   *
+   * @generated from field: repeated acta.agents.v1.ApiKeyScope scopes = 3;
+   */
+  scopes: ApiKeyScope[];
+
+  /**
+   * What the person calls the connection, to tell several of one program apart.
+   *
+   * @generated from field: string name = 4;
+   */
+  name: string;
+};
+
+/**
+ * Describes the message acta.agents.v1.AllowProgramRequest.
+ * Use `create(AllowProgramRequestSchema)` to create a new message.
+ */
+export const AllowProgramRequestSchema: GenMessage<AllowProgramRequest> = /*@__PURE__*/
+  messageDesc(file_acta_agents_v1_agents, 15);
+
+/**
+ * @generated from message acta.agents.v1.AllowProgramResponse
+ */
+export type AllowProgramResponse = Message<"acta.agents.v1.AllowProgramResponse"> & {
+  /**
+   * Leads back to the program, with a code for it.
+   *
+   * @generated from field: string redirect_url = 1;
+   */
+  redirectUrl: string;
+};
+
+/**
+ * Describes the message acta.agents.v1.AllowProgramResponse.
+ * Use `create(AllowProgramResponseSchema)` to create a new message.
+ */
+export const AllowProgramResponseSchema: GenMessage<AllowProgramResponse> = /*@__PURE__*/
+  messageDesc(file_acta_agents_v1_agents, 16);
+
+/**
  * @generated from message acta.agents.v1.AgentReportsServiceListRequest
  */
 export type AgentReportsServiceListRequest = Message<"acta.agents.v1.AgentReportsServiceListRequest"> & {
@@ -414,7 +601,7 @@ export type AgentReportsServiceListRequest = Message<"acta.agents.v1.AgentReport
  * Use `create(AgentReportsServiceListRequestSchema)` to create a new message.
  */
 export const AgentReportsServiceListRequestSchema: GenMessage<AgentReportsServiceListRequest> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 12);
+  messageDesc(file_acta_agents_v1_agents, 17);
 
 /**
  * @generated from message acta.agents.v1.AgentReportsServiceListResponse
@@ -445,7 +632,7 @@ export type AgentReportsServiceListResponse = Message<"acta.agents.v1.AgentRepor
  * Use `create(AgentReportsServiceListResponseSchema)` to create a new message.
  */
 export const AgentReportsServiceListResponseSchema: GenMessage<AgentReportsServiceListResponse> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 13);
+  messageDesc(file_acta_agents_v1_agents, 18);
 
 /**
  * @generated from message acta.agents.v1.ReportCounts
@@ -472,7 +659,7 @@ export type ReportCounts = Message<"acta.agents.v1.ReportCounts"> & {
  * Use `create(ReportCountsSchema)` to create a new message.
  */
 export const ReportCountsSchema: GenMessage<ReportCounts> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 14);
+  messageDesc(file_acta_agents_v1_agents, 19);
 
 /**
  * @generated from message acta.agents.v1.ReportListItem
@@ -581,7 +768,7 @@ export type ReportListItem = Message<"acta.agents.v1.ReportListItem"> & {
  * Use `create(ReportListItemSchema)` to create a new message.
  */
 export const ReportListItemSchema: GenMessage<ReportListItem> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 15);
+  messageDesc(file_acta_agents_v1_agents, 20);
 
 /**
  * @generated from message acta.agents.v1.GetRequest
@@ -598,7 +785,7 @@ export type GetRequest = Message<"acta.agents.v1.GetRequest"> & {
  * Use `create(GetRequestSchema)` to create a new message.
  */
 export const GetRequestSchema: GenMessage<GetRequest> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 16);
+  messageDesc(file_acta_agents_v1_agents, 21);
 
 /**
  * @generated from message acta.agents.v1.GetResponse
@@ -796,7 +983,7 @@ export type GetResponse = Message<"acta.agents.v1.GetResponse"> & {
  * Use `create(GetResponseSchema)` to create a new message.
  */
 export const GetResponseSchema: GenMessage<GetResponse> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 17);
+  messageDesc(file_acta_agents_v1_agents, 22);
 
 /**
  * @generated from message acta.agents.v1.ReportSend
@@ -845,7 +1032,7 @@ export type ReportSend = Message<"acta.agents.v1.ReportSend"> & {
  * Use `create(ReportSendSchema)` to create a new message.
  */
 export const ReportSendSchema: GenMessage<ReportSend> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 18);
+  messageDesc(file_acta_agents_v1_agents, 23);
 
 /**
  * @generated from message acta.agents.v1.ReportJob
@@ -877,7 +1064,7 @@ export type ReportJob = Message<"acta.agents.v1.ReportJob"> & {
  * Use `create(ReportJobSchema)` to create a new message.
  */
 export const ReportJobSchema: GenMessage<ReportJob> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 19);
+  messageDesc(file_acta_agents_v1_agents, 24);
 
 /**
  * What postgate told about a report.
@@ -923,7 +1110,7 @@ export type ReportUpdate = Message<"acta.agents.v1.ReportUpdate"> & {
  * Use `create(ReportUpdateSchema)` to create a new message.
  */
 export const ReportUpdateSchema: GenMessage<ReportUpdate> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 20);
+  messageDesc(file_acta_agents_v1_agents, 25);
 
 /**
  * @generated from message acta.agents.v1.SetStatusRequest
@@ -953,7 +1140,7 @@ export type SetStatusRequest = Message<"acta.agents.v1.SetStatusRequest"> & {
  * Use `create(SetStatusRequestSchema)` to create a new message.
  */
 export const SetStatusRequestSchema: GenMessage<SetStatusRequest> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 21);
+  messageDesc(file_acta_agents_v1_agents, 26);
 
 /**
  * @generated from message acta.agents.v1.SetStatusResponse
@@ -966,7 +1153,7 @@ export type SetStatusResponse = Message<"acta.agents.v1.SetStatusResponse"> & {
  * Use `create(SetStatusResponseSchema)` to create a new message.
  */
 export const SetStatusResponseSchema: GenMessage<SetStatusResponse> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 22);
+  messageDesc(file_acta_agents_v1_agents, 27);
 
 /**
  * @generated from message acta.agents.v1.RemoveRequest
@@ -983,7 +1170,7 @@ export type RemoveRequest = Message<"acta.agents.v1.RemoveRequest"> & {
  * Use `create(RemoveRequestSchema)` to create a new message.
  */
 export const RemoveRequestSchema: GenMessage<RemoveRequest> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 23);
+  messageDesc(file_acta_agents_v1_agents, 28);
 
 /**
  * @generated from message acta.agents.v1.RemoveResponse
@@ -996,7 +1183,7 @@ export type RemoveResponse = Message<"acta.agents.v1.RemoveResponse"> & {
  * Use `create(RemoveResponseSchema)` to create a new message.
  */
 export const RemoveResponseSchema: GenMessage<RemoveResponse> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 24);
+  messageDesc(file_acta_agents_v1_agents, 29);
 
 /**
  * @generated from message acta.agents.v1.MineRequest
@@ -1009,7 +1196,7 @@ export type MineRequest = Message<"acta.agents.v1.MineRequest"> & {
  * Use `create(MineRequestSchema)` to create a new message.
  */
 export const MineRequestSchema: GenMessage<MineRequest> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 25);
+  messageDesc(file_acta_agents_v1_agents, 30);
 
 /**
  * @generated from message acta.agents.v1.MineResponse
@@ -1026,7 +1213,7 @@ export type MineResponse = Message<"acta.agents.v1.MineResponse"> & {
  * Use `create(MineResponseSchema)` to create a new message.
  */
 export const MineResponseSchema: GenMessage<MineResponse> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 26);
+  messageDesc(file_acta_agents_v1_agents, 31);
 
 /**
  * A report as the person sees it: without the developers' note.
@@ -1125,7 +1312,7 @@ export type MyReport = Message<"acta.agents.v1.MyReport"> & {
  * Use `create(MyReportSchema)` to create a new message.
  */
 export const MyReportSchema: GenMessage<MyReport> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 27);
+  messageDesc(file_acta_agents_v1_agents, 32);
 
 /**
  * ReportUpdate without the link to the developers' issue.
@@ -1164,7 +1351,7 @@ export type MyReportUpdate = Message<"acta.agents.v1.MyReportUpdate"> & {
  * Use `create(MyReportUpdateSchema)` to create a new message.
  */
 export const MyReportUpdateSchema: GenMessage<MyReportUpdate> = /*@__PURE__*/
-  messageDesc(file_acta_agents_v1_agents, 28);
+  messageDesc(file_acta_agents_v1_agents, 33);
 
 /**
  * @generated from enum acta.agents.v1.ApiKeyScope
@@ -1591,6 +1778,28 @@ export const ApiKeysService: GenService<{
     methodKind: "unary";
     input: typeof RevokeRequestSchema;
     output: typeof RevokeResponseSchema;
+  },
+  /**
+   * AskProgram says what a program that wants to sign in asks for (specs/024).
+   * `invalid_argument` with a sentence for the person when it may not ask.
+   *
+   * @generated from rpc acta.agents.v1.ApiKeysService.AskProgram
+   */
+  askProgram: {
+    methodKind: "unary";
+    input: typeof AskProgramRequestSchema;
+    output: typeof AskProgramResponseSchema;
+  },
+  /**
+   * AllowProgram says yes to it. The program then fetches a key for itself, once and
+   * within five minutes.
+   *
+   * @generated from rpc acta.agents.v1.ApiKeysService.AllowProgram
+   */
+  allowProgram: {
+    methodKind: "unary";
+    input: typeof AllowProgramRequestSchema;
+    output: typeof AllowProgramResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_acta_agents_v1_agents, 0);

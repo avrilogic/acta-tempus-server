@@ -177,6 +177,7 @@ mod tests {
                      drop table former_memberships; drop table session_proofs; drop table identities; drop table org_providers;
                      alter table sessions drop column scope_org_id;
                      alter table documents drop column key_id;
+                     alter table api_keys drop column program;
                      alter table organizations drop column seats;
                      create schema drizzle;
                      create table drizzle.__drizzle_migrations (id serial primary key, hash text not null, created_at bigint);

@@ -47,6 +47,10 @@ message StatusResponse {
   int32 org_seats = 4;
   // The name of the provider people can sign in with; empty = there is none.
   string provider = 5;
+  // Where whoever runs the installation has the imprint and the privacy statement;
+  // empty = nowhere.
+  string imprint_url = 6;
+  string privacy_url = 7;
 }
 
 message SignUpRequest {

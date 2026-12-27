@@ -4,6 +4,7 @@
 	import '#lib/assets/display-font.css';
 	import type { Snippet } from 'svelte';
 	import { i18n } from '#lib/i18n/index.js';
+	import LegalLinks from './LegalLinks.svelte';
 
 	let {
 		headline,
@@ -43,6 +44,11 @@
 	<main>
 		{#if corner}<p class="corner">{@render corner()}</p>{/if}
 		<div class="form">{@render children()}</div>
+		<svelte:boundary>
+			<LegalLinks />
+			{#snippet pending()}{/snippet}
+			{#snippet failed()}{/snippet}
+		</svelte:boundary>
 	</main>
 	{#if aside}<div class={['aside', { wide: !asideOnPhone }]}>{@render aside()}</div>{/if}
 </div>
@@ -174,6 +180,10 @@
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		align-items: start;
 		gap: 14px;
+	}
+	main :global(.legal) {
+		padding-top: 28px;
+		color: var(--slate);
 	}
 	.auth :global([data-slot='form-item']) {
 		display: flex;

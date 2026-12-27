@@ -49,7 +49,10 @@ export default defineConfig({
 		// CHANGELOG.md of the repository is part of "Was ist neu".
 		fs: { allow: ['..'] },
 		proxy: {
-			'^/(acta\\.|api/|mcp$|healthz$|readyz$)': { target: backend, changeOrigin: false }
+			'^/(acta\\.|api/|mcp$|\\.well-known/|oauth/|healthz$|readyz$)': {
+				target: backend,
+				changeOrigin: false
+			}
 		}
 	},
 	test: {

@@ -16,6 +16,7 @@
 		UserAdd01Icon,
 		UserCircleIcon
 	} from '@hugeicons/core-free-icons';
+	import LegalLinks from '#lib/components/auth/LegalLinks.svelte';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { i18n } from '#lib/i18n/index.js';
 	import { switchOrganization } from '#lib/org-switch.js';
@@ -153,10 +154,22 @@
 			<HugeiconsIcon icon={Logout01Icon} size={15} />
 			{i18n.t('common.logout')}
 		</DropdownMenu.Item>
+		<svelte:boundary>
+			<div class="user-menu__legal"><LegalLinks /></div>
+			{#snippet pending()}{/snippet}
+			{#snippet failed()}{/snippet}
+		</svelte:boundary>
 	</DropdownMenu.Content>
 </DropdownMenu.Root>
 
 <style>
+	.user-menu__legal {
+		padding: 4px 8px;
+		color: var(--slate);
+	}
+	.user-menu__legal:empty {
+		display: none;
+	}
 	.user-menu__version {
 		margin-left: auto;
 		font-size: 11px;

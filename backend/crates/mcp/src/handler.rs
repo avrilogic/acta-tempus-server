@@ -19,6 +19,7 @@ use crate::limits::{AUTH_RETRY_AFTER_SEC, auth_blocked, record_auth_failure, tak
 use crate::principal::{Principal, load_principal};
 use crate::protocol::{self, MAX_BODY};
 use crate::server::Server;
+use crate::sign_in;
 
 pub async fn handle(State(app): State<App>, request: Request) -> Response {
     // A task of its own: a client that hangs up does not stop a write between
@@ -44,14 +45,24 @@ pub fn failed(e: acta_platform::Error) -> Response {
     StatusCode::INTERNAL_SERVER_ERROR.into_response()
 }
 
-fn not_found() -> Response {
+pub fn not_found() -> Response {
     (StatusCode::NOT_FOUND, [(header::CONTENT_TYPE, "text/plain")], "Not Found").into_response()
 }
 
-fn unauthorized() -> Response {
-    let body = json!({ "error": "unauthorized", "message": "Sign in with an ActaTempus API key (Bearer)." });
-    let headers = [(header::WWW_AUTHENTICATE, r#"Bearer realm="acta-tempus""#)];
-    (StatusCode::UNAUTHORIZED, headers, Json(body)).into_response()
+/// Says where a program can sign in (RFC 9728): it finds the rest by itself.
+fn unauthorized(config: &Config, request: &Parts) -> Response {
+    let body = json!({
+        "error": "unauthorized",
+        "message": "Sign in through the browser (OAuth) or with an ActaTempus API key (Bearer)."
+    });
+    let mut challenge = format!(
+        r#"Bearer realm="acta-tempus", resource_metadata="{}""#,
+        sign_in::metadata_url(config, request)
+    );
+    if request.headers.contains_key(header::AUTHORIZATION) {
+        challenge.push_str(r#", error="invalid_token""#);
+    }
+    (StatusCode::UNAUTHORIZED, [(header::WWW_AUTHENTICATE, challenge)], Json(body)).into_response()
 }
 
 fn too_many(retry_after_sec: i64) -> Response {
@@ -146,7 +157,7 @@ pub async fn enter(app: &App, request: &Parts, max_body: usize) -> Result<Result
         if let Some(counter) = &counter {
             record_auth_failure(app, counter).await?;
         }
-        return Ok(Err(unauthorized()));
+        return Ok(Err(unauthorized(&app.config, request)));
     };
     if !within {
         return Ok(Err(too_many(60)));

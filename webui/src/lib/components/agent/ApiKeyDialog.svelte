@@ -124,7 +124,13 @@
 	onOpenChange={(v) => {
 		if (!v) onClose();
 	}}
-	title={i18n.t(existing ? 'apiKeys.dialog.editTitle' : 'apiKeys.dialog.createTitle')}
+	title={i18n.t(
+		!existing
+			? 'apiKeys.dialog.createTitle'
+			: existing.program === null
+				? 'apiKeys.dialog.editTitle'
+				: 'programs.editTitle'
+	)}
 	maxWidth="sm:max-w-lg"
 	bodyClass="flex flex-col gap-4"
 	footerClass="gap-3"

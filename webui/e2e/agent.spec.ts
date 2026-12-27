@@ -70,9 +70,7 @@ test.describe('Agent bridge in the browser (specs/013)', () => {
 		await settled(nora);
 		const card = nora.getByTestId('org-agent');
 		await expect(card).toContainText('Agent-Zugriff');
-		await expect(card).toContainText(
-			'Ausschalten beendet alle Schlüssel dieser Organisation sofort.'
-		);
+		await expect(card).toContainText('Ausschalten trennt alle Agenten dieser Organisation sofort.');
 		await setSwitch(nora, 'org-agent-access', true);
 		await nora.getByTestId('org-agent-window').fill('21');
 		await nora.getByTestId('org-agent-save').click();
@@ -118,6 +116,7 @@ test.describe('Agent bridge in the browser (specs/013)', () => {
 		await expect(page).toHaveURL(/\/profile\/api-keys$/);
 		await settled(page);
 
+		await page.getByTestId('api-keys-by-hand').locator('summary').click();
 		await page.getByTestId('api-key-new').click();
 		const dialog = page.getByTestId('api-key-dialog');
 		await expect(dialog).toBeVisible();

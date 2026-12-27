@@ -35,6 +35,8 @@ export interface ApiKey {
 	state: ApiKeyState;
 	/** Why an `inactive` key does not work: the last part of the key of its text. */
 	inactiveReason: string | null;
+	/** Of a program that signed in: the host of its web site, empty on the own computer. */
+	program: string | null;
 }
 
 /** An organisation a key can be made for, and what it may do there. */
@@ -65,7 +67,8 @@ export async function listApiKeys(): Promise<ApiKey[]> {
 		expiresAt: ms(k.expiresAt),
 		lastUsedAt: msOrNull(k.lastUsedAt),
 		state: word(PbState, k.state) ?? 'inactive',
-		inactiveReason: k.inactiveReason ?? null
+		inactiveReason: k.inactiveReason ?? null,
+		program: k.program ?? null
 	}));
 }
 
@@ -122,6 +125,61 @@ export async function updateApiKey(id: string, input: ApiKeyInput): Promise<void
 
 export async function revokeApiKey(id: string): Promise<void> {
 	await apiKeys.revoke({ id });
+}
+
+// ── Programs that sign in by themselves (specs/024) ─────────────────────────
+
+/** What a program sent along in the address, under the names of OAuth. */
+export interface ProgramAsk {
+	clientId: string;
+	redirectUri: string;
+	responseType: string;
+	codeChallenge: string;
+	codeChallengeMethod: string;
+	scope: string;
+	state: string;
+	resource: string;
+	device: string;
+}
+
+export function programAsk(query: URLSearchParams): ProgramAsk {
+	const said = (name: string) => query.get(name) ?? '';
+	return {
+		clientId: said('client_id'),
+		redirectUri: said('redirect_uri'),
+		responseType: said('response_type'),
+		codeChallenge: said('code_challenge'),
+		codeChallengeMethod: said('code_challenge_method'),
+		scope: said('scope'),
+		state: said('state'),
+		resource: said('resource'),
+		device: said('device')
+	};
+}
+
+export interface Program {
+	/** What it calls itself; anybody can use any name. */
+	name: string;
+	/** Where it leads back to; empty: the own computer. */
+	host: string;
+	scopes: ApiKeyScope[];
+	/** On until the person changes them. */
+	suggested: ApiKeyScope[];
+	refuseUrl: string;
+}
+
+export async function askProgram(ask: ProgramAsk): Promise<Program> {
+	const { name, host, scopes, suggested, refuseUrl } = await apiKeys.askProgram({ ask });
+	const words = (list: PbScope[]) => list.flatMap((s) => word<ApiKeyScope>(PbScope, s) ?? []);
+	return { name, host, scopes: words(scopes), suggested: words(suggested), refuseUrl };
+}
+
+/** Resolves to the way back to the program. */
+export async function allowProgram(
+	ask: ProgramAsk,
+	yes: { name: string; orgId: string; scopes: ApiKeyScope[] }
+): Promise<string> {
+	return (await apiKeys.allowProgram({ ask, ...yes, scopes: toScopes(yes.scopes) })).redirectUrl;
 }
 
 // ── Reports (specs/014, specs/016) ──────────────────────────────────────────

@@ -10,12 +10,18 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
 
 ### Neu
 
+- **Claude ohne Schlüssel verbinden:** Du trägst die Adresse von ActaTempus in Claude ein, meldest
+  dich im Browser an und klickst auf „Erlauben“. Unter **Profil → Programme** siehst du alles, was
+  verbunden ist, jedes Gerät mit eigenem Namen, und kannst es dort wieder trennen. API-Schlüssel
+  bleiben für Skripte und für Programme, die das nicht können.
+- **Impressum und Datenschutz:** Betreiber können ihre Seiten verlinken (`IMPRINT_URL`,
+  `PRIVACY_URL`).
 - **Fertiges Image für Docker und Kubernetes:** Jedes Release liegt unter
   `ghcr.io/avrilogic/acta-tempus`, niemand muss es mehr selbst bauen. Compose-Datei und Helm-Chart
   nehmen es von allein; wer selbst baut, setzt `IMAGE` oder `image.repository`.
 - **Stempeln aus anderen Programmen:** Ein API-Schlüssel kann das neue Recht „Stempeln“ bekommen.
   ActaTempus Desktop stempelt dich dann ein und aus, auch nachträglich, wenn du offline warst.
-  Das Recht ist aus, bis du es unter **Profil → API-Schlüssel** einschaltest.
+  Das Recht ist aus, bis du es unter **Profil → Programme** einschaltest.
 - **Organisationen selbst anlegen:** Bei der Registrierung wählst du „Für mein Team“, gibst der
   Organisation einen Namen und eine Adresse und lädst dann die anderen ein. Mit einem Konto geht
   das auch später, unter **Profil → Organisationen**.

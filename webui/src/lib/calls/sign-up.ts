@@ -12,13 +12,15 @@ export interface SignUpStatus {
 	orgSeats: number;
 	/** The name of the provider people can sign in with; empty: there is none. */
 	provider: string;
+	/** Of whoever runs this installation; empty: there is none. */
+	imprintUrl: string;
+	privacyUrl: string;
 }
 
 export async function signUpStatus(): Promise<SignUpStatus> {
-	const { byInvitationOnly, sendsMail, orgHosts, orgSeats, provider } = await signUpCalls.status(
-		{}
-	);
-	return { byInvitationOnly, sendsMail, orgHosts, orgSeats, provider };
+	const { byInvitationOnly, sendsMail, orgHosts, orgSeats, provider, imprintUrl, privacyUrl } =
+		await signUpCalls.status({});
+	return { byInvitationOnly, sendsMail, orgHosts, orgSeats, provider, imprintUrl, privacyUrl };
 }
 
 /**

@@ -11,6 +11,7 @@ mod protocol;
 mod schema;
 mod server;
 mod shape;
+mod sign_in;
 mod tools;
 
 use acta_platform::App;
@@ -20,13 +21,17 @@ use axum::routing::any;
 
 pub use documents::{Store, Upload, Uploads};
 
-/// `/mcp` and what hangs below it. It signs in with keys, so it must stand
-/// beside the routes with a cookie, not behind their checks.
+/// `/mcp`, what hangs below it, and the way to a key for it. No cookie counts here,
+/// so it must stand beside the routes with one, not behind their checks.
 pub fn routes(app: &App, uploads: Uploads) -> Router {
-    Router::new().route("/mcp", any(handler::handle)).with_state(app.clone()).merge(
-        Router::new()
-            .route("/mcp/entries/{id}/documents", any(documents::handle))
-            .layer(DefaultBodyLimit::max(uploads.max_body))
-            .with_state((app.clone(), uploads)),
-    )
+    Router::new()
+        .route("/mcp", any(handler::handle))
+        .with_state(app.clone())
+        .merge(
+            Router::new()
+                .route("/mcp/entries/{id}/documents", any(documents::handle))
+                .layer(DefaultBodyLimit::max(uploads.max_body))
+                .with_state((app.clone(), uploads)),
+        )
+        .merge(sign_in::routes(app))
 }

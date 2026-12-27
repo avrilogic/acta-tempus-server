@@ -17,6 +17,12 @@ service ApiKeysService {
   rpc Update(UpdateRequest) returns (UpdateResponse);
   // Revoke ends a key for good; again it changes nothing.
   rpc Revoke(RevokeRequest) returns (RevokeResponse);
+  // AskProgram says what a program that wants to sign in asks for (specs/024).
+  // `invalid_argument` with a sentence for the person when it may not ask.
+  rpc AskProgram(AskProgramRequest) returns (AskProgramResponse);
+  // AllowProgram says yes to it. The program then fetches a key for itself, once and
+  // within five minutes.
+  rpc AllowProgram(AllowProgramRequest) returns (AllowProgramResponse);
 }
 
 // AgentReportsService: reports from agents and people to the developers
@@ -86,6 +92,9 @@ message ApiKey {
   // `membership` or `agentAccess`: the last part of the key of its text in the
   // interface, hence no enum.
   optional string inactive_reason = 14;
+  // Set when a program got the key by signing in: the host of its web site, empty for
+  // one on the person's own computer. Such a key ends when it is unused for 90 days.
+  optional string program = 15;
 }
 
 message ApiKeysServiceListRequest {}
@@ -153,6 +162,51 @@ message RevokeRequest {
 }
 
 message RevokeResponse {}
+
+// ProgramAsk is what a program sent along in the address, as it was sent
+// (RFC 6749, 7636, 8707).
+message ProgramAsk {
+  string client_id = 1;
+  string redirect_uri = 2;
+  string response_type = 3;
+  string code_challenge = 4;
+  string code_challenge_method = 5;
+  string scope = 6;
+  string state = 7;
+  string resource = 8;
+  // The name of the computer; ActaTempus Desktop says so.
+  string device = 9;
+}
+
+message AskProgramRequest {
+  ProgramAsk ask = 1;
+}
+
+message AskProgramResponse {
+  // What the program calls itself. Anybody can use any name: show `host` with it.
+  string name = 1;
+  // The web site that the person is led back to; empty: the own computer.
+  string host = 2;
+  // The rights it asks for, and those that are on until the person changes them.
+  repeated ApiKeyScope scopes = 3;
+  repeated ApiKeyScope suggested = 4;
+  // Leads back with a no.
+  string refuse_url = 5;
+}
+
+message AllowProgramRequest {
+  ProgramAsk ask = 1;
+  string org_id = 2;
+  // Of those it asks for.
+  repeated ApiKeyScope scopes = 3;
+  // What the person calls the connection, to tell several of one program apart.
+  string name = 4;
+}
+
+message AllowProgramResponse {
+  // Leads back to the program, with a code for it.
+  string redirect_url = 1;
+}
 
 // ── Reports ─────────────────────────────────────────────────────────────────
 

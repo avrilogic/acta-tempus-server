@@ -11,6 +11,7 @@ pub mod agent_reports;
 pub mod agent_reports_postgate;
 pub mod api_keys;
 pub mod postgate;
+pub mod programs;
 pub mod rpc;
 
 #[cfg(test)]

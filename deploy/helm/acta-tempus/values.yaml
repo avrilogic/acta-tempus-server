@@ -47,6 +47,9 @@ config:
   # Page where the seats of an organisation are managed; {org} and {slug} are
   # filled in. Empty: no link.
   seatsUrl: ''
+  # The operator's imprint and privacy statement. Empty: no link.
+  imprintUrl: ''
+  privacyUrl: ''
   # Lets that page set the number (docu/seats.md): a secret of 32 characters or more.
   seatsKey: ''
   # Lets organisations set up a sign-in provider of their own (docu/providers.md):

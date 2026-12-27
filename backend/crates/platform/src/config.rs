@@ -49,6 +49,9 @@ pub struct Config {
     /// Where the seats of an organisation are managed, with `{org}` and `{slug}`
     /// to fill in (specs/023 FR-008).
     pub seats_url: Option<String>,
+    /// The imprint and the privacy statement of whoever runs this (specs/024 FR-011).
+    pub imprint_url: Option<String>,
+    pub privacy_url: Option<String>,
     /// What that page and this program share, so that it can set the seats
     /// (docu/seats.md). `None`: `seats_url` is a link and nothing more.
     pub seats_key: Option<Secret>,
@@ -284,11 +287,15 @@ impl Config {
         }
 
         let mail = mail(&get, &mut problems);
-        let seats_url = Some(get("SEATS_URL").trim().to_owned()).filter(|url| !url.is_empty());
-        if seats_url.as_ref().is_some_and(|url| !(url.starts_with("http://") || url.starts_with("https://")))
-        {
-            problems.push("SEATS_URL must start with http:// or https://".to_owned());
-        }
+        let mut page = |name: &str| {
+            let url = Some(get(name).trim().to_owned()).filter(|url| !url.is_empty());
+            if url.as_ref().is_some_and(|url| !(url.starts_with("http://") || url.starts_with("https://"))) {
+                problems.push(format!("{name} must start with http:// or https://"));
+            }
+            url
+        };
+        let (seats_url, imprint_url, privacy_url) =
+            (page("SEATS_URL"), page("IMPRINT_URL"), page("PRIVACY_URL"));
         let mut key = |name: &str| {
             let key = Some(get(name).trim().to_owned()).filter(|key| !key.is_empty()).map(Secret);
             if key.as_ref().is_some_and(|key| key.reveal().len() < LEAST_KEY) {
@@ -351,6 +358,8 @@ impl Config {
             postgate,
             mail,
             seats_url,
+            imprint_url,
+            privacy_url,
             seats_key,
             secret_key,
             oidc,

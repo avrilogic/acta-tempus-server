@@ -29,6 +29,7 @@ sqlx.workspace = true
 subtle.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+url.workspace = true
 
 [dev-dependencies]
 acta-platform = { workspace = true, features = ["testdb"] }

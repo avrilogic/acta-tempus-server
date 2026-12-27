@@ -49,6 +49,8 @@ impl pb::SignUpService for SignUps {
             org_hosts: host::is_app_host(ctx.headers(), &self.0.config.site_hosts),
             org_seats: settings.org_seats,
             provider: of_installation(&self.0)?.map(|p| p.label).unwrap_or_default(),
+            imprint_url: self.0.config.imprint_url.clone().unwrap_or_default(),
+            privacy_url: self.0.config.privacy_url.clone().unwrap_or_default(),
             ..Default::default()
         })
     }

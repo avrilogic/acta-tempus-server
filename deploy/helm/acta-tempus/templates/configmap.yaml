@@ -29,6 +29,12 @@ data:
   {{- with .Values.config.seatsUrl }}
   SEATS_URL: {{ . | quote }}
   {{- end }}
+  {{- with .Values.config.imprintUrl }}
+  IMPRINT_URL: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.config.privacyUrl }}
+  PRIVACY_URL: {{ . | quote }}
+  {{- end }}
   {{- if .Values.signIn.issuer }}
   OIDC_ISSUER: {{ .Values.signIn.issuer | quote }}
   OIDC_CLIENT_ID: {{ required "signIn.clientId is required" .Values.signIn.clientId | quote }}
