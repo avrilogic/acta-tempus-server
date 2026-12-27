@@ -26,6 +26,17 @@ describe('dates in the language of the interface', () => {
 	});
 });
 
+describe('numbers in the language of the interface', () => {
+	test('as they are, or with a fixed number of decimals', () => {
+		expect(i18nFormat.formatNumber(12.5, 'de')).toBe('12,5');
+		expect(i18nFormat.formatNumber(12.5, 'en')).toBe('12.5');
+		expect(i18nFormat.formatNumber(1200, 'de')).toBe('1200');
+		expect(i18nFormat.formatNumber(1428.5, 'de', 1)).toBe('1428,5');
+		expect(i18nFormat.formatNumber(1428.5, 'en', 1)).toBe('1428.5');
+		expect(i18nFormat.formatNumber(0, 'de', 1)).toBe('0,0');
+	});
+});
+
 describe('hours in the language of the interface', () => {
 	test('two decimals below ten hours, one from there on', () => {
 		expect(i18nFormat.formatHoursShort(4.5 * HOUR, 'de')).toBe('4,50');

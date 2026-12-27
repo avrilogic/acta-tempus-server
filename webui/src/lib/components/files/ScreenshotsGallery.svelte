@@ -133,9 +133,13 @@
 	}
 
 	async function runCleanup(days?: number) {
-		const label = days
-			? `${countOlderThan(days)} Screenshot${countOlderThan(days) !== 1 ? 's' : ''} älter als ${days} Tage`
-			: `alle ${screenshots.length} Screenshots`;
+		const n = days ? countOlderThan(days) : screenshots.length;
+		const label = !days
+			? i18n.t('screenshots.confirm.all', { n })
+			: i18n.t(n === 1 ? 'screenshots.confirm.olderOne' : 'screenshots.confirm.olderMany', {
+					n,
+					days
+				});
 		if (!(await confirmDialog({ title: i18n.t('screenshots.confirm.deleteOlder', { label }) })))
 			return;
 		cleanupBusy = true;

@@ -42,7 +42,10 @@ English and German (process: `docu/release.md`).
 
 - **Dates and hours in English:** the dashboard, the time grid, working time, customers, projects,
   team, contracts and screenshots showed German dates and decimal commas in the English interface,
-  too. They now follow the chosen language.
+  too. They now follow the chosen language, and so do the texts of the screen capture and of the
+  weekly hours and working days.
+- **Decimal comma in German:** the reports, the projects and the budgets of the customers wrote
+  hours with a point.
 
 ## [0.5.0] – 2026-12-26
 

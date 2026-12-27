@@ -2,6 +2,8 @@
 	import * as Form from '#lib/components/ui/form/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { i18n } from '#lib/i18n/index.js';
+	import { isoWeekdayLabels } from '#lib/leave/format.js';
 	import type { SuperFormData } from 'sveltekit-superforms/client';
 	import type { WorktimeSettings } from '#lib/schemas/worktime.js';
 	import type { FsSuperForm } from 'formsnap';
@@ -18,15 +20,9 @@
 		hideWeeklyHours?: boolean;
 	} = $props();
 
-	const DAYS = [
-		{ iso: 1, label: 'Mo' },
-		{ iso: 2, label: 'Di' },
-		{ iso: 3, label: 'Mi' },
-		{ iso: 4, label: 'Do' },
-		{ iso: 5, label: 'Fr' },
-		{ iso: 6, label: 'Sa' },
-		{ iso: 7, label: 'So' }
-	];
+	const ISO_DAYS = [1, 2, 3, 4, 5, 6, 7];
+	const dayLabels = $derived(isoWeekdayLabels(i18n.locale));
+	const hoursPerDay = $derived($formData.weeklyHoursTarget / ($formData.workDays.length || 5));
 
 	function toggleDay(iso: number) {
 		worktimeForm.form.update((data) => {
@@ -44,7 +40,7 @@
 	<Form.Field form={worktimeForm} name="weeklyHoursTarget">
 		<Form.Control>
 			{#snippet children({ props })}
-				<Form.Label for={weeklyId}>Stunden pro Woche</Form.Label>
+				<Form.Label for={weeklyId}>{i18n.t('worktime.fields.hoursPerWeek')}</Form.Label>
 				<div class="weekly-row">
 					<Input
 						{...props}
@@ -57,7 +53,7 @@
 						class="w-24"
 					/>
 					<span class="weekly-hint">
-						= {($formData.weeklyHoursTarget / ($formData.workDays.length || 5)).toFixed(1)} h/Tag
+						{i18n.t('worktime.fields.hoursPerDay', { h: i18n.formatNumber(hoursPerDay, 1) })}
 					</span>
 				</div>
 			{/snippet}
@@ -67,19 +63,21 @@
 {/if}
 
 <Form.Field form={worktimeForm} name="workDays">
-	<Label>Arbeitstage</Label>
-	<div class="day-grid" role="group" aria-label="Arbeitstage">
-		{#each DAYS as day (day.iso)}
+	<Label>{i18n.t('contracts.workDays')}</Label>
+	<div class="day-grid" role="group" aria-label={i18n.t('contracts.workDays')}>
+		{#each ISO_DAYS as iso (iso)}
 			<button
 				type="button"
-				class={['day-btn', { 'day-btn--active': $formData.workDays.includes(day.iso) }]}
-				onclick={() => toggleDay(day.iso)}
+				class={['day-btn', { 'day-btn--active': $formData.workDays.includes(iso) }]}
+				onclick={() => toggleDay(iso)}
 			>
-				{day.label}
+				{dayLabels[iso]}
 			</button>
 		{/each}
 	</div>
-	<p class="field-hint">{$formData.workDays.length} Tage/Woche ausgewählt</p>
+	<p class="field-hint">
+		{i18n.t('worktime.fields.daysSelected', { n: $formData.workDays.length })}
+	</p>
 	<Form.FieldErrors />
 </Form.Field>
 

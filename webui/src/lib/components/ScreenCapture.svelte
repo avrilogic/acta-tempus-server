@@ -36,7 +36,7 @@
 			const err = e instanceof Error ? e : null;
 			if (err?.name !== 'NotAllowedError') {
 				status = 'error';
-				errorMsg = err?.message ?? 'Unbekannter Fehler';
+				errorMsg = err?.message ?? i18n.t('screenshots.capture.unknownError');
 			}
 		}
 	}
@@ -89,9 +89,12 @@
 	}
 
 	const recAriaLabel = $derived(
-		capturing
-			? `Aufnahme läuft, ${captureCount} Screenshots${lastCapturedAt ? `, zuletzt ${i18n.formatTime(lastCapturedAt)}` : ''}. Stoppen.`
-			: 'Bildschirmaufnahme starten'
+		lastCapturedAt
+			? i18n.t('screenshots.capture.runningLast', {
+					n: captureCount,
+					time: i18n.formatTime(lastCapturedAt)
+				})
+			: i18n.t('screenshots.capture.running', { n: captureCount })
 	);
 </script>
 
@@ -100,8 +103,8 @@
 		<button
 			type="button"
 			class="scrcap__btn"
-			title="Bildschirmaufnahme starten"
-			aria-label="Bildschirmaufnahme starten"
+			title={i18n.t('screenshots.capture.start')}
+			aria-label={i18n.t('screenshots.capture.start')}
 			aria-expanded={showMenu}
 			onclick={() => (showMenu = !showMenu)}
 		>
@@ -123,7 +126,7 @@
 		<button
 			type="button"
 			class="scrcap__btn scrcap__btn--rec"
-			title="Aufnahme stoppen"
+			title={i18n.t('screenshots.capture.stop')}
 			aria-label={recAriaLabel}
 			onclick={stopCapture}
 		>
@@ -137,9 +140,9 @@
 
 	{#if showMenu}
 		<div class="scrcap__backdrop" role="presentation" onclick={() => (showMenu = false)}></div>
-		<div class="scrcap__menu picker" role="dialog" aria-label="Bildschirmaufnahme einrichten">
-			<div class="scrcap__menu-title">Bildschirmaufnahme</div>
-			<p class="scrcap__menu-hint">Intervall — alle</p>
+		<div class="scrcap__menu picker" role="dialog" aria-label={i18n.t('screenshots.capture.setup')}>
+			<div class="scrcap__menu-title">{i18n.t('screenshots.capture.title')}</div>
+			<p class="scrcap__menu-hint">{i18n.t('screenshots.capture.interval')}</p>
 			<div class="scrcap__intervals">
 				{#each INTERVAL_OPTIONS as m (m)}
 					<button
@@ -153,7 +156,7 @@
 			</div>
 			<button type="button" class="btn btn--primary scrcap__start" onclick={startCapture}>
 				<span class="scrcap__start-rec" aria-hidden="true"></span>
-				Bildschirm freigeben
+				{i18n.t('screenshots.capture.share')}
 			</button>
 			{#if status === 'error'}
 				<p class="scrcap__error">{errorMsg}</p>

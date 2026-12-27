@@ -73,10 +73,7 @@
 	const total = $derived(sumOf(() => true));
 	const billablePct = $derived(percent(total.bSec, total.sec));
 
-	function fmtH(sec: number) {
-		const h = sec / 3600;
-		return h.toFixed(1);
-	}
+	const fmtH = (sec: number) => i18n.formatNumber(sec / 3600, 1);
 
 	function fmtHM(sec: number) {
 		const h = Math.floor(sec / 3600);

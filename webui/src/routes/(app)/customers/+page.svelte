@@ -220,7 +220,7 @@
 								{i18n.t('projects.budget')}
 							</div>
 							<div style="font-family:var(--font-mono);font-size:18px;font-weight:700">
-								{budgetH} h
+								{i18n.formatNumber(budgetH)} h
 							</div>
 						</div>
 					</div>

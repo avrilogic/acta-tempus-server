@@ -42,7 +42,10 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
 
 - **Daten und Stunden auf Englisch:** Startseite, Wochenraster, Arbeitszeit, Kunden, Projekte, Team,
   Verträge und Screenshots zeigten auch in der englischen Oberfläche deutsche Daten und
-  Dezimalkommas. Sie folgen jetzt der gewählten Sprache.
+  Dezimalkommas. Sie folgen jetzt der gewählten Sprache, ebenso die Texte der Bildschirmaufnahme
+  und der Wochenstunden und Arbeitstage.
+- **Dezimalkomma auf Deutsch:** Auswertung, Projekte und die Budgets der Kunden schrieben Stunden
+  mit Punkt.
 
 ## [0.5.0] – 2026-12-26
 

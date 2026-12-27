@@ -97,8 +97,10 @@
 		<div class="grid-4 grid" style="margin-bottom:var(--s-6)">
 			<div class="kpi">
 				<div class="kpi__label">{i18n.t('projects.detail.booked')}</div>
-				<div class="kpi__value">{spentH.toFixed(1)}<span class="unit">h</span></div>
-				<div class="kpi__delta">{i18n.t('projects.detail.ofBudget', { h: budgetH })}</div>
+				<div class="kpi__value">{i18n.formatNumber(spentH, 1)}<span class="unit">h</span></div>
+				<div class="kpi__delta">
+					{i18n.t('projects.detail.ofBudget', { h: i18n.formatNumber(budgetH) })}
+				</div>
 			</div>
 			<div class="kpi">
 				<div class="kpi__label">{i18n.t('projects.detail.budgetUsed')}</div>

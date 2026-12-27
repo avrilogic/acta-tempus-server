@@ -314,7 +314,7 @@
 									<div class="projTable__budget">
 										{#if proj.budgetHours > 0}
 											<span class="projTable__budget-h {isOver ? 'over' : isWarn ? 'warn' : ''}">
-												{spentH.toFixed(0)} / {proj.budgetHours} h
+												{spentH.toFixed(0)} / {i18n.formatNumber(proj.budgetHours)} h
 											</span>
 											<div class="prog">
 												<div

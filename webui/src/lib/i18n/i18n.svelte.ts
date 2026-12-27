@@ -37,6 +37,7 @@ export const i18n = {
 	formatDayMonthLong: (dt: Date) => fmt.formatDayMonthLong(dt, locale),
 	formatWeekdayDay: (dt: Date) => fmt.formatWeekdayDay(dt, locale),
 	formatTime: (dt: Date) => fmt.formatTime(dt, locale),
+	formatNumber: (value: number, digits?: number) => fmt.formatNumber(value, locale, digits),
 	formatHoursShort: (sec: number) => fmt.formatHoursShort(sec, locale),
 	weekdayShortNames: () => fmt.weekdayShortNames(locale),
 	weekdayLongNames: () => fmt.weekdayLongNames(locale),

@@ -76,14 +76,19 @@ export function monthNames(locale: AppLocale): string[] {
 }
 
 /**
- * Hours: `4,50` / `4.50`, from ten on `70,0` / `70.0`, without thousands
- * separators. `toFixed`, because `Intl` rounds some halves the other way.
+ * `12,5` / `12.5`, without thousands separators; with `digits` always that many
+ * decimals. `toFixed`, because `Intl` rounds some halves the other way.
  */
+export function formatNumber(value: number, locale: AppLocale, digits?: number): string {
+	const text = digits === undefined ? String(value) : value.toFixed(digits);
+	return locale === 'de' ? text.replace('.', ',') : text;
+}
+
+/** Hours: `4,50` / `4.50`, from ten on `70,0` / `70.0`. */
 export function formatHoursShort(sec: number, locale: AppLocale): string {
 	const h = sec / 3600;
 	if (h === 0) return '—';
-	const text = h.toFixed(h >= 10 ? 1 : 2);
-	return locale === 'de' ? text.replace('.', ',') : text;
+	return formatNumber(h, locale, h >= 10 ? 1 : 2);
 }
 
 export function compareLocale(a: string, b: string, locale: AppLocale): number {
