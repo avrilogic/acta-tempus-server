@@ -53,6 +53,9 @@ password with a code sent to the address.
   the same moment do not share the last seat. Platform admins are not held to it.
 - **FR-008** `SEATS_URL` names the address where seats are managed; `{org}` in it becomes the
   id and `{slug}` the address of the organisation. Only org admins see the link.
+- **FR-008a** (added 2026-12-27) With `SEATS_KEY` that page learns who comes, by a ticket that
+  is good once and for five minutes, and may read and set the number of an organisation:
+  [docu/seats.md](../../docu/seats.md). It cannot lift the limit.
 - **FR-009** Mail is optional: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`,
   `SMTP_TLS`, `MAIL_FROM`. Without it there are no codes: a sign-up works at once, and the
   sign-in offers no new password.
@@ -75,5 +78,4 @@ password with a code sent to the address.
 ## Not part of it
 
 - Sending invitations by mail; the link is still handed over by a person.
-- An interface for a shop to set the seats of an organisation.
 - Confirming the addresses of accounts that exist already.

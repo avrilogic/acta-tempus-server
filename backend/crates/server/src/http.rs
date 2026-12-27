@@ -51,6 +51,7 @@ pub fn router(app: &App) -> Router {
     let site_hosts = app.config.site_hosts.clone();
     // Everything with a cookie: the calls and the files.
     let signed_in = acta_files::http::routes(app)
+        .merge(acta_accounts::http::routes(app))
         .fallback_service(rpc)
         .layer(middleware::from_fn_with_state(app.clone(), sign_in))
         .layer(middleware::from_fn_with_state(app.clone(), same_origin));

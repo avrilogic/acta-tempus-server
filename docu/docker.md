@@ -159,6 +159,7 @@ defaults differ ([deploy/windows.md](deploy/windows.md#settings)).
 | `SMTP_TLS`                                 | `starttls`                      | `starttls` (587), `tls` (465) or `off` (25, only for a server on the same machine or network)                                              |
 | `MAIL_FROM`                                | `SMTP_USER`                     | sender, e.g. `ActaTempus <no-reply@example.com>`                                                                                           |
 | `SEATS_URL`                                | –                               | page where the seats of an organisation are managed; `{org}` and `{slug}` are filled in ([below](#mail-and-seats))                         |
+| `SEATS_KEY`                                | –                               | secret shared with that page, at least 32 characters, so that it can set the seats ([seats.md](seats.md))                                  |
 | `SSL_CERT_DIR`                             | the system's                    | directories with CAs for outgoing https, a list; for an internal CA mount it and set e.g. `/etc/ssl/certs:/ca`                             |
 | `SSL_CERT_FILE`                            | the system's                    | the same as one file with all CAs                                                                                                          |
 | `ALLOW_DEMO_SEED`                          | `0`                             | `1`: demo organisation in an empty database, also in production                                                                            |
@@ -188,7 +189,8 @@ How many people an organisation can have is a setting of the platform
 of its own (`/admin/organizations`). Members and open e-mail invitations count. A lower
 number removes nobody. With `SEATS_URL` org admins get a link „Plätze verwalten“ on
 `/settings/users`, for an operator who gives out seats somewhere else, e.g.
-`https://example.com/seats?org={org}`. ActaTempus itself knows no prices and no payments
+`https://example.com/seats?org={org}`. With `SEATS_KEY` that page can also set the number
+itself ([seats.md](seats.md)). ActaTempus itself knows no prices and no payments
 ([specs/023](../specs/023-organizations-sign-up/spec.md)).
 
 ### One domain for the app and the organisations

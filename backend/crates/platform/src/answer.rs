@@ -1,13 +1,14 @@
 //! Refusals over plain HTTP, as SvelteKit's `error()` answers them: JSON with a
 //! `message` for a script, a page for a person who opened the address.
 
-use acta_platform::Error;
 use axum::Json;
 use axum::extract::Request;
 use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Response};
 use http::{HeaderMap, StatusCode, header};
 use serde_json::json;
+
+use crate::Error;
 
 pub struct Refusal(pub Error);
 

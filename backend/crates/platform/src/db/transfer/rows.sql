@@ -45,6 +45,7 @@ insert into notifications (id, user_id, org_id, type, data, created_at) values
   ('n-1', 'u-1', 'org-1', 'invite', '{"name": "Müller"}', 1);
 insert into org_invites (id, org_id, token, role, created_by, created_at) values ('i-1', 'org-1', 'tok', 'member', 'u-1', 1);
 insert into mail_codes (purpose, email, code_hash, tries, expires_at) values ('password', 'a@one.test', 'abc', 2, 1766617200000);
+insert into tickets (id, purpose, content, expires_at) values ('hash', 'seats', '{"org": "org-1"}', 1766617200000);
 insert into platform_settings (key, value, updated_at) values ('text', '"a"', 1), ('flag', 'true', 2), ('null', 'null', 3), ('list', '[1, 2.5, "x"]', 4);
 insert into leave_adjustments (id, user_id, org_id, year, kind, days, effective_on, created_by, created_at) values
   ('la-1', 'u-1', 'org-1', 2026, 'extra', -0.5, 1766617200000, 'u-2', 1),

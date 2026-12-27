@@ -47,6 +47,8 @@ config:
   # Page where the seats of an organisation are managed; {org} and {slug} are
   # filled in. Empty: no link.
   seatsUrl: ''
+  # Lets that page set the number (docu/seats.md): a secret of 32 characters or more.
+  seatsKey: ''
 
 # ── Mail (specs/023) ────────────────────────────────────────────────────────
 # Optional: codes that confirm a sign-up and replace a forgotten password.

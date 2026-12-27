@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use acta_platform::{App, counters};
+use acta_platform::{App, counters, tickets};
 use tokio::time::{Instant, MissedTickBehavior, interval_at};
 use tokio::{select, spawn};
 
@@ -26,6 +26,9 @@ pub fn start(app: &App) {
         }
         if let Err(e) = acta_accounts::mail_codes::prune(&app).await {
             tracing::warn!(error = %e, "expired codes not removed");
+        }
+        if let Err(e) = tickets::prune(&app.db).await {
+            tracing::warn!(error = %e, "expired tickets not removed");
         }
     });
     if app.db.is_sqlite() {

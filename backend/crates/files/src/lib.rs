@@ -6,7 +6,6 @@
 // the trait's `impl Future` return type. That is intended.
 #![allow(refining_impl_trait)]
 
-mod answer;
 pub mod documents;
 pub mod export;
 pub mod exports;

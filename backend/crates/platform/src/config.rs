@@ -6,6 +6,9 @@ use std::path::{Path, PathBuf};
 
 use crate::{Error, Result, db, settings_file};
 
+/// Characters of a key that somebody makes up: nobody guesses 32 random ones.
+const LEAST_KEY: usize = 32;
+
 #[derive(Clone, Debug)]
 pub struct Config {
     pub production: bool,
@@ -46,6 +49,26 @@ pub struct Config {
     /// Where the seats of an organisation are managed, with `{org}` and `{slug}`
     /// to fill in (specs/023 FR-008).
     pub seats_url: Option<String>,
+    /// What that page and this program share, so that it can set the seats
+    /// (docu/seats.md). `None`: `seats_url` is a link and nothing more.
+    pub seats_key: Option<Secret>,
+}
+
+/// A text that cannot be printed.
+#[derive(Clone)]
+pub struct Secret(String);
+
+impl Secret {
+    /// The text itself, for whoever has to send or compare it.
+    pub fn reveal(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for Secret {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("***")
+    }
 }
 
 #[derive(Clone)]
@@ -245,6 +268,15 @@ impl Config {
         {
             problems.push("SEATS_URL must start with http:// or https://".to_owned());
         }
+        let seats_key = Some(get("SEATS_KEY").trim().to_owned()).filter(|key| !key.is_empty()).map(Secret);
+        if let Some(key) = &seats_key {
+            if key.reveal().len() < LEAST_KEY {
+                problems.push(format!("SEATS_KEY needs at least {LEAST_KEY} characters"));
+            }
+            if seats_url.is_none() {
+                problems.push("SEATS_KEY belongs to SEATS_URL".to_owned());
+            }
+        }
 
         let site_hosts = list(&get("SITE_HOSTS"));
         let mut mcp_hosts = list(&get("MCP_HOSTS"));
@@ -292,6 +324,7 @@ impl Config {
             postgate,
             mail,
             seats_url,
+            seats_key,
         };
         if problems.is_empty() {
             Ok(config)
@@ -406,6 +439,17 @@ mod tests {
         }
         assert!(read(&[db, ("SMTP_HOST", "mx.test")]).is_err());
         assert!(read(&[db, ("SEATS_URL", "shop.test")]).is_err());
+    }
+
+    #[test]
+    fn a_key_for_the_seats_is_long_and_stays_out_of_the_log() {
+        let (db, url) = (("DATABASE_URL", "postgres://x"), ("SEATS_URL", "https://shop.test/seats"));
+        let key = ("SEATS_KEY", "0123456789abcdef0123456789abcdef");
+        let config = read(&[db, url, key]).unwrap();
+        assert_eq!(config.seats_key.as_ref().map(Secret::reveal), Some(key.1));
+        assert!(!format!("{config:?}").contains(key.1));
+        assert!(read(&[db, key]).is_err());
+        assert!(read(&[db, url, ("SEATS_KEY", "geheim")]).is_err());
     }
 
     #[test]

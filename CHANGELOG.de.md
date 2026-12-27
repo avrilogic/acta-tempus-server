@@ -20,7 +20,7 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
   bei der Registrierung. Beides gibt es, wo der Betreiber einen Mailserver einträgt.
 - **Plätze:** Betreiber können festlegen, wie viele Personen eine Organisation haben kann. Unter
   **Einstellungen → Mitarbeiter** siehst du dann belegte und freie Plätze. Ohne Vorgabe bleibt es
-  unbegrenzt.
+  unbegrenzt. Auch eine Seite des Betreibers kann die Zahl setzen (`docu/seats.md`).
 
 ### Verbessert
 

@@ -2,6 +2,7 @@
 //! before them as before the calls: each one checks for itself who may.
 
 use acta_agents::agent_reports::{self, report_screenshot, send_person_report};
+use acta_platform::answer::{Refusal, refusals};
 use acta_platform::cookies;
 use acta_platform::db;
 use acta_platform::platform_settings::{get_platform_settings, upload_policy, upload_refusal};
@@ -22,7 +23,6 @@ use http::request::Parts;
 use http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use serde_json::{Map, Value, json};
 
-use crate::answer::{Refusal, refusals};
 use crate::documents::{self, NewDocument};
 use crate::files::{
     Mode, clean_filename, clean_mime_type, document_for, document_target, download_headers,

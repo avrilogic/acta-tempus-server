@@ -14,6 +14,7 @@ doctest = false
 acta-rules.workspace = true
 acta-platform.workspace = true
 argon2.workspace = true
+axum.workspace = true
 base64.workspace = true
 hex.workspace = true
 rand.workspace = true
@@ -29,11 +30,11 @@ sqlx.workspace = true
 subtle.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+url.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }
 acta-platform = { workspace = true, features = ["testdb"] }
-axum.workspace = true
 tower.workspace = true
 
 [build-dependencies]

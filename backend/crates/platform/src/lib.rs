@@ -2,6 +2,7 @@
 //! the signed-in person. See `specs/018-rust-backend/plan.md`.
 
 pub mod access;
+pub mod answer;
 pub mod client;
 pub mod config;
 pub mod cookies;
@@ -21,6 +22,7 @@ pub mod settings_file;
 pub mod storage;
 #[cfg(any(test, feature = "testdb"))]
 pub mod testdb;
+pub mod tickets;
 pub mod zone;
 
 use crate::db::Pool;
