@@ -86,3 +86,6 @@ insert into agent_report_sends (id, report_id, key_id, request_id, at, repeat, a
 insert into agent_report_jobs (report_id, action, next_at, created_at) values ('rep-1', 'create', 1, 1);
 insert into agent_report_updates (report_id, seq, kind, text, at) values ('rep-1', 1, 'reply', 'Danke', 1);
 insert into rate_counters (key, count, expires_at) values ('login:x', 3, 1766700000000);
+insert into computers (key_id, seen_at) values ('k-1', 1766700000000);
+insert into computer_questions (id, key_id, day, asked_by, taken_at, answer, expires_at) values
+  ('ask-1', 'k-1', '2026-12-27', 'Claude', null, '{"Ok":[]}', 1766700000000);
