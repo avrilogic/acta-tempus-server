@@ -18,7 +18,7 @@ Asked and answered on 2026-12-26:
   adapters for the database and for storage, and then SQLite beside PostgreSQL. SQLite is
   the default when I run it without naming a PostgreSQL; the configuration chooses."
   This replaces the premise of the task, that a second data layer is out.
-- **Which licence?** AGPL-3.0.
+- **Which licence?** AGPL-3.0. Since 2026-12-27 FSL-1.1-ALv2 (`LICENSE`).
 - **May CI build the package from the branch once?** Yes.
 
 ## What people get

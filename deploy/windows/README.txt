@@ -52,5 +52,6 @@ Backup
 
     .\acta-tempus.exe backup D:\Backup
 
-Licence: GNU Affero General Public License 3 (LICENSE.txt). ActaTempus comes
-without any warranty. What it contains of others: THIRD-PARTY-NOTICES.txt.
+Licence: Functional Source License 1.1, ALv2 Future License (LICENSE.txt). You
+may use ActaTempus for yourself and in your company, but not sell it as a
+competing product or service. It comes without any warranty. What it contains of others: THIRD-PARTY-NOTICES.txt.

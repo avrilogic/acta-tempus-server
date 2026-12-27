@@ -115,4 +115,14 @@ What they run, and how to add a page, a call or a migration:
 
 ## Licence
 
-[GNU Affero General Public License, version 3](LICENSE).
+[Functional Source License 1.1 with Apache 2.0 as its future licence](LICENSE)
+(FSL-1.1-ALv2). In short:
+
+- You may run ActaTempus, read, change and pass on its source, at home and in a company, and be
+  paid for helping others who use it under this licence.
+- You may not offer it, or something made from it, to others as a commercial product or service
+  that competes with ActaTempus.
+- Two years after it was published, each version is under the Apache License 2.0 as well.
+
+What counts is the text in [LICENSE](LICENSE). What was published before under the AGPL-3.0, the
+releases up to 0.5.0 included, stays under it.

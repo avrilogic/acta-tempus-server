@@ -43,6 +43,10 @@ English and German (process: `docu/release.md`).
 
 ### Improved
 
+- **New licence:** ActaTempus is now under the Functional Source License (FSL-1.1-ALv2). You may
+  still run and change it yourself, in a company, too, but not sell it as a competing product or
+  service. After two years each version becomes Apache 2.0. Versions up to 0.5.0 stay under the
+  AGPL-3.0.
 - **Signing in and signing up** have a new, wider look. From the sign-in, the address of your
   organisation takes you straight to it.
 - **Pauses for programs:** they now see how long the timer has really run, without its pauses.

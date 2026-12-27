@@ -44,6 +44,10 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
 
 ### Verbessert
 
+- **Neue Lizenz:** ActaTempus steht jetzt unter der Functional Source License (FSL-1.1-ALv2). Du
+  darfst es weiter selbst betreiben und ändern, auch in Firmen, aber nicht als Konkurrenzangebot
+  verkaufen. Nach zwei Jahren wird jede Version Apache 2.0. Versionen bis 0.5.0 bleiben unter der
+  AGPL-3.0.
 - **Anmelden und Registrieren** haben ein neues, breiteres Aussehen. Von der Anmeldung kommst du
   über die Adresse deiner Organisation direkt zu ihr.
 - **Pausen für Programme:** Sie sehen jetzt, wie lange der Timer wirklich lief, ohne seine Pausen.
