@@ -30,6 +30,8 @@
 		<li>{i18n.t('programs.claude2')}</li>
 		<li>{i18n.t('programs.claude3')}</li>
 	</ol>
+	<h4>ChatGPT</h4>
+	<p>{i18n.t('programs.chatgpt')}</p>
 	<h4>{i18n.t('programs.claudeCode')}</h4>
 	<div class="line">
 		<code bind:this={command}>{cli}</code>

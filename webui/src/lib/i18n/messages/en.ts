@@ -1725,6 +1725,8 @@ export const en: Record<MessageKey, string> = {
 	'programs.claude1': 'Open',
 	'programs.claude2': 'Add a custom connector and enter the address.',
 	'programs.claude3': 'Click “Connect” and then “Allow” here.',
+	'programs.chatgpt':
+		'Under Plugins, add a custom MCP server with the same address, sign in and click “Allow” here.',
 	'programs.claudeCode': 'Claude Code',
 	'programs.claudeCodeThen': 'Then type /mcp in Claude Code and sign in to actatempus.',
 	'programs.other': 'Other programs',

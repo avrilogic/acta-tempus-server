@@ -1753,6 +1753,8 @@ export const de = {
 	'programs.claude1': 'Öffne',
 	'programs.claude2': 'Füge einen eigenen Connector hinzu und trage die Adresse ein.',
 	'programs.claude3': 'Klicke auf „Verbinden“ und hier auf „Erlauben“.',
+	'programs.chatgpt':
+		'Füge unter Plugins einen eigenen MCP-Server mit derselben Adresse hinzu, melde dich an und klicke hier auf „Erlauben“.',
 	'programs.claudeCode': 'Claude Code',
 	'programs.claudeCodeThen': 'Danach in Claude Code /mcp eingeben und actatempus anmelden.',
 	'programs.other': 'Andere Programme',

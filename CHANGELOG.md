@@ -10,8 +10,8 @@ English and German (process: `docu/release.md`).
 
 ### New
 
-- **Connect Claude without a key:** enter the address of ActaTempus in Claude, sign in in the
-  browser, click “Allow”. Under **Profile → Programs** you see everything that is connected, each
+- **Connect Claude and ChatGPT without a key:** enter the address of ActaTempus there, sign in in
+  the browser, click “Allow”. Under **Profile → Programs** you see everything that is connected, each
   device with its own name, and can disconnect it there. API keys stay for scripts and for
   programs that cannot do this.
 - **Claude knows what you did at the computer:** with ActaTempus Desktop your agent can ask which

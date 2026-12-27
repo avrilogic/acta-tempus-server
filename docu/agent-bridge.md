@@ -43,6 +43,8 @@ signs in and clicks "Erlauben" (specs/024).
 - **Claude** (web, desktop, phone): <https://claude.ai/customize/connectors>, add a custom
   connector, enter the address. Anthropic's servers call it, so it must be reachable from the
   internet.
+- **ChatGPT**: under Plugins, add a custom MCP server with the same address. It must be reachable
+  from the internet, too.
 - **Claude Code**: `claude mcp add --transport http actatempus https://zeit.example.com/mcp`,
   then `/mcp` in Claude Code and sign in.
 - **ActaTempus Desktop** signs in the same way, from its settings.

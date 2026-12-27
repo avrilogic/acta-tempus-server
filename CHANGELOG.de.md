@@ -10,7 +10,7 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
 
 ### Neu
 
-- **Claude ohne Schlüssel verbinden:** Du trägst die Adresse von ActaTempus in Claude ein, meldest
+- **Claude und ChatGPT ohne Schlüssel verbinden:** Du trägst die Adresse von ActaTempus dort ein, meldest
   dich im Browser an und klickst auf „Erlauben“. Unter **Profil → Programme** siehst du alles, was
   verbunden ist, jedes Gerät mit eigenem Namen, und kannst es dort wieder trennen. API-Schlüssel
   bleiben für Skripte und für Programme, die das nicht können.
