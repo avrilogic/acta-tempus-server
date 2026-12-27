@@ -181,6 +181,7 @@ mod tests {
                      alter table documents drop column key_id;
                      alter table api_keys drop column program;
                      alter table organizations drop column seats;
+                     alter table users drop column closed_at;
                      create schema drizzle;
                      create table drizzle.__drizzle_migrations (id serial primary key, hash text not null, created_at bigint);
                      insert into drizzle.__drizzle_migrations (hash, created_at) select 'x', n from generate_series(1, 15) n;",
