@@ -181,6 +181,7 @@ test.describe('Agent bridge in the browser (specs/013)', () => {
 		await page.reload();
 		await settled(page);
 		await expect(row).toContainText('zuletzt benutzt');
+		await page.getByTestId('api-keys-by-hand').locator('summary').click();
 
 		// Edit name and window (retry: a click before hydration goes nowhere).
 		await expect(async () => {

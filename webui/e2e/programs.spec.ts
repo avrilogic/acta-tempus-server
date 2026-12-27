@@ -30,13 +30,14 @@ async function introduce(page: Page, name: string) {
 	return { server, client_id, verifier, ask: `${server.authorization_endpoint}?${query}` };
 }
 
-/** Clicks and catches where the browser is sent. */
+/** Clicks and catches where the browser is sent. It has to arrive there, or the
+ * next page is interrupted by it. */
 async function sentTo(page: Page, testId: string): Promise<URL> {
-	const [request] = await Promise.all([
-		page.waitForRequest((r) => r.url().startsWith(BACK)),
-		page.getByTestId(testId).click()
-	]);
-	return new URL(request.url());
+	const there = (url: URL) => url.href.startsWith(BACK);
+	await page.route(there, (route) => route.fulfill({ body: 'ok' }));
+	await page.getByTestId(testId).click();
+	await page.waitForURL(there);
+	return new URL(page.url());
 }
 
 test.beforeAll(async () => {
