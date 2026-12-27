@@ -520,7 +520,10 @@
 										<div>
 											<div style="font-weight:600;font-size:13px">{r.customer.name}</div>
 											<div style="font-size:11px;color:var(--slate)">
-												{r.customer.city} · {r.projects} Projekt{r.projects !== 1 ? 'e' : ''}
+												{r.customer.city} · {i18n.t(
+													r.projects === 1 ? 'projects.countOne' : 'projects.countMany',
+													{ n: r.projects }
+												)}
 											</div>
 										</div>
 									</div>

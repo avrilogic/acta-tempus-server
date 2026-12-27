@@ -57,6 +57,7 @@ export const de = {
 	'common.role': 'Rolle',
 	'common.organization': 'Organisation',
 	'common.internal': 'Intern',
+	'orgSwitch.failed': 'Wechsel fehlgeschlagen.',
 	'common.discard': 'Verwerfen',
 	'common.change': 'Ändern',
 	'common.details': 'Details',
@@ -249,6 +250,8 @@ export const de = {
 
 	'projects.title': 'Projekte',
 	'projects.new': 'Neues Projekt',
+	'projects.countOne': '{n} Projekt',
+	'projects.countMany': '{n} Projekte',
 	'projects.budget': 'Budget',
 	'projects.status': 'Status',
 	'projects.status.active': 'Aktiv',
@@ -295,6 +298,10 @@ export const de = {
 	'customers.shortName': 'Kürzel',
 	'customers.city': 'Stadt',
 	'customers.color': 'Farbe',
+	'customers.namePlaceholder': 'z. B. Musterkunde GmbH',
+	'customers.cityPlaceholder': 'z. B. München',
+	'customers.countOne': '{n} Kunde',
+	'customers.countMany': '{n} Kunden',
 	'customers.colorHint': 'Wird für Avatar und Karte verwendet',
 	'customers.editTitle': 'Kunde bearbeiten',
 	'customers.deleteTitle': 'Kunde löschen?',
@@ -422,6 +429,7 @@ export const de = {
 		'Optional: Desktop-Capture für diese Organisation aktivieren (Standard: aus).',
 	'settings.save': 'Speichern',
 	'settings.saveColors': 'Farben speichern',
+	'settings.adminsOnly': 'Nur Admins können Einstellungen verwalten',
 	'settings.saved': 'Änderungen wurden gespeichert.',
 	'settings.primaryColor': 'Primärfarbe',
 	'settings.secondaryColor': 'Sekundärfarbe',
@@ -442,6 +450,9 @@ export const de = {
 	'activities.deleteTitle': '„{name}" löschen?',
 	'activities.deleteBody': 'Einträge bleiben; die Tätigkeit wird aus der Auswahl entfernt.',
 	'activities.colorCustom': 'Eigene Farbe',
+	'activities.namePlaceholder': 'z. B. Entwicklung',
+	'activities.countOne': '{n} Tätigkeit',
+	'activities.countMany': '{n} Tätigkeiten',
 
 	'settings.users.title': 'Mitglieder',
 	'settings.users.subtitleCount': '{n} Mitglied(er)',
@@ -551,6 +562,7 @@ export const de = {
 	'attendance.absence.halfDay': 'Halber Tag',
 	'attendance.absence.noteOptional': 'Notiz (optional)',
 	'attendance.absence.submit': 'Eintragen',
+	'attendance.absence.remove': 'Abwesenheit entfernen',
 	'attendance.error.load': 'Fehler beim Laden: {message}',
 	'attendance.businessTripStart': 'Dienstreise starten',
 	'attendance.unresolved.title': 'Stempeluhr nicht beendet',
@@ -558,6 +570,10 @@ export const de = {
 		'Eine offene Session von gestern. Bitte Endzeit setzen oder ignorieren (ArbZG max. 10 h).',
 	'attendance.unresolved.setTime': 'Uhrzeit setzen',
 	'attendance.unresolved.ignore': 'Ignorieren',
+	'attendance.unresolved.tripHint':
+		'Die gesamte Session wird als Dienstreise gewertet und jetzt ausgestempelt.',
+	'attendance.unresolved.ignoreHint':
+		'Die Session wird als ungelöst markiert und in der Auswertung nicht berücksichtigt.',
 	'attendance.unresolved.endTime': 'Endzeit',
 	'attendance.unresolved.apply': 'Übernehmen',
 
@@ -571,6 +587,8 @@ export const de = {
 	'onboarding.welcomeSub.org':
 		'Lege die Grundlagen für dein Team an — Tätigkeiten, Kunden, Projekte und Arbeitszeit.',
 	'onboarding.stepsPreview': 'Tätigkeiten → Kunde → Projekt → Arbeitszeit',
+	'onboarding.progress': 'Fortschritt',
+	'onboarding.existing': 'Bereits vorhanden',
 	'onboarding.start': "Los geht's",
 	'onboarding.skip': 'Später einrichten',
 	'onboarding.step.welcome': 'Willkommen',
@@ -581,8 +599,20 @@ export const de = {
 	'onboarding.step.done': 'Fertig',
 	'onboarding.activities.empty': 'Noch keine Tätigkeiten — lege mindestens eine an.',
 	'onboarding.customer.firstTitle': 'Erster Kunde',
+	'onboarding.customer.hint': 'Wer ist dein Auftraggeber? Du kannst später weitere Kunden anlegen.',
+	'onboarding.customer.existingHint':
+		'Du kannst einen weiteren Kunden anlegen oder mit den vorhandenen fortfahren.',
+	'onboarding.customer.namePlaceholder': 'z. B. Muster GmbH',
+	'onboarding.customer.shortPlaceholder': 'MG',
 	'onboarding.project.firstTitle': 'Erstes Projekt',
+	'onboarding.project.hint':
+		'Worauf buchst du deine Zeit? Ein Projekt verknüpft Zeiteinträge mit einem Kunden.',
+	'onboarding.project.pickCustomer': 'Kunde wählen',
+	'onboarding.worktime.hint': 'Wie viele Stunden pro Woche arbeitest du — und an welchen Tagen?',
 	'onboarding.done.title': 'Alles bereit!',
+	'onboarding.done.hint':
+		'Dein Grundsetup ist abgeschlossen. Du kannst jetzt auf dem Dashboard deine erste Zeit buchen.',
+	'onboarding.done.worktime': '{h} h/Woche, {n} Arbeitstage',
 	'onboarding.done.goDashboard': 'Zum Dashboard',
 	'onboarding.error.minActivity': 'Bitte mindestens eine Tätigkeit anlegen.',
 
@@ -600,9 +630,15 @@ export const de = {
 	'quickSearch.nav.newEntry': 'Neue Buchung',
 	'quickSearch.nav.newEntrySub': 'Zeiteintrag erfassen',
 	'quickSearch.footer.navigate': '↑↓ navigieren · Esc schließen',
+	'quickSearch.footer.project': '↵ Projekt öffnen · B Buchung · T Timer',
+	'quickSearch.footer.customer': '↵ Projekte des Kunden anzeigen',
+	'quickSearch.footer.newEntry': '↵ Buchungsdialog öffnen',
+	'quickSearch.footer.open': '↵ öffnen · Esc schließen',
 
 	'errors.notFound': 'Nicht gefunden',
 	'errors.generic': 'Etwas ist schiefgelaufen',
+	'errors.offline': 'Der Server ist nicht erreichbar.',
+	'errors.failed': 'Das hat nicht geklappt.',
 
 	'stopwatch.start': 'Start',
 	'stopwatch.pause': 'Pause',
@@ -1056,6 +1092,7 @@ export const de = {
 	'members.manageSeats': 'Plätze verwalten',
 	'members.you': '(du)',
 	'members.contractsHint': 'Arbeitsverträge verwalten',
+	'members.notSolo': 'Solo-Konten haben keine Mitgliederverwaltung.',
 	'members.sharedAccount':
 		'Das Konto gehört auch zu anderen Organisationen – das Passwort ändert nur die Person selbst.',
 	'members.invitesTitle': 'Offene Einladungen',
@@ -1408,6 +1445,7 @@ export const de = {
 	// Working time and task timer as one flow (specs/012)
 	'timer.switch.done': 'Gewechselt zu {project} — {previous} gebucht ({duration})',
 	'timer.switch.undoGone': 'Rückgängig ist nicht mehr möglich.',
+	'timer.failed': 'Timer-Aktion fehlgeschlagen',
 	'timer.switch.pick': 'Zu einem anderen Projekt wechseln',
 	'timer.switch.withDetails': 'Wechseln mit Details…',
 	'timer.dialog.switchTitle': 'Zur nächsten Aufgabe wechseln',

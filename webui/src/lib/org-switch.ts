@@ -3,6 +3,7 @@ import { toast } from 'svelte-sonner';
 import { errorMessage } from './api.js';
 import { switchOrg } from './calls/accounts.js';
 import { clearFrame } from './frame.js';
+import { i18n } from './i18n/index.js';
 import { refreshAll } from './refresh.svelte.js';
 
 /**
@@ -25,7 +26,7 @@ export async function switchOrganization(orgId: string, to = '/'): Promise<boole
 	try {
 		await switchOrg(orgId);
 	} catch (err) {
-		toast.error(errorMessage(err, 'Wechsel fehlgeschlagen.'));
+		toast.error(errorMessage(err, i18n.t('orgSwitch.failed')));
 		return false;
 	}
 	await openOrganization(to);

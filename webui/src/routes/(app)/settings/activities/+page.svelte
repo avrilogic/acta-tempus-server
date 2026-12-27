@@ -157,7 +157,7 @@
 							{...props}
 							id="act-name"
 							bind:value={$activityData.name}
-							placeholder="z. B. Entwicklung"
+							placeholder={i18n.t('activities.namePlaceholder')}
 						/>
 					{/snippet}
 				</Form.Control>

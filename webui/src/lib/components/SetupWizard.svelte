@@ -207,7 +207,7 @@
 		</div>
 
 		{#if step > 0}
-			<div class="steps" aria-label="Fortschritt">
+			<div class="steps" aria-label={i18n.t('onboarding.progress')}>
 				{#each [1, 2, 3, 4, 5] as n (n)}
 					<div
 						class={[
@@ -285,7 +285,7 @@
 								type="color"
 								bind:value={$activityData.color}
 								class="color-picker"
-								aria-label="Farbe"
+								aria-label={i18n.t('customers.color')}
 							/>
 						{/snippet}
 					</Form.Control>
@@ -301,7 +301,7 @@
 						class="color-preset"
 						style="background:{c}"
 						onclick={() => activityFormApi.form.update((d) => ({ ...d, color: c }))}
-						aria-label="Farbe"
+						aria-label={i18n.t('customers.color')}
 					></button>
 				{/each}
 			</div>
@@ -313,18 +313,18 @@
 			</div>
 		{:else if step === 2}
 			<h2>{i18n.t('onboarding.customer.firstTitle')}</h2>
-			<p class="hint">Wer ist dein Auftraggeber? Du kannst später weitere Kunden anlegen.</p>
+			<p class="hint">{i18n.t('onboarding.customer.hint')}</p>
 
 			{#if customers.length > 0}
 				<div class="existing-box">
-					<p class="existing-box__title">Bereits vorhanden</p>
+					<p class="existing-box__title">{i18n.t('onboarding.existing')}</p>
 					<ul class="chip-list">
 						{#each customers as c (c.id)}
 							<li class="chip" style="--chip-color: {c.color}">{c.name}</li>
 						{/each}
 					</ul>
 					<p class="hint">
-						Du kannst einen weiteren Kunden anlegen oder mit den vorhandenen fortfahren.
+						{i18n.t('onboarding.customer.existingHint')}
 					</p>
 				</div>
 			{/if}
@@ -335,7 +335,11 @@
 						<Form.Control>
 							{#snippet children({ props })}
 								<Form.Label>{i18n.t('customers.name')} *</Form.Label>
-								<Input {...props} bind:value={$customerData.name} placeholder="z. B. Muster GmbH" />
+								<Input
+									{...props}
+									bind:value={$customerData.name}
+									placeholder={i18n.t('onboarding.customer.namePlaceholder')}
+								/>
 							{/snippet}
 						</Form.Control>
 						<Form.FieldErrors />
@@ -350,7 +354,7 @@
 									<Input
 										{...props}
 										bind:value={$customerData.shortName}
-										placeholder="MG"
+										placeholder={i18n.t('onboarding.customer.shortPlaceholder')}
 										maxlength={4}
 									/>
 								{/snippet}
@@ -398,12 +402,12 @@
 		{:else if step === 3}
 			<h2>{i18n.t('onboarding.project.firstTitle')}</h2>
 			<p class="hint">
-				Worauf buchst du deine Zeit? Ein Projekt verknüpft Zeiteinträge mit einem Kunden.
+				{i18n.t('onboarding.project.hint')}
 			</p>
 
 			{#if projects.length > 0}
 				<div class="existing-box">
-					<p class="existing-box__title">Bereits vorhanden</p>
+					<p class="existing-box__title">{i18n.t('onboarding.existing')}</p>
 					<ul class="chip-list">
 						{#each projects as p (p.id)}
 							<li class="chip">{p.title}</li>
@@ -440,7 +444,7 @@
 									{#snippet children({ props })}
 										<Form.Label>{i18n.t('projects.customer')} *</Form.Label>
 										<Select.Trigger {...props} class="w-full">
-											<Select.Value placeholder="Kunde wählen" />
+											<Select.Value placeholder={i18n.t('onboarding.project.pickCustomer')} />
 										</Select.Trigger>
 									{/snippet}
 								</Form.Control>
@@ -466,7 +470,7 @@
 			</form>
 		{:else if step === 4}
 			<h2>{i18n.t('onboarding.step.worktime')}</h2>
-			<p class="hint">Wie viele Stunden pro Woche arbeitest du — und an welchen Tagen?</p>
+			<p class="hint">{i18n.t('onboarding.worktime.hint')}</p>
 
 			<form method="POST" {@attach worktimeEnhance}>
 				<WorktimeFields
@@ -487,15 +491,29 @@
 		{:else if step === 5}
 			<h2>{i18n.t('onboarding.done.title')}</h2>
 			<p class="hint">
-				Dein Grundsetup ist abgeschlossen. Du kannst jetzt auf dem Dashboard deine erste Zeit
-				buchen.
+				{i18n.t('onboarding.done.hint')}
 			</p>
 			<ul class="summary">
-				<li>{activities.length} Tätigkeit{activities.length !== 1 ? 'en' : ''}</li>
-				<li>{customers.length} Kunde{customers.length !== 1 ? 'n' : ''}</li>
-				<li>{projects.length} Projekt{projects.length !== 1 ? 'e' : ''}</li>
 				<li>
-					{$worktimeData.weeklyHoursTarget} h/Woche, {$worktimeData.workDays.length} Arbeitstage
+					{i18n.t(activities.length === 1 ? 'activities.countOne' : 'activities.countMany', {
+						n: activities.length
+					})}
+				</li>
+				<li>
+					{i18n.t(customers.length === 1 ? 'customers.countOne' : 'customers.countMany', {
+						n: customers.length
+					})}
+				</li>
+				<li>
+					{i18n.t(projects.length === 1 ? 'projects.countOne' : 'projects.countMany', {
+						n: projects.length
+					})}
+				</li>
+				<li>
+					{i18n.t('onboarding.done.worktime', {
+						h: i18n.formatNumber($worktimeData.weeklyHoursTarget),
+						n: $worktimeData.workDays.length
+					})}
 				</li>
 			</ul>
 

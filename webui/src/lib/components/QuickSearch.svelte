@@ -15,7 +15,7 @@
 		open = $bindable(false),
 		projects = [],
 		customers = [],
-		orgName = 'Intern',
+		orgName = i18n.t('common.internal'),
 		onNewEntry
 	}: {
 		open?: boolean;
@@ -112,10 +112,10 @@
 
 	const footerHint = $derived.by(() => {
 		if (!activeItem) return i18n.t('quickSearch.footer.navigate');
-		if (activeItem.kind === 'project') return '↵ Projekt öffnen · B Buchung · T Timer';
-		if (activeItem.kind === 'customer') return '↵ Projekte des Kunden anzeigen';
-		if (activeItem.id === 'nav-new') return '↵ Buchungsdialog öffnen';
-		return '↵ öffnen · Esc schließen';
+		if (activeItem.kind === 'project') return i18n.t('quickSearch.footer.project');
+		if (activeItem.kind === 'customer') return i18n.t('quickSearch.footer.customer');
+		if (activeItem.id === 'nav-new') return i18n.t('quickSearch.footer.newEntry');
+		return i18n.t('quickSearch.footer.open');
 	});
 
 	function close() {
@@ -367,9 +367,10 @@
 								<span class="quick-search__label">
 									<span class="quick-search__title">{item.customer.name}</span>
 									<span class="quick-search__sub">
-										{item.customer.city} · {item.projectCount} Projekt{item.projectCount === 1
-											? ''
-											: 'e'}
+										{item.customer.city} · {i18n.t(
+											item.projectCount === 1 ? 'projects.countOne' : 'projects.countMany',
+											{ n: item.projectCount }
+										)}
 									</span>
 								</span>
 								<span class="quick-search__badge">{i18n.t('quickSearch.badge.customer')}</span>

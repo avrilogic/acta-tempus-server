@@ -26,6 +26,7 @@ import { DocumentsService, OrgService, ScreenshotsService } from './gen/acta/fil
 import { HolidaysService } from './gen/acta/leave/v1/holidays_pb.js';
 import { LeaveService } from './gen/acta/leave/v1/leave_pb.js';
 import { SetupService, SignUpService } from './gen/acta/signup/v1/signup_pb.js';
+import { i18n } from './i18n/index.js';
 import {
 	AttendanceService,
 	NotificationRemindersService,
@@ -101,8 +102,8 @@ export const worktimeSpecialDays = createClient(WorktimeSpecialDaysService, tran
 export function errorText(err: unknown): string {
 	const e = ConnectError.from(err);
 	// The browser's own words for "no connection" help nobody.
-	if (e.cause instanceof TypeError) return 'Der Server ist nicht erreichbar.';
-	return e.rawMessage || 'Das hat nicht geklappt.';
+	if (e.cause instanceof TypeError) return i18n.t('errors.offline');
+	return e.rawMessage || i18n.t('errors.failed');
 }
 
 /** Message of a failed call, for display; `fallback` when it has none. */

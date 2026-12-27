@@ -733,7 +733,7 @@
 												onclick={() => change(() => deleteAbsence(day.absence!.id))}
 												disabled={busy}
 												style="background:none;border:none;cursor:pointer;color:var(--mute);padding:3px;border-radius:3px;display:flex"
-												title="Abwesenheit entfernen"
+												title={i18n.t('attendance.absence.remove')}
 												onmouseenter={(e) =>
 													((e.currentTarget as HTMLElement).style.color = 'var(--danger)')}
 												onmouseleave={(e) =>

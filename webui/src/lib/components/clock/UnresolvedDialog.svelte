@@ -121,13 +121,13 @@
 				<div
 					style="background:var(--paper);border-radius:var(--r-2);padding:12px;margin-bottom:16px;font-size:12px;color:var(--slate)"
 				>
-					Die gesamte Session wird als Dienstreise gewertet und jetzt ausgestempelt.
+					{i18n.t('attendance.unresolved.tripHint')}
 				</div>
 			{:else}
 				<div
 					style="background:#fff7ed;border-radius:var(--r-2);padding:12px;margin-bottom:16px;font-size:12px;color:#92400e"
 				>
-					Die Session wird als ungelöst markiert und in der Auswertung nicht berücksichtigt.
+					{i18n.t('attendance.unresolved.ignoreHint')}
 				</div>
 			{/if}
 

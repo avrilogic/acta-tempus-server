@@ -1,5 +1,6 @@
 import { Code, ConnectError } from '@connectrpc/connect';
 import { errorMessage } from '#lib/api.js';
+import { i18n } from '#lib/i18n/index.js';
 import {
 	getTimer,
 	liveEvents,
@@ -39,7 +40,7 @@ function apply(snapshot: Snapshot) {
 }
 
 function showError(err: unknown) {
-	_error = errorMessage(err, 'Timer-Aktion fehlgeschlagen');
+	_error = errorMessage(err, i18n.t('timer.failed'));
 	clearTimeout(_errorTimer);
 	_errorTimer = setTimeout(() => (_error = null), 5000);
 }
@@ -166,7 +167,7 @@ export const stopwatch = {
 	/** Takes the last switch back (R3); throws when that is no longer possible. */
 	async undoSwitch(): Promise<void> {
 		const t = _timer;
-		if (!t) throw new Error('Rückgängig ist nicht mehr möglich.');
+		if (!t) throw new Error(i18n.t('timer.switch.undoGone'));
 		try {
 			const result = await undoSwitch(t.version);
 			_timer = null; // the restored state may carry any version

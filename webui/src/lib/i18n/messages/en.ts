@@ -59,6 +59,7 @@ export const en: Record<MessageKey, string> = {
 	'common.role': 'Role',
 	'common.organization': 'Organization',
 	'common.internal': 'Internal',
+	'orgSwitch.failed': 'Switching failed.',
 	'common.discard': 'Discard',
 	'common.change': 'Change',
 	'common.details': 'Details',
@@ -250,6 +251,8 @@ export const en: Record<MessageKey, string> = {
 
 	'projects.title': 'Projects',
 	'projects.new': 'New project',
+	'projects.countOne': '{n} project',
+	'projects.countMany': '{n} projects',
 	'projects.budget': 'Budget',
 	'projects.status': 'Status',
 	'projects.status.active': 'Active',
@@ -296,6 +299,10 @@ export const en: Record<MessageKey, string> = {
 	'customers.shortName': 'Short name',
 	'customers.city': 'City',
 	'customers.color': 'Color',
+	'customers.namePlaceholder': 'e.g. Sample Ltd',
+	'customers.cityPlaceholder': 'e.g. London',
+	'customers.countOne': '{n} customer',
+	'customers.countMany': '{n} customers',
 	'customers.colorHint': 'Used for avatar and card',
 	'customers.editTitle': 'Edit customer',
 	'customers.deleteTitle': 'Delete customer?',
@@ -420,6 +427,7 @@ export const en: Record<MessageKey, string> = {
 		'Optional: enable desktop capture for this organization (default: off).',
 	'settings.save': 'Save',
 	'settings.saveColors': 'Save colors',
+	'settings.adminsOnly': 'Only admins can manage settings',
 	'settings.saved': 'Changes saved.',
 	'settings.primaryColor': 'Primary color',
 	'settings.secondaryColor': 'Secondary color',
@@ -440,6 +448,9 @@ export const en: Record<MessageKey, string> = {
 	'activities.deleteTitle': 'Delete “{name}”?',
 	'activities.deleteBody': 'Entries remain; the activity will be removed from selection.',
 	'activities.colorCustom': 'Custom color',
+	'activities.namePlaceholder': 'e.g. Development',
+	'activities.countOne': '{n} activity',
+	'activities.countMany': '{n} activities',
 
 	'settings.users.title': 'Members',
 	'settings.users.subtitleCount': '{n} member(s)',
@@ -547,6 +558,7 @@ export const en: Record<MessageKey, string> = {
 	'attendance.absence.halfDay': 'Half day',
 	'attendance.absence.noteOptional': 'Note (optional)',
 	'attendance.absence.submit': 'Submit',
+	'attendance.absence.remove': 'Remove absence',
 	'attendance.error.load': 'Error loading: {message}',
 	'attendance.businessTripStart': 'Start business trip',
 	'attendance.unresolved.title': 'Time clock not ended',
@@ -554,6 +566,10 @@ export const en: Record<MessageKey, string> = {
 		'An open session from yesterday. Set end time or ignore (max. 10 h working time).',
 	'attendance.unresolved.setTime': 'Set time',
 	'attendance.unresolved.ignore': 'Ignore',
+	'attendance.unresolved.tripHint':
+		'The whole session counts as a business trip and is clocked out now.',
+	'attendance.unresolved.ignoreHint':
+		'The session is marked as unresolved and left out of the reports.',
 	'attendance.unresolved.endTime': 'End time',
 	'attendance.unresolved.apply': 'Apply',
 
@@ -567,6 +583,8 @@ export const en: Record<MessageKey, string> = {
 	'onboarding.welcomeSub.org':
 		'Set up the basics for your team — activities, customers, projects, and work time.',
 	'onboarding.stepsPreview': 'Activities → Customer → Project → Work time',
+	'onboarding.progress': 'Progress',
+	'onboarding.existing': 'Already there',
 	'onboarding.start': "Let's go",
 	'onboarding.skip': 'Set up later',
 	'onboarding.step.welcome': 'Welcome',
@@ -577,8 +595,20 @@ export const en: Record<MessageKey, string> = {
 	'onboarding.step.done': 'Done',
 	'onboarding.activities.empty': 'No activities yet — create at least one.',
 	'onboarding.customer.firstTitle': 'First customer',
+	'onboarding.customer.hint': 'Who do you work for? You can add more customers later.',
+	'onboarding.customer.existingHint':
+		'You can add another customer or go on with the ones you have.',
+	'onboarding.customer.namePlaceholder': 'e.g. Sample Ltd',
+	'onboarding.customer.shortPlaceholder': 'SL',
 	'onboarding.project.firstTitle': 'First project',
+	'onboarding.project.hint':
+		'What do you spend your time on? A project links time entries to a customer.',
+	'onboarding.project.pickCustomer': 'Select a customer',
+	'onboarding.worktime.hint': 'How many hours a week do you work — and on which days?',
 	'onboarding.done.title': 'All set!',
+	'onboarding.done.hint':
+		'The basics are set up. You can now log your first time on the dashboard.',
+	'onboarding.done.worktime': '{h} h/week, {n} working days',
 	'onboarding.done.goDashboard': 'Go to dashboard',
 	'onboarding.error.minActivity': 'Please create at least one activity.',
 
@@ -596,9 +626,15 @@ export const en: Record<MessageKey, string> = {
 	'quickSearch.nav.newEntry': 'New entry',
 	'quickSearch.nav.newEntrySub': 'Log time entry',
 	'quickSearch.footer.navigate': '↑↓ navigate · Esc close',
+	'quickSearch.footer.project': '↵ open project · B entry · T timer',
+	'quickSearch.footer.customer': '↵ show the customer’s projects',
+	'quickSearch.footer.newEntry': '↵ open the entry dialog',
+	'quickSearch.footer.open': '↵ open · Esc close',
 
 	'errors.notFound': 'Not found',
 	'errors.generic': 'Something went wrong',
+	'errors.offline': 'The server cannot be reached.',
+	'errors.failed': 'That did not work.',
 
 	'stopwatch.start': 'Start',
 	'stopwatch.pause': 'Pause',
@@ -1038,6 +1074,7 @@ export const en: Record<MessageKey, string> = {
 	'members.manageSeats': 'Manage seats',
 	'members.you': '(you)',
 	'members.contractsHint': 'Manage work contracts',
+	'members.notSolo': 'Solo accounts have no members to manage.',
 	'members.sharedAccount':
 		'The account also belongs to other organisations — only its owner can change the password.',
 	'members.invitesTitle': 'Open invitations',
@@ -1383,6 +1420,7 @@ export const en: Record<MessageKey, string> = {
 	// Working time and task timer as one flow (specs/012)
 	'timer.switch.done': 'Switched to {project} — {previous} booked ({duration})',
 	'timer.switch.undoGone': 'Undo is no longer possible.',
+	'timer.failed': 'The timer did not take that',
 	'timer.switch.pick': 'Switch to another project',
 	'timer.switch.withDetails': 'Switch with details…',
 	'timer.dialog.switchTitle': 'Switch to the next task',

@@ -282,7 +282,7 @@
 						<Input
 							{...props}
 							bind:value={$customerData.name}
-							placeholder="z. B. Musterkunde GmbH"
+							placeholder={i18n.t('customers.namePlaceholder')}
 						/>
 					{/snippet}
 				</Form.Control>
@@ -308,7 +308,11 @@
 					<Form.Control>
 						{#snippet children({ props })}
 							<Form.Label>{i18n.t('customers.city')}</Form.Label>
-							<Input {...props} bind:value={$customerData.city} placeholder="z. B. München" />
+							<Input
+								{...props}
+								bind:value={$customerData.city}
+								placeholder={i18n.t('customers.cityPlaceholder')}
+							/>
 						{/snippet}
 					</Form.Control>
 					<Form.FieldErrors />
