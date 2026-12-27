@@ -35,6 +35,12 @@ English and German (process: `docu/release.md`).
   organisation takes you straight to it.
 - **Pauses for programs:** they now see how long the timer has really run, without its pauses.
 
+### Fixed
+
+- **Dates and hours in English:** the dashboard, the time grid, working time, customers, projects,
+  team, contracts and screenshots showed German dates and decimal commas in the English interface,
+  too. They now follow the chosen language.
+
 ## [0.5.0] – 2026-12-26
 
 ### New

@@ -5,7 +5,7 @@
 	import EntryMenuButton from '#lib/components/entries/EntryMenuButton.svelte';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { getContext } from 'svelte';
-	import { formatHoursShort, formatHM, getISOWeek, getMonday, sameDay } from '#lib/utils.js';
+	import { formatHM, getISOWeek, getMonday, sameDay } from '#lib/utils.js';
 	import type { TimeEntry } from '#lib/types.js';
 	import { errorText } from '#lib/api.js';
 	import { listEntries } from '#lib/calls/entries.js';
@@ -149,7 +149,7 @@
 		<div class="stat-strip__item">
 			<span class="stat-strip__label">{i18n.t('time.targetActual', { n: isoWeek })}</span>
 			<span class="stat-strip__value">
-				{formatHoursShort(weekTotal)}<span class="unit">h</span>
+				{i18n.formatHoursShort(weekTotal)}<span class="unit">h</span>
 			</span>
 			<span class="stat-strip__meta">{i18n.t('time.targetHours', { h: 40 })}</span>
 		</div>
@@ -159,7 +159,7 @@
 				{monthNames[data.today.getMonth()]}
 			</span>
 			<span class="stat-strip__value">
-				{formatHoursShort(data.monthSec)}<span class="unit">h</span>
+				{i18n.formatHoursShort(data.monthSec)}<span class="unit">h</span>
 			</span>
 			<span class="stat-strip__meta">{i18n.t('time.monthRunning')}</span>
 		</div>
@@ -167,7 +167,7 @@
 			<span class="stat-strip__label">{i18n.t('time.bookingsThisWeek')}</span>
 			<span class="stat-strip__value">{weekEntries.length}</span>
 			<span class="stat-strip__meta">
-				{i18n.t('time.billableHours', { h: formatHoursShort(billableSec) })}
+				{i18n.t('time.billableHours', { h: i18n.formatHoursShort(billableSec) })}
 			</span>
 		</div>
 	</div>

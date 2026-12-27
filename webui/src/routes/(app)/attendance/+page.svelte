@@ -56,7 +56,7 @@
 		return sec > 0 ? 'var(--green,#166534)' : sec < 0 ? 'var(--danger,#dc2626)' : 'var(--slate)';
 	}
 	function dateLabel(d: Date) {
-		return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+		return i18n.formatWeekdayDay(d);
 	}
 	function absenceLabel(type: string, kind?: string) {
 		void i18n.locale;
@@ -231,7 +231,7 @@
 				data.days.filter((d) => localDateKey(getMonday(d.date)) === week)
 			),
 			balance(
-				now.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }),
+				i18n.formatMonthYear(now),
 				data.days.filter((d) => localDateKey(d.date).startsWith(month))
 			)
 		];

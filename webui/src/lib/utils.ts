@@ -29,13 +29,6 @@ export const formatHM = (sec: number) => {
 	return `${pad(h)}:${pad(m)}`;
 };
 
-export const formatHoursShort = (sec: number) => {
-	const h = sec / 3600;
-	if (h === 0) return '—';
-	if (h >= 10) return h.toFixed(1).replace('.', ',');
-	return h.toFixed(2).replace('.', ',');
-};
-
 /** Local calendar date YYYY-MM-DD (not UTC). */
 export function localDateKey(date: Date): string {
 	const y = date.getFullYear();
@@ -52,37 +45,6 @@ export function localDateKey(date: Date): string {
 export function remainingTargetSec(day: { targetSec: number; creditSec: number }): number {
 	return Math.max(0, day.targetSec - day.creditSec);
 }
-
-export const WEEKDAYS_DE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-export const WEEKDAYS_DE_LONG = [
-	'Sonntag',
-	'Montag',
-	'Dienstag',
-	'Mittwoch',
-	'Donnerstag',
-	'Freitag',
-	'Samstag'
-];
-export const MONTHS_DE = [
-	'Januar',
-	'Februar',
-	'März',
-	'April',
-	'Mai',
-	'Juni',
-	'Juli',
-	'August',
-	'September',
-	'Oktober',
-	'November',
-	'Dezember'
-];
-
-export const formatDate = (dt: Date) =>
-	`${pad(dt.getDate())}.${pad(dt.getMonth() + 1)}.${dt.getFullYear()}`;
-export const formatDateLong = (dt: Date) =>
-	`${WEEKDAYS_DE_LONG[dt.getDay()]}, ${dt.getDate()}. ${MONTHS_DE[dt.getMonth()]} ${dt.getFullYear()}`;
-export const formatTime = (dt: Date) => `${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
 
 export const getISOWeek = (date: Date) => {
 	const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));

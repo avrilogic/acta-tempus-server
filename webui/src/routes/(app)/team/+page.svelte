@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { formatHoursShort } from '#lib/utils.js';
 	import { i18n } from '#lib/i18n/index.js';
 
 	let { data } = $props();
@@ -33,7 +32,7 @@
 						{i18n.t('team.totalHours')}
 					</div>
 					<div style="font-family:var(--font-mono);font-size:22px;font-weight:700">
-						{formatHoursShort(data.spentByUser[user.id] ?? 0)} h
+						{i18n.formatHoursShort(data.spentByUser[user.id] ?? 0)} h
 					</div>
 				</div>
 			</div>

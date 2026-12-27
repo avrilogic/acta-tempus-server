@@ -13,7 +13,7 @@
 	import { toTimeInput } from '#lib/datetime.js';
 	import { noFill } from '#lib/no-fill.js';
 	import type { TimerDialogRequest } from '#lib/appstate.svelte.js';
-	import { formatHMS, formatHM, formatHoursShort, getISOWeek } from '#lib/utils.js';
+	import { formatHMS, formatHM, getISOWeek } from '#lib/utils.js';
 	import { attendance } from '#lib/attendance.svelte.js';
 	import type { Project, TimeEntry } from '#lib/types.js';
 	import AgentMarker from '#lib/components/agent/AgentMarker.svelte';
@@ -197,7 +197,7 @@
 				{#if todaySecTotal > 0}
 					{i18n.t('dashboard.greeting', {
 						name: data.currentUser?.firstName ?? '',
-						hours: formatHoursShort(todaySecTotal)
+						hours: i18n.formatHoursShort(todaySecTotal)
 					})}
 				{:else}
 					{i18n.t('dashboard.greetingEmpty', {
@@ -444,14 +444,16 @@
 	<div class="grid-4 grid" style="margin-bottom:var(--s-6)">
 		<div class="kpi">
 			<div class="kpi__label">{i18n.t('dashboard.title')}</div>
-			<div class="kpi__value">{formatHoursShort(todaySecTotal)}<span class="unit">h</span></div>
+			<div class="kpi__value">
+				{i18n.formatHoursShort(todaySecTotal)}<span class="unit">h</span>
+			</div>
 			<div class="kpi__delta">
 				{i18n.t('dashboard.kpi.bookings', { n: data.entries.length })}
 			</div>
 		</div>
 		<div class="kpi">
 			<div class="kpi__label">{i18n.t('dashboard.kpi.thisWeek', { n: isoWeek })}</div>
-			<div class="kpi__value">{formatHoursShort(data.weekSec)}<span class="unit">h</span></div>
+			<div class="kpi__value">{i18n.formatHoursShort(data.weekSec)}<span class="unit">h</span></div>
 			<div class="kpi__delta">
 				{Math.round((data.weekSec / (40 * 3600)) * 100)}{i18n.t('dashboard.kpi.ofTarget', {
 					h: 40
@@ -460,12 +462,16 @@
 		</div>
 		<div class="kpi">
 			<div class="kpi__label">{monthLabel}</div>
-			<div class="kpi__value">{formatHoursShort(data.monthSec)}<span class="unit">h</span></div>
+			<div class="kpi__value">
+				{i18n.formatHoursShort(data.monthSec)}<span class="unit">h</span>
+			</div>
 			<div class="kpi__delta">{i18n.t('dashboard.kpi.month')}</div>
 		</div>
 		<div class="kpi">
 			<div class="kpi__label">{i18n.t('dashboard.kpi.billableToday')}</div>
-			<div class="kpi__value">{formatHoursShort(todayBillableSec)}<span class="unit">h</span></div>
+			<div class="kpi__value">
+				{i18n.formatHoursShort(todayBillableSec)}<span class="unit">h</span>
+			</div>
 			<div class="kpi__delta">
 				{todaySecTotal > 0 ? Math.round((todayBillableSec / todaySecTotal) * 100) : 0}{i18n.t(
 					'dashboard.kpi.percentBillable'
@@ -523,7 +529,7 @@
 											<AgentMarker via={entry.agentVia} />
 										</div>
 									</div>
-									<div class="entry__dur">{formatHoursShort(entry.durationSec)} h</div>
+									<div class="entry__dur">{i18n.formatHoursShort(entry.durationSec)} h</div>
 									<div class="entry__actions">
 										<button
 											class="btn btn--icon btn--sm btn--ghost"
@@ -607,7 +613,7 @@
 										<span style="font-size:13px;font-weight:600">{project.title}</span>
 									</div>
 									<span style="font-family:var(--font-mono);font-size:12px;color:var(--slate)">
-										{formatHoursShort(sec)} h
+										{i18n.formatHoursShort(sec)} h
 									</span>
 								</div>
 								<div class="prog">

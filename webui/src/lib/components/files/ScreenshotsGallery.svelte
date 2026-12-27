@@ -50,12 +50,7 @@
 	const screenshotsByDay = $derived(() => {
 		const map = new Map<string, Screenshot[]>();
 		for (const sc of screenshots) {
-			const day = new Date(sc.capturedAt).toLocaleDateString('de-DE', {
-				weekday: 'long',
-				day: 'numeric',
-				month: 'long',
-				year: 'numeric'
-			});
+			const day = i18n.formatDateLong(new Date(sc.capturedAt));
 			(map.get(day) ?? (map.set(day, []), map.get(day)!)).push(sc);
 		}
 		return [...map.entries()];
@@ -197,7 +192,7 @@
 	}
 
 	function formatTime(ts: number) {
-		return new Date(ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+		return i18n.formatTime(new Date(ts));
 	}
 </script>
 
@@ -483,10 +478,7 @@
 							{formatTime(lightboxSc.capturedAt)}
 						</span>
 						<span style="font-size:11px;color:rgba(255,255,255,0.45)">
-							{new Date(lightboxSc.capturedAt).toLocaleDateString('de-DE', {
-								day: 'numeric',
-								month: 'long'
-							})}
+							{i18n.formatDayMonthLong(new Date(lightboxSc.capturedAt))}
 							· {lightboxIdx + 1}/{lightboxList.length}
 						</span>
 					</div>

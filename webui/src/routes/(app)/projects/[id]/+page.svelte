@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import AgentMarker from '#lib/components/agent/AgentMarker.svelte';
 	import { getContext } from 'svelte';
-	import { formatHoursShort, formatHM, formatDate } from '#lib/utils.js';
+	import { formatHM } from '#lib/utils.js';
 	import type { TimeEntry } from '#lib/types.js';
 	import { page } from '$app/state';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -119,7 +119,9 @@
 			</div>
 			<div class="kpi">
 				<div class="kpi__label">{i18n.t('projects.detail.billable')}</div>
-				<div class="kpi__value">{formatHoursShort(billableSec)}<span class="unit">h</span></div>
+				<div class="kpi__value">
+					{i18n.formatHoursShort(billableSec)}<span class="unit">h</span>
+				</div>
 				<div class="kpi__delta">
 					{spentSec > 0 ? Math.round((billableSec / spentSec) * 100) : 0}{i18n.t(
 						'projects.detail.ofEffort'
@@ -157,7 +159,7 @@
 								{const user = $derived(getUser(entry.userId))}
 								<div class="entry">
 									<div class="entry__time">
-										{formatDate(entry.date)}<br />
+										{i18n.formatDate(entry.date)}<br />
 										<span style="color:var(--mute)">{formatHM(entry.durationSec)}</span>
 									</div>
 									<div class="entry__info">
@@ -177,7 +179,7 @@
 												</span>{/if}
 										</div>
 									</div>
-									<div class="entry__dur">{formatHoursShort(entry.durationSec)} h</div>
+									<div class="entry__dur">{i18n.formatHoursShort(entry.durationSec)} h</div>
 									<div class="entry__actions">
 										<AttachmentButton
 											count={entry.documentCount ?? 0}
@@ -280,7 +282,7 @@
 									</div>
 								</div>
 								<span style="font-family:var(--font-mono);font-size:13px;color:var(--slate)">
-									{formatHoursShort(sec)} h
+									{i18n.formatHoursShort(sec)} h
 								</span>
 							</div>
 						{/each}

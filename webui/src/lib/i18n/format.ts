@@ -19,6 +19,25 @@ export function formatDateLong(dt: Date, locale: AppLocale): string {
 	}).format(dt);
 }
 
+/** `Dezember 2026` / `December 2026`. */
+export function formatMonthYear(dt: Date, locale: AppLocale): string {
+	return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(dt);
+}
+
+/** `17. Dezember` / `December 17`. */
+export function formatDayMonthLong(dt: Date, locale: AppLocale): string {
+	return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(dt);
+}
+
+/** `Do., 17.12.` / `Thu, 12/17`. */
+export function formatWeekdayDay(dt: Date, locale: AppLocale): string {
+	return new Intl.DateTimeFormat(locale, {
+		weekday: 'short',
+		day: '2-digit',
+		month: '2-digit'
+	}).format(dt);
+}
+
 export function formatTime(dt: Date, locale: AppLocale): string {
 	return new Intl.DateTimeFormat(locale, {
 		hour: '2-digit',
@@ -56,14 +75,15 @@ export function monthNames(locale: AppLocale): string[] {
 	);
 }
 
+/**
+ * Hours: `4,50` / `4.50`, from ten on `70,0` / `70.0`, without thousands
+ * separators. `toFixed`, because `Intl` rounds some halves the other way.
+ */
 export function formatHoursShort(sec: number, locale: AppLocale): string {
 	const h = sec / 3600;
 	if (h === 0) return '—';
-	const digits = h >= 10 ? 1 : 2;
-	return new Intl.NumberFormat(locale, {
-		minimumFractionDigits: digits,
-		maximumFractionDigits: digits
-	}).format(h);
+	const text = h.toFixed(h >= 10 ? 1 : 2);
+	return locale === 'de' ? text.replace('.', ',') : text;
 }
 
 export function compareLocale(a: string, b: string, locale: AppLocale): number {

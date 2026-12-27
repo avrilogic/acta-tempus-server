@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { i18n } from '#lib/i18n/index.js';
 	import { stopwatch } from '#lib/stopwatch.svelte.js';
 
 	let stream = $state<MediaStream | null>(null);
@@ -87,13 +88,9 @@
 		status = 'idle';
 	}
 
-	function formatTime(d: Date) {
-		return d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-	}
-
 	const recAriaLabel = $derived(
 		capturing
-			? `Aufnahme läuft, ${captureCount} Screenshots${lastCapturedAt ? `, zuletzt ${formatTime(lastCapturedAt)}` : ''}. Stoppen.`
+			? `Aufnahme läuft, ${captureCount} Screenshots${lastCapturedAt ? `, zuletzt ${i18n.formatTime(lastCapturedAt)}` : ''}. Stoppen.`
 			: 'Bildschirmaufnahme starten'
 	);
 </script>

@@ -51,11 +51,7 @@
 		a.length === b.length && [...a].sort().every((d, i) => d === [...b].sort()[i]);
 
 	function fmtDate(ms: number) {
-		return new Date(ms).toLocaleDateString('de-DE', {
-			day: '2-digit',
-			month: '2-digit',
-			year: 'numeric'
-		});
+		return i18n.formatDate(new Date(ms));
 	}
 
 	/** Valid today; the rows come by their first day. */

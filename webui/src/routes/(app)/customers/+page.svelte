@@ -11,7 +11,6 @@
 	import MasterDataHistory from '#lib/components/agent/MasterDataHistory.svelte';
 	import { can } from '#lib/store/user.js';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
-	import { formatHoursShort } from '#lib/utils.js';
 	import type { Customer } from '#lib/types.js';
 	import { i18n } from '#lib/i18n/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -211,7 +210,7 @@
 								{i18n.t('customers.card.booked')}
 							</div>
 							<div style="font-family:var(--font-mono);font-size:18px;font-weight:700">
-								{formatHoursShort(spentSec)} h
+								{i18n.formatHoursShort(spentSec)} h
 							</div>
 						</div>
 						<div>

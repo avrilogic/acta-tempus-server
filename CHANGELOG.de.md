@@ -35,6 +35,12 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
   über die Adresse deiner Organisation direkt zu ihr.
 - **Pausen für Programme:** Sie sehen jetzt, wie lange der Timer wirklich lief, ohne seine Pausen.
 
+### Behoben
+
+- **Daten und Stunden auf Englisch:** Startseite, Wochenraster, Arbeitszeit, Kunden, Projekte, Team,
+  Verträge und Screenshots zeigten auch in der englischen Oberfläche deutsche Daten und
+  Dezimalkommas. Sie folgen jetzt der gewählten Sprache.
+
 ## [0.5.0] – 2026-12-26
 
 ### Neu
