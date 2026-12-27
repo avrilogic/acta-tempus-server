@@ -78,7 +78,7 @@ fn status_of(e: &Error) -> u16 {
 #[tokio::test]
 async fn a_key_of_the_old_backend_until_it_is_not_good_any_more() {
     with(async |app: App| {
-        let (_, key) = seed(&app).await;
+        let (people, key) = seed(&app).await;
         assert_eq!((key.id.as_str(), key.user_id.as_str()), ("key-old", "u-member"));
         assert_eq!(normalize_scopes(&key.scopes), [ApiKeyScope::Read, ApiKeyScope::Book]);
         assert!(old_key(&app, &OLD_SECRET.replace('Q', "R")).await.is_none());
@@ -99,12 +99,12 @@ async fn a_key_of_the_old_backend_until_it_is_not_good_any_more() {
         run(&app, "update users set disabled_at = null").await;
         run(&app, "update api_keys set expires_at = 1").await;
         assert!(old_key(&app, OLD_SECRET).await.is_none());
-        assert_eq!(list_keys(&app, "u-member").await.unwrap()[0].state, ApiKeyState::Expired);
+        assert_eq!(list_keys(&app, &people.member).await.unwrap()[0].state, ApiKeyState::Expired);
         run(&app, "update api_keys set expires_at = 9999999999999").await;
         assert!(old_key(&app, OLD_SECRET).await.is_some());
-        let foreign = revoke_key(&app, "u-admin", "key-old").await.unwrap_err();
+        let foreign = revoke_key(&app, &people.admin, "key-old").await.unwrap_err();
         assert_eq!(status_of(&foreign), 404);
-        revoke_key(&app, "u-member", "key-old").await.unwrap();
+        revoke_key(&app, &people.member, "key-old").await.unwrap();
         assert!(old_key(&app, OLD_SECRET).await.is_none());
     })
     .await;
@@ -123,7 +123,7 @@ fn new_key(name: &str) -> NewKey {
 #[tokio::test]
 async fn at_most_twenty_active_keys_and_the_limits_of_the_organisation() {
     with(async |app: App| {
-        seed(&app).await;
+        let (people, _) = seed(&app).await;
         run(
             &app,
             "update organizations set agent_access = true;
@@ -134,7 +134,7 @@ async fn at_most_twenty_active_keys_and_the_limits_of_the_organisation() {
         )
         .await;
         let (a, b) = (new_key("a"), new_key("b"));
-        let made = tokio::join!(create_key(&app, "u-member", &a), create_key(&app, "u-member", &b));
+        let made = tokio::join!(create_key(&app, &people.member, &a), create_key(&app, &people.member, &b));
         let (Ok(created), Err(refused)) = (match made {
             (Err(e), Ok(k)) => (Ok(k), Err(e)),
             other => other,
@@ -149,10 +149,10 @@ async fn at_most_twenty_active_keys_and_the_limits_of_the_organisation() {
         assert_eq!(verify_key(&app, &parts).await.unwrap().unwrap().id, created.id);
 
         // A revoked one makes room.
-        revoke_key(&app, "u-member", "key-1").await.unwrap();
-        create_key(&app, "u-member", &new_key("c")).await.unwrap();
+        revoke_key(&app, &people.member, "key-1").await.unwrap();
+        create_key(&app, &people.member, &new_key("c")).await.unwrap();
 
-        let update = async |patch| update_key(&app, "u-member", &created.id, &patch).await;
+        let update = async |patch| update_key(&app, &people.member, &created.id, &patch).await;
         let scopes = Some(vec![ApiKeyScope::Masterdata]);
         let refused = update(KeyPatch { scopes, ..Default::default() }).await.unwrap_err();
         assert_eq!(status_of(&refused), 403);
@@ -165,15 +165,15 @@ async fn at_most_twenty_active_keys_and_the_limits_of_the_organisation() {
         })
         .await
         .unwrap();
-        let keys = list_keys(&app, "u-member").await.unwrap();
+        let keys = list_keys(&app, &people.member).await.unwrap();
         let key = keys.iter().find(|k| k.id == created.id).unwrap();
         assert_eq!((key.name.as_str(), key.write_window_days), ("Neu", Some(3)));
         assert_eq!(key.scopes, [ApiKeyScope::Read, ApiKeyScope::Book]);
 
         run(&app, "update organizations set agent_access = false").await;
-        let refused = create_key(&app, "u-member", &new_key("d")).await.unwrap_err();
+        let refused = create_key(&app, &people.member, &new_key("d")).await.unwrap_err();
         assert_eq!(status_of(&refused), 403);
-        let keys = list_keys(&app, "u-member").await.unwrap();
+        let keys = list_keys(&app, &people.member).await.unwrap();
         let inactive = ApiKeyState::Inactive(InactiveReason::AgentAccess);
         assert_eq!(keys.iter().find(|k| k.id == created.id).unwrap().state, inactive);
     })
@@ -203,7 +203,7 @@ fn limited(app: &App, reports_per_day: i64) -> App {
 #[tokio::test]
 async fn a_repeat_counts_on_the_report_and_every_send_on_the_budget() {
     with(async |app: App| {
-        let (_, key) = seed(&app).await;
+        let (people, key) = seed(&app).await;
         let app = limited(&app, 3);
         let first =
             send_report(&app, sender(&key), "r-1", &bug("Falsche Summe", "Es fehlt eine Stunde.")).await;
@@ -241,7 +241,7 @@ async fn a_repeat_counts_on_the_report_and_every_send_on_the_budget() {
         assert_eq!((list.reports.len(), list.counts.open, list.forward_configured), (2, 2, false));
         // The developers' note is not for the sender.
         assert_eq!(detail.report.note.as_deref(), Some("erledigt"));
-        assert!(list_mine(&app, "u-member").await.unwrap().iter().all(|m| m.report.note.is_none()));
+        assert!(list_mine(&app, &people.member).await.unwrap().iter().all(|m| m.report.note.is_none()));
         assert_eq!(open_report_count(&app).await.unwrap(), 2);
     })
     .await;
@@ -391,7 +391,7 @@ async fn a_report_and_its_repeat_reach_postgate_in_order() {
 #[tokio::test]
 async fn the_feed_applies_each_update_once_over_a_broken_stream() {
     with(async |app: App| {
-        let (_, key) = seed(&app).await;
+        let (people, key) = seed(&app).await;
         let sent = send_report(&app, sender(&key), "r-1", &bug("Titel", "Text.")).await.unwrap();
         let (app, fake) = with_postgate(&app).await;
         let update = |seq: &str, kind: &str, more: Value| {
@@ -440,7 +440,7 @@ async fn the_feed_applies_each_update_once_over_a_broken_stream() {
             assert_eq!(told, 1, "{kind}");
         }
         // The issue is the developers' matter.
-        let mine = list_mine(&app, "u-member").await.unwrap();
+        let mine = list_mine(&app, &people.member).await.unwrap();
         assert!(mine[0].updates.iter().all(|u| u.issue_url.is_none()) && mine[0].report.gitea_url.is_none());
 
         // Gone in postgate: the next send of the same title is a new report.

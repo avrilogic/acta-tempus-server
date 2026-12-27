@@ -2,7 +2,7 @@
 //! in it reaches the [`Actor`](acta_platform::Actor) through `platform::session`.
 
 use acta_platform::db::{self, Connection, FromRow};
-use acta_platform::{App, Error, Result, now_ms};
+use acta_platform::{Actor, App, Error, Result, now_ms};
 use acta_rules::permissions::Role;
 use serde::Deserialize;
 
@@ -30,13 +30,14 @@ pub struct Membership {
 }
 
 /// Every organisation of an account, for the switcher.
-pub async fn list_memberships(app: &App, user_id: &str) -> Result<Vec<Membership>> {
+pub async fn list_memberships(app: &App, me: &Actor) -> Result<Vec<Membership>> {
     Ok(db::query_as(
         "select o.id as org_id, o.name, o.slug, o.kind, o.primary_color, m.role, m.created_at as joined_at
          from memberships m join organizations o on o.id = m.org_id
-         where m.user_id = $1 order by o.name asc",
+         where m.user_id = $1 and ($2::text is null or m.org_id = $2) order by o.name asc",
     )
-    .bind(user_id)
+    .bind(&me.id)
+    .bind(&me.only_org)
     .fetch_all(&app.db)
     .await?)
 }

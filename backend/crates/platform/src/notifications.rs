@@ -8,6 +8,7 @@ use serde_json::Value;
 use crate::db::{self, FromRow};
 use crate::events::UserEvent;
 use crate::ids::new_id;
+use crate::session::Actor;
 use crate::{App, Result, now_ms};
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -99,56 +100,67 @@ pub struct ListOptions {
     pub before: Option<i64>,
 }
 
-/// Newest first.
+/// Newest first. In a session of one organisation these are the ones about it.
 pub async fn list_notifications(
     app: &App,
-    user_id: &str,
+    me: &Actor,
     options: ListOptions,
 ) -> Result<Vec<NotificationItem>> {
     Ok(db::query_as(
         "select n.id, n.type, n.data, n.link, n.org_id, o.name as org_name, n.read_at, n.created_at
          from notifications n left join organizations o on o.id = n.org_id
          where n.user_id = $1 and (not $2 or n.read_at is null) and ($3::bigint is null or n.created_at < $3)
+           and ($5::text is null or n.org_id = $5)
          order by n.created_at desc
          limit $4",
     )
-    .bind(user_id)
+    .bind(&me.id)
     .bind(options.unread_only)
     .bind(options.before)
     .bind(options.limit.unwrap_or(30))
+    .bind(&me.only_org)
     .fetch_all(&app.db)
     .await?)
 }
 
-pub async fn unread_count(app: &App, user_id: &str) -> Result<i32> {
-    Ok(db::query_scalar("select count(*)::int from notifications where user_id = $1 and read_at is null")
-        .bind(user_id)
-        .fetch_one(&app.db)
-        .await?)
+pub async fn unread_count(app: &App, me: &Actor) -> Result<i32> {
+    Ok(db::query_scalar(
+        "select count(*)::int from notifications
+         where user_id = $1 and read_at is null and ($2::text is null or org_id = $2)",
+    )
+    .bind(&me.id)
+    .bind(&me.only_org)
+    .fetch_one(&app.db)
+    .await?)
 }
 
 /// `None` = all of them.
-pub async fn mark_read(app: &App, user_id: &str, ids: Option<&[String]>) -> Result<()> {
+pub async fn mark_read(app: &App, me: &Actor, ids: Option<&[String]>) -> Result<()> {
     db::query(
         "update notifications set read_at = $2
-         where user_id = $1 and read_at is null and ($3::text[] is null or id = any($3))",
+         where user_id = $1 and read_at is null and ($3::text[] is null or id = any($3))
+           and ($4::text is null or org_id = $4)",
     )
-    .bind(user_id)
+    .bind(&me.id)
     .bind(now_ms())
     .bind(ids)
+    .bind(&me.only_org)
     .execute(&app.db)
     .await?;
-    app.events.publish(user_id, UserEvent::Notification).await;
+    app.events.publish(&me.id, UserEvent::Notification).await;
     Ok(())
 }
 
-pub async fn delete_notification(app: &App, user_id: &str, id: &str) -> Result<()> {
-    db::query("delete from notifications where user_id = $1 and id = $2")
-        .bind(user_id)
-        .bind(id)
-        .execute(&app.db)
-        .await?;
-    app.events.publish(user_id, UserEvent::Notification).await;
+pub async fn delete_notification(app: &App, me: &Actor, id: &str) -> Result<()> {
+    db::query(
+        "delete from notifications where user_id = $1 and id = $2 and ($3::text is null or org_id = $3)",
+    )
+    .bind(&me.id)
+    .bind(id)
+    .bind(&me.only_org)
+    .execute(&app.db)
+    .await?;
+    app.events.publish(&me.id, UserEvent::Notification).await;
     Ok(())
 }
 
@@ -261,30 +273,30 @@ mod tests {
             assert_eq!(got, [admin.clone(), member.clone()]);
             assert!(notify(&app, &both, invited, json!({}), options).await.unwrap().is_empty());
 
-            let list = list_notifications(&app, &admin, ListOptions::default()).await.unwrap();
+            let list = list_notifications(&app, &people.admin, ListOptions::default()).await.unwrap();
             assert_eq!(
                 (list[0].r#type.as_str(), list[0].org_name.as_deref()),
                 ("invite.received", Some("Erste GmbH"))
             );
             assert_eq!(list[1].data, data);
-            assert_eq!(unread_count(&app, &member).await.unwrap(), 1);
+            assert_eq!(unread_count(&app, &people.member).await.unwrap(), 1);
 
             mark_read_by_key(&app, &member, "k").await.unwrap();
-            assert_eq!(unread_count(&app, &member).await.unwrap(), 0);
-            mark_read(&app, &admin, Some(&[list[0].id.clone()])).await.unwrap();
+            assert_eq!(unread_count(&app, &people.member).await.unwrap(), 0);
+            mark_read(&app, &people.admin, Some(&[list[0].id.clone()])).await.unwrap();
             let unread = ListOptions { unread_only: true, ..Default::default() };
-            let left = list_notifications(&app, &admin, unread).await.unwrap();
+            let left = list_notifications(&app, &people.admin, unread).await.unwrap();
             assert_eq!(left.len(), list.len() - 1);
-            mark_read(&app, &admin, None).await.unwrap();
-            assert_eq!(unread_count(&app, &admin).await.unwrap(), 0);
+            mark_read(&app, &people.admin, None).await.unwrap();
+            assert_eq!(unread_count(&app, &people.admin).await.unwrap(), 0);
 
             // Somebody else's id does nothing.
-            delete_notification(&app, &member, &list[0].id).await.unwrap();
+            delete_notification(&app, &people.member, &list[0].id).await.unwrap();
             let older =
                 ListOptions { before: Some(list[0].created_at + 1), limit: Some(1), ..Default::default() };
-            assert_eq!(list_notifications(&app, &admin, older).await.unwrap()[0].id, list[0].id);
-            delete_notification(&app, &admin, &list[0].id).await.unwrap();
-            assert_ne!(list_notifications(&app, &admin, older).await.unwrap()[0].id, list[0].id);
+            assert_eq!(list_notifications(&app, &people.admin, older).await.unwrap()[0].id, list[0].id);
+            delete_notification(&app, &people.admin, &list[0].id).await.unwrap();
+            assert_ne!(list_notifications(&app, &people.admin, older).await.unwrap()[0].id, list[0].id);
 
             assert_eq!(org_admin_ids(&app, &people.org_id, None).await.unwrap(), [admin.as_str()]);
             assert!(org_admin_ids(&app, &people.org_id, Some(&admin)).await.unwrap().is_empty());

@@ -46,13 +46,22 @@ fn org_of(me: &Actor) -> Result<&str> {
     me.org_id.as_deref().ok_or_else(|| Error::forbidden("Kein Org-Kontext"))
 }
 
-/// The person's timer of this version, whatever organisation it books for.
+/// The person's timer of this version, whatever organisation it books for; a
+/// session that opens one organisation sees no timer of another.
 fn of(me: &Actor, version: i32) -> WhichTimer<'_> {
-    WhichTimer { user_id: &me.id, version: Some(version), org_id: None }
+    WhichTimer { user_id: &me.id, version: Some(version), org_id: me.only_org.as_deref() }
 }
 
-pub async fn get(app: &App, user_id: &str) -> Result<Option<TimerRow>> {
-    WhichTimer { user_id, ..WhichTimer::default() }.read(&app.db).await
+/// For what changes a timer without reading it first.
+async fn in_reach(app: &App, me: &Actor, version: i32) -> Result<()> {
+    if me.only_org.is_some() {
+        of(me, version).read(&app.db).await?.ok_or_else(stale)?;
+    }
+    Ok(())
+}
+
+pub async fn get(app: &App, me: &Actor) -> Result<Option<TimerRow>> {
+    WhichTimer { user_id: &me.id, version: None, org_id: me.only_org.as_deref() }.read(&app.db).await
 }
 
 /// What a timer is about.
@@ -103,10 +112,12 @@ async fn changed(app: &App, me: &Actor, row: Option<TimerRow>) -> Result<TimerRo
 }
 
 pub async fn pause(app: &App, me: &Actor, version: i32) -> Result<TimerRow> {
+    in_reach(app, me, version).await?;
     changed(app, me, pause_timer(&app.db, &me.id, version).await?).await
 }
 
 pub async fn resume(app: &App, me: &Actor, version: i32) -> Result<TimerRow> {
+    in_reach(app, me, version).await?;
     changed(app, me, resume_timer(&app.db, &me.id, version).await?).await
 }
 
@@ -118,6 +129,7 @@ pub async fn update(
     mut patch: TimerPatch,
     started_at: Option<i64>,
 ) -> Result<TimerRow> {
+    in_reach(app, me, version).await?;
     if let Some(project_id) = &patch.project_id {
         assert_project_in_org(&app.db, project_id, me).await?;
     }

@@ -52,6 +52,14 @@ export default defineConfig({
 					APP_VERSION: version,
 					// e2e/door.spec.ts; browsers take every name under localhost for this machine.
 					SITE_HOSTS: 'start.localhost',
+					// e2e/providers.spec.ts; the provider is e2e/provider.ts.
+					ORIGIN: BASE_URL,
+					TRUSTED_ORIGINS: `http://app.start.localhost:${PORT}`,
+					SECRET_KEY: 'only-for-the-tests-0123456789abcdef',
+					OIDC_ISSUER: 'http://localhost:4198',
+					OIDC_CLIENT_ID: 'acta',
+					OIDC_CLIENT_SECRET: 'geheim',
+					OIDC_LABEL: 'Testdienst',
 					MCP_WRITES_PER_DAY: '40',
 					MCP_REPORTS_PER_DAY: '6',
 					POSTGATE_URL: 'http://localhost:4199',

@@ -9,6 +9,10 @@ use crate::{Error, Result, now_ms};
 
 pub const SESSION_COOKIE: &str = "session_token";
 pub const SESSION_DURATION_MS: i64 = 30 * 24 * 60 * 60 * 1000;
+/// So long an organisation stays open after a visit to its provider (specs/020 FR-006).
+pub const PROVIDER_MS: i64 = 12 * 60 * 60 * 1000;
+const ONLY_THIS_ORG: &str =
+    "Du bist über deine Organisation angemeldet. Dafür melde dich bitte mit deinem eigenen Passwort an.";
 /// Renewed when less than this is left.
 const SESSION_REFRESH_MS: i64 = 15 * 24 * 60 * 60 * 1000;
 
@@ -32,9 +36,20 @@ pub struct Actor {
     pub color: String,
     pub job_title: String,
     pub locale: Option<String>,
+    /// The provider of this organisation opened the session: it opens nothing
+    /// else of the account (specs/020 D2).
+    pub only_org: Option<String>,
+    /// The active organisation when it opens only through its provider and the
+    /// session has not been there. `org_id` is empty then.
+    pub closed_org: Option<String>,
 }
 
 impl Actor {
+    /// Refuses in a session that opens one organisation only.
+    pub fn whole(&self) -> Result<()> {
+        if self.only_org.is_none() { Ok(()) } else { Err(Error::forbidden(ONLY_THIS_ORG)) }
+    }
+
     pub fn can(&self, ability: Ability) -> bool {
         permissions::can(
             Standing {
@@ -45,6 +60,13 @@ impl Actor {
             },
             ability,
         )
+    }
+
+    /// The active organisation needs its provider first.
+    fn close(&mut self) {
+        self.closed_org = self.org_id.take();
+        self.role = Role::Member;
+        self.solo = false;
     }
 
     /// Refuses with an empty message, as `error(403)` does.
@@ -63,6 +85,7 @@ impl Actor {
 pub struct Session {
     pub id: String,
     pub expires_at: i64,
+    pub created_at: i64,
     /// This call moved its end, so the cookie has to follow.
     pub renewed: bool,
 }
@@ -100,14 +123,23 @@ impl From<ActorRow> for Actor {
             initials: r.initials,
             color: r.color,
             job_title: r.job_title,
+            only_org: None,
+            closed_org: None,
         }
     }
 }
 
-const ACTOR: &str = "u.id, u.email, u.username, u.first_name, u.last_name, u.is_superadmin, u.org_id,
+const ACTOR: &str = "u.id, u.email, u.username, u.first_name, u.last_name, u.is_superadmin, m.org_id,
     u.initials, u.color, u.job_title, u.locale, m.role as member_role, o.kind as org_kind";
 const ACTIVE_MEMBERSHIP: &str = "left join memberships m on m.user_id = u.id and m.org_id = u.org_id
     left join organizations o on o.id = m.org_id";
+/// The same for a session: one of a provider has its organisation, whatever is
+/// active elsewhere.
+const MEMBERSHIP_OF_SESSION: &str = "left join memberships m on m.user_id = u.id
+      and m.org_id = coalesce(s.scope_org_id, u.org_id)
+    left join organizations o on o.id = m.org_id
+    left join org_providers p on p.org_id = m.org_id and p.required and s.scope_org_id is null
+    left join session_proofs sp on sp.session_id = s.id and sp.org_id = m.org_id and sp.until > $2";
 
 /// `sessions.id` of a token.
 pub fn session_id_of(token: &str) -> String {
@@ -130,17 +162,24 @@ pub async fn validate_session(db: &Pool, token: &str) -> Result<Option<(Actor, S
         #[sqlx(flatten)]
         actor: ActorRow,
         expires_at: i64,
+        created_at: i64,
+        scope_org_id: Option<String>,
+        closed: bool,
     }
     let now = now_ms();
     let id = session_id_of(token);
     let sql = format!(
-        "select {ACTOR}, s.expires_at from sessions s join users u on u.id = s.user_id {ACTIVE_MEMBERSHIP}
-         where s.id = $1 and s.expires_at > $2 and u.disabled_at is null"
+        "select {ACTOR}, s.expires_at, s.created_at, s.scope_org_id,
+                p.org_id is not null and sp.until is null as closed
+         from sessions s join users u on u.id = s.user_id {MEMBERSHIP_OF_SESSION}
+         where s.id = $1 and s.expires_at > $2 and u.disabled_at is null
+           and (s.scope_org_id is null or m.org_id is not null)"
     );
     let row: Option<Row> = db::query_as(AssertSqlSafe(sql)).bind(&id).bind(now).fetch_optional(db).await?;
     let Some(row) = row else { return Ok(None) };
     let mut expires_at = row.expires_at;
-    let renewed = expires_at - now < SESSION_REFRESH_MS;
+    // One of a provider is not renewed: the provider is asked again.
+    let renewed = row.scope_org_id.is_none() && expires_at - now < SESSION_REFRESH_MS;
     if renewed {
         expires_at = now + SESSION_DURATION_MS;
         db::query("update sessions set expires_at = $2 where id = $1")
@@ -149,7 +188,26 @@ pub async fn validate_session(db: &Pool, token: &str) -> Result<Option<(Actor, S
             .execute(db)
             .await?;
     }
-    Ok(Some((row.actor.into(), Session { id, expires_at, renewed })))
+    let mut actor = Actor::from(row.actor);
+    if row.closed {
+        actor.close();
+    }
+    // Its administrators can come as any of their people: no platform with it.
+    actor.is_superadmin &= row.scope_org_id.is_none();
+    actor.only_org = row.scope_org_id;
+    let session = Session { id, expires_at, created_at: row.created_at, renewed };
+    Ok(Some((actor, session)))
+}
+
+/// The account anew after it was changed, in the same session.
+pub async fn reload_actor(db: &Pool, before: &Actor) -> Result<Option<Actor>> {
+    let mut actor = load_actor(db, &before.id).await?;
+    if let Some(actor) = &mut actor
+        && before.closed_org.is_some()
+    {
+        actor.close();
+    }
+    Ok(actor)
 }
 
 /// Whether a session (by its stored id) is still open; for live streams.

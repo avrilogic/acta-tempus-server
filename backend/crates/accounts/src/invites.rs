@@ -420,6 +420,36 @@ async fn tell_joined(app: &App, invite: &Invite, org: &str, user: &Actor) -> Res
     Ok(())
 }
 
+/// Tells the org admins that somebody came in without an invitation.
+pub(crate) async fn tell_new_member(
+    app: &App,
+    org_id: &str,
+    org: &str,
+    user: &Actor,
+    via: &str,
+) -> Result<()> {
+    let options = NotifyOptions { org_id: Some(org_id), link: MEMBERS_PAGE, ..Default::default() };
+    let admins = org_admin_ids(app, org_id, Some(&user.id)).await?;
+    let data = json!({ "name": format!("{} {}", user.first_name, user.last_name), "org": org, "via": via });
+    notify(app, &admins, NotificationType::MemberJoined, data, options).await?;
+    Ok(())
+}
+
+/// The token of an open e-mail invitation of this organisation to an address.
+pub(crate) async fn pending_invite_to(app: &App, org_id: &str, email: &str) -> Result<Option<String>> {
+    Ok(db::query_scalar(
+        "select token from org_invites
+         where org_id = $1 and email = $2 and revoked_at is null and declined_at is null and use_count = 0
+           and (expires_at is null or expires_at > $3)
+         order by created_at desc limit 1",
+    )
+    .bind(org_id)
+    .bind(normalize_email(email))
+    .bind(now_ms())
+    .fetch_optional(&app.db)
+    .await?)
+}
+
 /// Declines an e-mail invitation addressed to `user`; the inviter is told.
 pub async fn decline_invite(app: &App, invite_id: &str, user: &Actor) -> Result<bool> {
     let invite: Option<Invite> = db::query_as(

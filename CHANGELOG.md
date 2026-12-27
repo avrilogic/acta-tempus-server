@@ -21,6 +21,13 @@ English and German (process: `docu/release.md`).
 - **Seats:** operators can set how many people an organisation can have. **Settings → Members**
   then shows the taken and the free seats. Without a number it stays unlimited. A page of the
   operator can set the number, too (`docu/seats.md`).
+- **Sign in without another password:** where the operator has set up a sign-in provider, one
+  click is enough. An account you already have can be connected, and under **My account** you see
+  what else opens it.
+- **Your organisation's own provider:** under **Settings → Sign-in** you connect Microsoft Entra
+  ID, Google Workspace, Keycloak or any other service with OpenID Connect. Your people then come
+  in with the account they already have with you, and if you like, only that way. It opens your
+  organisation, never the other organisations of the same person (`docu/providers.md`).
 
 ### Improved
 

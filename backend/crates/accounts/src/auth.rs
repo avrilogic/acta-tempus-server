@@ -2,8 +2,8 @@
 
 use acta_platform::db;
 use acta_platform::events::UserEvent;
-use acta_platform::session::{SESSION_DURATION_MS, session_id_of};
-use acta_platform::{App, Error, Kind, Result, counters, now_ms};
+use acta_platform::session::{PROVIDER_MS, SESSION_DURATION_MS, Session, session_id_of};
+use acta_platform::{Actor, App, Error, Kind, Result, counters, now_ms};
 use argon2::password_hash::{PasswordHasher, PasswordVerifier, phc::PasswordHash};
 use argon2::{Algorithm, Argon2, Params, Version};
 use sha2::{Digest, Sha256};
@@ -18,6 +18,11 @@ use crate::fields::{EMAIL_INVALID, Fields, FormResult, at, is_email};
 
 const MAX_FAILED_ATTEMPTS: i32 = 5;
 const BLOCK_SEC: i64 = 15 * 60;
+const TOO_MANY: &str = "Zu viele Fehlversuche. Bitte 15 Minuten warten.";
+
+/// So long a sign-in stands for a password that the account does not have.
+const JUST_NOW_MS: i64 = 15 * 60 * 1000;
+pub const SIGN_IN_AGAIN: &str = "Dein Konto hat kein Passwort. Melde dich ab und neu an, dann geht es.";
 
 fn normalize(email: &str) -> String {
     email.trim().to_lowercase()
@@ -133,30 +138,95 @@ pub struct NewSession {
     pub expires_at: i64,
 }
 
-/// Opens a session; `None` when the account is locked. The row lock makes a
-/// lock set at the same moment wait or win, so no session slips past it and
-/// comes back to life after unlocking.
+/// Opens a session of the whole account; `None` when it is locked.
 pub async fn create_session(app: &App, user_id: &str) -> Result<Option<NewSession>> {
+    open(app, user_id, None, SESSION_DURATION_MS).await
+}
+
+/// Opens one that the provider of an organisation stands for: it opens this
+/// organisation and nothing else, and is not renewed (specs/020 D2, FR-006).
+pub async fn create_org_session(app: &App, user_id: &str, org_id: &str) -> Result<Option<NewSession>> {
+    open(app, user_id, Some(org_id), PROVIDER_MS).await
+}
+
+/// The row lock makes a lock set at the same moment wait or win, so no session
+/// slips past it and comes back to life after unlocking.
+async fn open(app: &App, user_id: &str, only_org: Option<&str>, lasts_ms: i64) -> Result<Option<NewSession>> {
     let token = hex::encode(rand::random::<[u8; 32]>());
     let now = now_ms();
-    let expires_at = now + SESSION_DURATION_MS;
+    let expires_at = now + lasts_ms;
     let done = db::query(
-        "insert into sessions (id, user_id, expires_at, created_at)
-         select $2, id, $3, $4 from users where id = $1 and disabled_at is null for share",
+        "insert into sessions (id, user_id, expires_at, created_at, scope_org_id)
+         select $2, id, $3, $4, $5 from users where id = $1 and disabled_at is null for share",
     )
     .bind(user_id)
     .bind(session_id_of(&token))
     .bind(expires_at)
     .bind(now)
+    .bind(only_org)
     .execute(&app.db)
     .await?;
     Ok((done > 0).then_some(NewSession { token, expires_at }))
 }
 
+/// A session of the whole account has been to the provider of an organisation:
+/// one that opens only that way is open in it now.
+pub async fn prove(app: &App, session_id: &str, org_id: &str) -> Result<()> {
+    db::query(
+        "insert into session_proofs (session_id, org_id, until) values ($1, $2, $3)
+         on conflict (session_id, org_id) do update set until = excluded.until",
+    )
+    .bind(session_id)
+    .bind(org_id)
+    .bind(now_ms() + PROVIDER_MS)
+    .execute(&app.db)
+    .await?;
+    Ok(())
+}
+
+/// Whether it is still them, before something that opens or closes a door. An
+/// account without a password must have signed in just now.
+pub async fn confirm_again(app: &App, me: &Actor, session: &Session, password: &str) -> FormResult<()> {
+    let hash: String = db::query_scalar("select password_hash from users where id = $1")
+        .bind(&me.id)
+        .fetch_one(&app.db)
+        .await?;
+    if hash.is_empty() {
+        if now_ms() - session.created_at <= JUST_NOW_MS {
+            return Ok(());
+        }
+        return Err(Error::conflict(SIGN_IN_AGAIN).into());
+    }
+    if !check_rate_limit(app, &me.email).await? {
+        return Err(at("password", Error::new(Kind::TooMany, TOO_MANY)));
+    }
+    if password.is_empty() || !verify_password(&hash, password).await? {
+        record_failed_attempt(app, &me.email).await?;
+        return Err(at("password", Error::invalid("Das Passwort stimmt nicht.")));
+    }
+    clear_login_attempts(app, &me.email).await?;
+    Ok(())
+}
+
 /// Ends the session of a cookie.
 pub async fn delete_session(app: &App, token: &str) -> Result<()> {
+    end_session(app, &session_id_of(token)).await
+}
+
+pub async fn end_other_sessions(app: &App, user_id: &str, keep: &str) -> Result<()> {
+    db::query("delete from sessions where user_id = $1 and id <> $2")
+        .bind(user_id)
+        .bind(keep)
+        .execute(&app.db)
+        .await?;
+    app.events.publish(user_id, UserEvent::Session).await;
+    Ok(())
+}
+
+/// The same by its stored id.
+pub async fn end_session(app: &App, id: &str) -> Result<()> {
     let user: Option<String> = db::query_scalar("delete from sessions where id = $1 returning user_id")
-        .bind(session_id_of(token))
+        .bind(id)
         .fetch_optional(&app.db)
         .await?;
     if let Some(user_id) = user {
@@ -179,7 +249,7 @@ pub async fn sign_in(app: &App, email: &str, password: &str) -> FormResult<(Stri
     fields.finish()?;
 
     if !check_rate_limit(app, email).await? {
-        let error = Error::new(Kind::TooMany, "Zu viele Fehlversuche. Bitte 15 Minuten warten.");
+        let error = Error::new(Kind::TooMany, TOO_MANY);
         return Err(at("password", error));
     }
     let account: Option<(String, String)> =

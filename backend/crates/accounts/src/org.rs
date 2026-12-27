@@ -62,18 +62,31 @@ pub struct Door {
     pub name: String,
     pub primary_color: String,
     pub has_logo: bool,
+    /// The name of its own provider, if people can sign in with it.
+    pub provider: Option<String>,
+    pub provider_required: bool,
 }
 
 /// `None` for an unknown address, and for a personal space, whose name is that
 /// of a person (specs/020 FR-002).
 pub async fn door(app: &App, slug: &str) -> Result<Option<Door>> {
     Ok(db::query_as(
-        "select name, primary_color, coalesce(logo_path, '') <> '' as has_logo
-         from organizations where slug = $1 and kind = 'team'",
+        "select o.name, o.primary_color, coalesce(o.logo_path, '') <> '' as has_logo, p.label as provider,
+                coalesce(p.required, false) as provider_required
+         from organizations o left join org_providers p on p.org_id = o.id and p.enabled
+         where o.slug = $1 and o.kind = 'team'",
     )
     .bind(slug)
     .fetch_optional(&app.db)
     .await?)
+}
+
+/// The id of a team.
+pub async fn team_by_slug(app: &App, slug: &str) -> Result<Option<String>> {
+    Ok(db::query_scalar("select id from organizations where slug = $1 and kind = 'team'")
+        .bind(slug)
+        .fetch_optional(&app.db)
+        .await?)
 }
 
 /// A slug for something that needs one: never empty.

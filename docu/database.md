@@ -71,8 +71,9 @@ first.
 ## Overview
 
 ```
-organizations ─┬─ memberships ── users ─┬─ sessions
-               │                        ├─ notifications
+organizations ─┬─ memberships ── users ─┬─ sessions ── session_proofs
+               │                        ├─ identities
+               ├─ org_providers         ├─ notifications
                ├─ org_invites           ├─ active_timers
                │                        └─ api_keys ─┬─ mcp_requests
                │                                     └─ agent_timer_ops
@@ -187,12 +188,54 @@ Indexes: `(org_id)`, `(email)`.
 
 ### `sessions`
 
-| Column       | Type            | References, on delete | Description                                               |
-| ------------ | --------------- | --------------------- | --------------------------------------------------------- |
-| `id`         | text PK         |                       | SHA-256 (hex) of the token in the cookie, never the token |
-| `user_id`    | text NOT NULL   | users, cascade        |                                                           |
-| `expires_at` | bigint NOT NULL |                       | 30 days ahead, renewed when fewer than 15 are left        |
-| `created_at` | bigint NOT NULL |                       | epoch ms                                                  |
+| Column         | Type            | References, on delete  | Description                                                                 |
+| -------------- | --------------- | ---------------------- | --------------------------------------------------------------------------- |
+| `id`           | text PK         |                        | SHA-256 (hex) of the token in the cookie, never the token                   |
+| `user_id`      | text NOT NULL   | users, cascade         |                                                                             |
+| `expires_at`   | bigint NOT NULL |                        | 30 days ahead, renewed when fewer than 15 are left                          |
+| `created_at`   | bigint NOT NULL |                        | epoch ms                                                                    |
+| `scope_org_id` | text            | organizations, cascade | opened by the provider of this organisation: the session opens nothing else |
+
+### `session_proofs`
+
+The providers a session of the whole account has been to as well, for organisations that
+require theirs. PK `(session_id, org_id)`.
+
+| Column       | Type            | References, on delete  | Description                        |
+| ------------ | --------------- | ---------------------- | ---------------------------------- |
+| `session_id` | text NOT NULL   | sessions, cascade      |                                    |
+| `org_id`     | text NOT NULL   | organizations, cascade |                                    |
+| `until`      | bigint NOT NULL |                        | epoch ms, 12 hours after the visit |
+
+### `identities`
+
+Who somebody is at a provider.
+
+| Column       | Type            | References, on delete  | Description                                     |
+| ------------ | --------------- | ---------------------- | ----------------------------------------------- |
+| `id`         | text PK         |                        |                                                 |
+| `org_id`     | text            | organizations, cascade | whose provider; empty: that of the installation |
+| `issuer`     | text NOT NULL   |                        |                                                 |
+| `subject`    | text NOT NULL   |                        | the provider's name for the person, for good    |
+| `user_id`    | text NOT NULL   | users, cascade         |                                                 |
+| `created_at` | bigint NOT NULL |                        | epoch ms                                        |
+
+Unique: `(org_id, issuer, subject)`. Index: `(user_id)`.
+
+### `org_providers`
+
+The sign-in provider of an organisation ([providers.md](providers.md)).
+
+| Column                | Type             | References, on delete  | Description                                    |
+| --------------------- | ---------------- | ---------------------- | ---------------------------------------------- |
+| `org_id`              | text PK          | organizations, cascade |                                                |
+| `label`               | text NOT NULL    |                        | name on the button                             |
+| `issuer`, `client_id` | text NOT NULL    |                        |                                                |
+| `client_secret`       | text NOT NULL    |                        | sealed with `SECRET_KEY`, for this row only    |
+| `tested_at`           | bigint           |                        | somebody came back from it with these settings |
+| `enabled`, `required` | boolean NOT NULL |                        |                                                |
+| `updated_by`          | text             | users, set null        |                                                |
+| `updated_at`          | bigint NOT NULL  |                        | epoch ms                                       |
 
 ### `notifications`
 

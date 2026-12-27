@@ -12,6 +12,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "acta/accounts/v1/organization.proto",
             "acta/accounts/v1/people.proto",
             "acta/accounts/v1/profile.proto",
+            "acta/accounts/v1/providers.proto",
             "acta/accounts/v1/session.proto",
         ])
         .descriptor_set("accounts.binpb")

@@ -4,6 +4,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import {
 		Bug01Icon,
@@ -42,6 +43,8 @@
 		onReport?: () => void;
 	} = $props();
 
+	/** The provider of an organisation opened the session: the others are not in reach. */
+	const onlyThisOrg = $derived(page.data.me?.onlyThisOrg ?? false);
 	const active = $derived(memberships.find((m) => m.orgId === user.orgId) ?? null);
 
 	function orgLabel(m: MembershipRow) {
@@ -104,10 +107,12 @@
 				</DropdownMenu.RadioGroup>
 			</DropdownMenu.Group>
 		{/if}
-		<DropdownMenu.Item onSelect={() => go(resolve('/(app)/profile/organizations'))}>
-			<HugeiconsIcon icon={UserAdd01Icon} size={15} />
-			{i18n.t('userMenu.join')}
-		</DropdownMenu.Item>
+		{#if !onlyThisOrg}
+			<DropdownMenu.Item onSelect={() => go(resolve('/(app)/profile/organizations'))}>
+				<HugeiconsIcon icon={UserAdd01Icon} size={15} />
+				{i18n.t('userMenu.join')}
+			</DropdownMenu.Item>
+		{/if}
 		<DropdownMenu.Separator />
 		<DropdownMenu.Item onSelect={() => go(resolve('/(app)/profile'))}>
 			<HugeiconsIcon icon={UserCircleIcon} size={15} />
@@ -117,10 +122,12 @@
 			<HugeiconsIcon icon={Notification03Icon} size={15} />
 			{i18n.t('userMenu.notifications')}
 		</DropdownMenu.Item>
-		<DropdownMenu.Item onSelect={() => go(resolve('/(app)/profile/organizations'))}>
-			<HugeiconsIcon icon={Building03Icon} size={15} />
-			{i18n.t('userMenu.manageOrganizations')}
-		</DropdownMenu.Item>
+		{#if !onlyThisOrg}
+			<DropdownMenu.Item onSelect={() => go(resolve('/(app)/profile/organizations'))}>
+				<HugeiconsIcon icon={Building03Icon} size={15} />
+				{i18n.t('userMenu.manageOrganizations')}
+			</DropdownMenu.Item>
+		{/if}
 		<DropdownMenu.Item
 			onSelect={() => go(resolve('/(app)/changelog'))}
 			data-testid="user-menu-changelog"

@@ -52,6 +52,21 @@ pub struct Config {
     /// What that page and this program share, so that it can set the seats
     /// (docu/seats.md). `None`: `seats_url` is a link and nothing more.
     pub seats_key: Option<Secret>,
+    /// Seals what the database keeps for organisations (specs/020 FR-007).
+    /// `None`: they cannot have a provider of their own.
+    pub secret_key: Option<Secret>,
+    /// The provider everybody can sign in with; `None` without `OIDC_ISSUER`.
+    pub oidc: Option<Oidc>,
+}
+
+/// An OpenID Connect provider of the installation.
+#[derive(Clone, Debug)]
+pub struct Oidc {
+    pub issuer: String,
+    pub client_id: String,
+    pub client_secret: Secret,
+    /// What the button says: "Weiter mit …".
+    pub label: String,
 }
 
 /// A text that cannot be printed.
@@ -62,6 +77,12 @@ impl Secret {
     /// The text itself, for whoever has to send or compare it.
     pub fn reveal(&self) -> &str {
         &self.0
+    }
+}
+
+impl<T: Into<String>> From<T> for Secret {
+    fn from(text: T) -> Self {
+        Self(text.into())
     }
 }
 
@@ -268,14 +289,20 @@ impl Config {
         {
             problems.push("SEATS_URL must start with http:// or https://".to_owned());
         }
-        let seats_key = Some(get("SEATS_KEY").trim().to_owned()).filter(|key| !key.is_empty()).map(Secret);
-        if let Some(key) = &seats_key {
-            if key.reveal().len() < LEAST_KEY {
-                problems.push(format!("SEATS_KEY needs at least {LEAST_KEY} characters"));
+        let mut key = |name: &str| {
+            let key = Some(get(name).trim().to_owned()).filter(|key| !key.is_empty()).map(Secret);
+            if key.as_ref().is_some_and(|key| key.reveal().len() < LEAST_KEY) {
+                problems.push(format!("{name} needs at least {LEAST_KEY} characters"));
             }
-            if seats_url.is_none() {
-                problems.push("SEATS_KEY belongs to SEATS_URL".to_owned());
-            }
+            key
+        };
+        let (seats_key, secret_key) = (key("SEATS_KEY"), key("SECRET_KEY"));
+        if seats_key.is_some() && seats_url.is_none() {
+            problems.push("SEATS_KEY belongs to SEATS_URL".to_owned());
+        }
+        let oidc = oidc(&get, &mut problems);
+        if oidc.is_some() && origin.is_empty() {
+            problems.push("OIDC_ISSUER needs ORIGIN, the address people come back to".to_owned());
         }
 
         let site_hosts = list(&get("SITE_HOSTS"));
@@ -325,6 +352,8 @@ impl Config {
             mail,
             seats_url,
             seats_key,
+            secret_key,
+            oidc,
         };
         if problems.is_empty() {
             Ok(config)
@@ -332,6 +361,27 @@ impl Config {
             Err(Error::invalid(format!("Invalid configuration:\n  - {}", problems.join("\n  - "))))
         }
     }
+}
+
+/// All of it or nothing; whether the address works shows the first sign-in.
+fn oidc(get: &dyn Fn(&str) -> String, problems: &mut Vec<String>) -> Option<Oidc> {
+    let text = |name: &str| get(name).trim().to_owned();
+    let issuer = text("OIDC_ISSUER").trim_end_matches('/').to_owned();
+    if issuer.is_empty() {
+        return None;
+    }
+    let (client_id, client_secret) = (text("OIDC_CLIENT_ID"), text("OIDC_CLIENT_SECRET"));
+    for (name, value) in [("OIDC_CLIENT_ID", &client_id), ("OIDC_CLIENT_SECRET", &client_secret)] {
+        if value.is_empty() {
+            problems.push(format!("{name} is required with OIDC_ISSUER"));
+        }
+    }
+    let host = url::Url::parse(&issuer).ok().and_then(|url| url.host_str().map(str::to_owned));
+    if host.is_none() {
+        problems.push("OIDC_ISSUER must be an address like https://id.example.com".to_owned());
+    }
+    let label = Some(text("OIDC_LABEL")).filter(|label| !label.is_empty()).or(host).unwrap_or_default();
+    Some(Oidc { issuer, client_id, client_secret: Secret(client_secret), label })
 }
 
 fn mail(get: &dyn Fn(&str) -> String, problems: &mut Vec<String>) -> Option<Mail> {
@@ -450,6 +500,25 @@ mod tests {
         assert!(!format!("{config:?}").contains(key.1));
         assert!(read(&[db, key]).is_err());
         assert!(read(&[db, url, ("SEATS_KEY", "geheim")]).is_err());
+    }
+
+    #[test]
+    fn a_provider_needs_everything_and_the_way_back() {
+        let all = [
+            ("DATABASE_URL", "postgres://x"),
+            ("ORIGIN", "https://zeit.test"),
+            ("OIDC_ISSUER", "https://id.test/"),
+            ("OIDC_CLIENT_ID", "acta"),
+            ("OIDC_CLIENT_SECRET", "geheim"),
+        ];
+        let oidc = read(&all).unwrap().oidc.unwrap();
+        assert_eq!((oidc.issuer.as_str(), oidc.label.as_str()), ("https://id.test", "id.test"));
+        assert!(!format!("{oidc:?}").contains("geheim"));
+        for missing in [1, 3, 4] {
+            let mut some = all.to_vec();
+            some.remove(missing);
+            assert!(read(&some).is_err(), "{}", all[missing].0);
+        }
     }
 
     #[test]

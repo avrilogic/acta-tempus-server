@@ -24,6 +24,7 @@ buffa-types.workspace = true
 connectrpc.workspace = true
 futures.workspace = true
 http.workspace = true
+idp-kit.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
@@ -35,6 +36,7 @@ url.workspace = true
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }
 acta-platform = { workspace = true, features = ["testdb"] }
+idp-kit = { workspace = true, features = ["testing"] }
 tower.workspace = true
 
 [build-dependencies]

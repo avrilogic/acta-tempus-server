@@ -52,7 +52,11 @@ url = "2"
 windows-service = "0.8"
 uuid = { version = "1", features = ["v4"] }
 
+# Signs people in with an OpenID Connect provider. From the repository until the
+# version with `Provider::public` is out.
+idp-kit = { version = "1.1", registry = "gitea" }
 argon2 = "0.6"
+aws-lc-rs = "1.20"
 base64 = "0.23"
 hex = "0.4"
 hmac = "0.13"

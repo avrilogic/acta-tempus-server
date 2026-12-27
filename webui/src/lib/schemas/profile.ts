@@ -14,10 +14,20 @@ export const ProfileSchema = v.object({
 
 export const ChangePasswordSchema = v.pipe(
 	v.object({
-		currentPassword: v.pipe(v.string(), v.minLength(1, 'validation.passwordRequired')),
+		/** An account without one gets its first. */
+		hasPassword: v.boolean(),
+		currentPassword: v.string(),
 		newPassword,
 		confirmPassword: v.string()
 	}),
+	v.forward(
+		v.partialCheck(
+			[['hasPassword'], ['currentPassword']],
+			(input) => !input.hasPassword || input.currentPassword !== '',
+			'validation.passwordRequired'
+		),
+		['currentPassword']
+	),
 	v.forward(
 		v.partialCheck(
 			[['newPassword'], ['confirmPassword']],

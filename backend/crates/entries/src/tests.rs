@@ -127,7 +127,7 @@ async fn two_devices_stop_one_timer_and_book_it_once() {
         assert_eq!(entries.len(), 1);
         assert!((3600..3605).contains(&entries[0].duration_sec));
         assert_eq!(changes(&app).await.len(), 1);
-        assert!(timer::get(&app, &p.member.id).await.unwrap().is_none());
+        assert!(timer::get(&app, &p.member).await.unwrap().is_none());
     })
     .await;
 }
@@ -198,7 +198,7 @@ async fn a_switch_leaves_no_gap_and_its_undo_restores_the_timer() {
         entries::update(&app, &p.member, &entries[0].id, patch, None).await.unwrap();
         assert_eq!(refused(timer::undo_switch(&app, &p.member, row.version).await), Kind::Conflict);
         assert_eq!(stored(&app).await.len(), 2);
-        assert_eq!(timer::get(&app, &p.member.id).await.unwrap().unwrap().project_id, other);
+        assert_eq!(timer::get(&app, &p.member).await.unwrap().unwrap().project_id, other);
 
         // The project that runs: an edit, nothing is booked.
         let (row, entries) = timer::switch(&app, &p.member, row.version, task(&other)).await.unwrap();
@@ -616,7 +616,7 @@ async fn an_agents_stop_is_taken_back_with_the_timer() {
 
         let done = entries::revert(&app, &p.member, "op-stop").await.unwrap();
         assert!(done.timer && done.removed.len() == 1);
-        let back = timer::get(&app, &p.member.id).await.unwrap().unwrap();
+        let back = timer::get(&app, &p.member).await.unwrap().unwrap();
         assert_eq!(back.data(), row.data());
     })
     .await;
@@ -832,8 +832,8 @@ async fn a_live_stream_starts_at_once_and_ends_with_its_session() {
         };
         session("s-one").await;
         session("s-two").await;
-        let mut one = Live::new(&app, &me.id, "s-one");
-        let mut two = Live::new(&app, &me.id, "s-two");
+        let mut one = Live::new(&app, me, "s-one");
+        let mut two = Live::new(&app, me, "s-two");
         for live in [&mut one, &mut two] {
             let first = live.next().await.unwrap().unwrap();
             assert_eq!(first.r#type, pb::LiveEventType::LIVE_EVENT_TYPE_TIMER);

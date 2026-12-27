@@ -15,6 +15,7 @@
 	import LeaveSettingsCard from '#lib/components/leave/LeaveSettingsCard.svelte';
 	import SpecialDaysPanel from '#lib/components/leave/SpecialDaysPanel.svelte';
 	import MyAgentReports from '#lib/components/agent/MyAgentReports.svelte';
+	import WaysCard from '#lib/components/WaysCard.svelte';
 	import WorktimeFields from '#lib/components/WorktimeFields.svelte';
 	import { createForm } from '#lib/form.js';
 	import { i18n, APP_LOCALES } from '#lib/i18n/index.js';
@@ -27,6 +28,7 @@
 	let { data } = $props();
 
 	const solo = $derived(isSolo(data.profile));
+	const hasPassword = $derived(data.me?.hasPassword ?? true);
 	/** The owner of a personal organisation keeps their own leave account (specs/010 US6). */
 	let leaveAccountOpen = $state(false);
 
@@ -72,16 +74,25 @@
 
 	const passwordForm = createForm(
 		ChangePasswordSchema,
-		{ currentPassword: '', newPassword: '', confirmPassword: '' },
-		async (values) => {
+		{
+			hasPassword: untrack(() => hasPassword),
+			currentPassword: '',
+			newPassword: '',
+			confirmPassword: ''
+		},
+		async ({ currentPassword, newPassword, confirmPassword }) => {
 			passwordResult = null;
-			await changePassword(values);
+			await changePassword({ currentPassword, newPassword, confirmPassword });
+			if (!hasPassword) await refreshAll();
 		},
 		{
 			id: 'password',
 			reset: true,
 			failed: (error) => (passwordResult = { error }),
-			done: () => (passwordResult = 'saved')
+			done() {
+				passwordResult = 'saved';
+				passwordForm.reset({ data: { hasPassword: true } });
+			}
 		}
 	);
 	const { form: password, enhance: passwordEnhance, submitting: passwordSubmitting } = passwordForm;
@@ -248,54 +259,73 @@
 			</dl>
 		</div>
 
-		<!-- Passwort -->
-		<div class="card">
-			<div class="card__hd">
-				<div>
-					<h3 class="card__title">{i18n.t('profile.passwordTitle')}</h3>
-					<p class="card__sub">{i18n.t('profile.passwordSub')}</p>
+		<!-- Password and other ways in -->
+		{#if data.ways}
+			<div class="card">
+				<div class="card__hd">
+					<div>
+						<h3 class="card__title">{i18n.t('profile.passwordTitle')}</h3>
+						<p class="card__sub">
+							{hasPassword ? i18n.t('profile.passwordSub') : i18n.t('profile.passwordFirst')}
+						</p>
+					</div>
 				</div>
+
+				{#if passwordResult === 'saved'}
+					<div class="alert alert--success">{i18n.t('profile.passwordChanged')}</div>
+				{:else if passwordResult}
+					<div class="alert alert--danger">{passwordResult.error}</div>
+				{/if}
+
+				<form method="POST" class="form-stack" {@attach passwordEnhance}>
+					{#if hasPassword}
+						<FormInput
+							form={passwordForm}
+							id="currentPassword"
+							name="currentPassword"
+							type="password"
+							label={i18n.t('profile.passwordCurrent')}
+							bind:value={$password.currentPassword}
+							autocomplete="current-password"
+						/>
+					{/if}
+					<FormInput
+						form={passwordForm}
+						id="newPassword"
+						name="newPassword"
+						type="password"
+						label={i18n.t('profile.passwordNew')}
+						bind:value={$password.newPassword}
+						autocomplete="new-password"
+					/>
+					<FormInput
+						form={passwordForm}
+						id="confirmPassword"
+						name="confirmPassword"
+						type="password"
+						label={i18n.t('profile.passwordConfirm')}
+						bind:value={$password.confirmPassword}
+						autocomplete="new-password"
+					/>
+					<div class="form-actions">
+						<Button type="submit" disabled={$passwordSubmitting}>
+							{i18n.t('profile.password')}
+						</Button>
+					</div>
+				</form>
 			</div>
 
-			{#if passwordResult === 'saved'}
-				<div class="alert alert--success">{i18n.t('profile.passwordChanged')}</div>
-			{:else if passwordResult}
-				<div class="alert alert--danger">{passwordResult.error}</div>
+			{#if data.ways.provider || data.ways.ways.length > 0}
+				<WaysCard ways={data.ways} {hasPassword} />
 			{/if}
-
-			<form method="POST" class="form-stack" {@attach passwordEnhance}>
-				<FormInput
-					form={passwordForm}
-					id="currentPassword"
-					name="currentPassword"
-					type="password"
-					label={i18n.t('profile.passwordCurrent')}
-					bind:value={$password.currentPassword}
-					autocomplete="current-password"
-				/>
-				<FormInput
-					form={passwordForm}
-					id="newPassword"
-					name="newPassword"
-					type="password"
-					label={i18n.t('profile.passwordNew')}
-					bind:value={$password.newPassword}
-					autocomplete="new-password"
-				/>
-				<FormInput
-					form={passwordForm}
-					id="confirmPassword"
-					name="confirmPassword"
-					type="password"
-					label={i18n.t('profile.passwordConfirm')}
-					bind:value={$password.confirmPassword}
-					autocomplete="new-password"
-				/>
-				<div class="form-actions">
-					<Button type="submit" disabled={$passwordSubmitting}>{i18n.t('profile.password')}</Button>
-				</div>
-			</form>
-		</div>
+		{:else}
+			<div class="card" data-testid="only-this-org">
+				<h3 class="card__title">{i18n.t('ways.title')}</h3>
+				<p class="card__sub">
+					{i18n.t('ways.onlyThisOrg', { org: data.organization?.name ?? '' })}
+				</p>
+			</div>
+		{/if}
 
 		<!-- Working days (solo only) -->
 		{#if solo && data.organization}

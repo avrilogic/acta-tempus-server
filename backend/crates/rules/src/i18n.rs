@@ -134,6 +134,10 @@ fn texts(key: &str) -> Option<(&'static str, &'static str)> {
         "notify.member.joined.bodyLink" => {
             ("{name} ist über einen Beitrittslink beigetreten.", "{name} joined through a join link.")
         }
+        "notify.member.joined.bodyProvider" => (
+            "{name} ist über euren Anmeldedienst beigetreten.",
+            "{name} joined through your sign-in provider.",
+        ),
         "notify.membership.role.title" => ("Deine Rolle in {org}", "Your role in {org}"),
         "notify.membership.role.body" => ("Du bist jetzt {role} in {org}.", "You are now {role} in {org}."),
         "notify.membership.removed.title" => ("Mitgliedschaft beendet", "Membership ended"),

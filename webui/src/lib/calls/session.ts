@@ -30,6 +30,12 @@ export interface Me {
 	personReportsEnabled: boolean;
 	/** The organisations are at `<slug>.<host>`, not at `/enter/<slug>`. */
 	orgHosts: boolean;
+	/** Without one, only a provider opens the account. */
+	hasPassword: boolean;
+	/** The provider of this organisation opened the session: it opens nothing else. */
+	onlyThisOrg: boolean;
+	/** The active organisation, while it wants a visit to its provider first. */
+	closedOrg: { name: string; slug: string } | null;
 }
 
 /** What an organisation shows at its address before the sign-in. */
@@ -38,6 +44,10 @@ export interface Door {
 	color: string;
 	/** Address of the picture. */
 	logo: string | null;
+	/** The name of its own sign-in provider; empty: it has none. */
+	provider: string;
+	/** It opens only that way. */
+	providerRequired: boolean;
 }
 
 function toCurrentUser(u: PbCurrentUser): CurrentUser {
@@ -112,7 +122,10 @@ export function toMe(me: PbMe): Me {
 		needsOnboarding: me.needsOnboarding,
 		openAgentReports: me.openAgentReports,
 		personReportsEnabled: me.personReportsEnabled,
-		orgHosts: me.orgHosts
+		orgHosts: me.orgHosts,
+		hasPassword: me.hasPassword,
+		onlyThisOrg: me.onlyThisOrg,
+		closedOrg: me.closedOrg ? { name: me.closedOrg.name, slug: me.closedOrg.slug } : null
 	};
 }
 
@@ -164,8 +177,9 @@ export async function loadMe(): Promise<Me> {
 export async function getDoor(slug: string): Promise<Door | null> {
 	const { door } = await session.getDoor({ slug });
 	if (!door) return null;
-	const { name, color, hasLogo } = door;
-	return { name, color, logo: hasLogo ? `/api/org/logo/${encodeURIComponent(slug)}` : null };
+	const { name, color, hasLogo, provider, providerRequired } = door;
+	const logo = hasLogo ? `/api/org/logo/${encodeURIComponent(slug)}` : null;
+	return { name, color, logo, provider, providerRequired };
 }
 
 /** The people of the active organisation, who have left it but have bookings included. */

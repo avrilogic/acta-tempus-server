@@ -21,6 +21,13 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
 - **Plätze:** Betreiber können festlegen, wie viele Personen eine Organisation haben kann. Unter
   **Einstellungen → Mitarbeiter** siehst du dann belegte und freie Plätze. Ohne Vorgabe bleibt es
   unbegrenzt. Auch eine Seite des Betreibers kann die Zahl setzen (`docu/seats.md`).
+- **Anmelden ohne weiteres Passwort:** Wo der Betreiber einen Anmeldedienst eingerichtet hat,
+  genügt ein Klick. Ein vorhandenes Konto lässt sich verbinden, und unter **Mein Konto** siehst du,
+  womit es sich sonst noch öffnet.
+- **Eigener Anmeldedienst für Organisationen:** Unter **Einstellungen → Anmeldung** verbindest du
+  Microsoft Entra ID, Google Workspace, Keycloak oder einen anderen Dienst mit OpenID Connect. Eure
+  Leute kommen dann mit dem Konto hinein, das sie bei euch schon haben, auf Wunsch nur noch so. Er
+  öffnet eure Organisation, nie die anderen Organisationen derselben Person (`docu/providers.md`).
 
 ### Verbessert
 

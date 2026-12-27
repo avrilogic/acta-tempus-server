@@ -18,7 +18,9 @@ export const load: PageLoad = async ({ params, url, parent }) => {
 	/** Why a member does not get in. */
 	let refusal: string | null = null;
 	const membership = me?.memberships.find((m) => m.slug === slug);
-	if (me && membership) {
+	/** It is the active one and wants a visit to its provider first. */
+	const closed = me?.closedOrg?.slug === slug;
+	if (me && membership && !closed) {
 		try {
 			if (membership.orgId !== me.currentUser.orgId) {
 				await switchOrg(membership.orgId);
@@ -30,5 +32,5 @@ export const load: PageLoad = async ({ params, url, parent }) => {
 		if (!refusal) redirect(302, safeRedirect(url.searchParams.get('to')) ?? '/');
 	}
 	const [door, status] = await Promise.all([getDoor(slug), signUpStatus()]);
-	return { door, status, refusal };
+	return { door, status, refusal, closed };
 };

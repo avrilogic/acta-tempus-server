@@ -93,6 +93,7 @@ What the program answers itself: `/acta.<area>.v1.<Service>/<Method>` (Connect),
 - Several organisations per account: `users.org_id` is the **active** one. List people of an organisation via `memberships`, never `users.org_id` (`docu/feat/collaboration/`)
 - Seats (`specs/023`): a number per organisation, by default the platform's `org_seats` (0 = unlimited). Whoever makes a member or an e-mail invitation asks `accounts/src/seats.rs` first. No prices and no payments in this program; `SEATS_URL` only links to a page elsewhere
 - Codes by mail (`accounts/src/mail_codes.rs`, `platform/src/mail.rs`) confirm a sign-up and replace a forgotten password, only where `SMTP_HOST` is set
+- Providers (`specs/020`, `docu/providers.md`): `accounts/src/providers.rs` settings, `arrivals.rs` the way there and back. That of an organisation opens this organisation only: `Actor::only_org`, `Need::Account` for calls that touch the whole account; `Actor::closed_org` is an organisation that wants a visit to its provider first
 - Locking an account (`specs/017`): `accounts/src/account_lock.rs`. Nothing is deleted or stopped, a running timer included
 
 ### Data flow in the web app

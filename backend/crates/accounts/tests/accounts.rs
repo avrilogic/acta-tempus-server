@@ -184,7 +184,7 @@ async fn sessions_of_the_old_backend_and_passwords() {
 
         // One's own password: this session goes on, the others end.
         create_session(&app, "u-member").await.unwrap().unwrap();
-        let mine = session_id_of(&token);
+        let (_, mine) = validate_session(&app.db, &token).await.unwrap().unwrap();
         let change = async |current: &str, new: &str, confirm: &str| {
             profile::change_password(&app, &people.member, &mine, current, new, confirm).await
         };
@@ -323,7 +323,7 @@ async fn invitations_and_links() {
             invites::accept_invite(&app, &first.token, guest).await.unwrap(),
             Err(NotAccepted::Invite(InviteStatus::Revoked))
         );
-        assert_eq!(notifications::unread_count(&app, "u-other").await.unwrap(), 2);
+        assert_eq!(notifications::unread_count(&app, &people.other_admin).await.unwrap(), 2);
         assert_eq!(invites::pending_invites_for(&app, "admin@two.test").await.unwrap().len(), 1);
         run(&app, "delete from memberships where user_id = 'u-member'").await;
         assert_eq!(
@@ -344,7 +344,7 @@ async fn invitations_and_links() {
         assert_eq!((now.org_id.as_deref(), now.role), (Some("org-one"), Role::Member));
         assert_eq!(invites::join_state(&app, &found, Some(guest)).await.unwrap(), JoinState::Member);
         // The inviter hears of it once, not a second time as an org admin.
-        assert_eq!(notifications::unread_count(&app, "u-admin").await.unwrap(), 1);
+        assert_eq!(notifications::unread_count(&app, &people.admin).await.unwrap(), 1);
 
         // A link for one: of two clicks at once only one gets in.
         let link = NewLink { role: Role::Member, label: "", expires_in_days: None, max_uses: Some(1) };

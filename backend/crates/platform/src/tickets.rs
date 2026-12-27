@@ -41,6 +41,18 @@ pub async fn redeem<T: DeserializeOwned>(db: &Pool, purpose: &str, token: &str) 
     Ok(content.and_then(|text| serde_json::from_str(&text).ok()))
 }
 
+/// Looks at it and leaves it there.
+pub async fn read<T: DeserializeOwned>(db: &Pool, purpose: &str, token: &str) -> Result<Option<T>> {
+    let content: Option<String> =
+        db::query_scalar("select content from tickets where id = $1 and purpose = $2 and expires_at > $3")
+            .bind(session_id_of(token))
+            .bind(purpose)
+            .bind(now_ms())
+            .fetch_optional(db)
+            .await?;
+    Ok(content.and_then(|text| serde_json::from_str(&text).ok()))
+}
+
 /// Removes what has expired; the scheduler calls it.
 pub async fn prune(db: &Pool) -> Result<()> {
     db::query("delete from tickets where expires_at <= $1").bind(now_ms()).execute(db).await?;

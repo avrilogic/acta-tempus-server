@@ -25,6 +25,7 @@ mod admin;
 mod notifications;
 mod organization;
 mod people;
+mod providers;
 mod session;
 
 const ADMIN: Need = Need::Can(Ability::AdminAccess);
@@ -42,15 +43,26 @@ pub const ACCESS: &Access = &[
     ("acta.accounts.v1.SessionService/RequestPasswordCode", Need::Public),
     ("acta.accounts.v1.SessionService/SetPasswordByCode", Need::Public),
     ("acta.accounts.v1.AccountService/Memberships", Need::SignedIn),
-    ("acta.accounts.v1.AccountService/SwitchOrg", Need::SignedIn),
-    ("acta.accounts.v1.AccountService/LeaveOrg", Need::SignedIn),
+    ("acta.accounts.v1.AccountService/SwitchOrg", Need::Account),
+    ("acta.accounts.v1.AccountService/LeaveOrg", Need::Account),
     ("acta.accounts.v1.ProfileService/UpdateProfile", Need::SignedIn),
-    ("acta.accounts.v1.ProfileService/ChangePassword", Need::SignedIn),
+    ("acta.accounts.v1.ProfileService/ChangePassword", Need::Account),
     // The token is the secret; the page also shows it before signing in.
     ("acta.accounts.v1.InvitesService/GetInvite", Need::Public),
-    ("acta.accounts.v1.InvitesService/Accept", Need::SignedIn),
-    ("acta.accounts.v1.InvitesService/Decline", Need::SignedIn),
+    ("acta.accounts.v1.InvitesService/Accept", Need::Account),
+    ("acta.accounts.v1.InvitesService/Decline", Need::Account),
     ("acta.accounts.v1.InvitesService/ListPending", Need::SignedIn),
+    ("acta.accounts.v1.ProvidersService/Begin", Need::Public),
+    // Asks for the token of the cookie, and for the password of the account.
+    ("acta.accounts.v1.ProvidersService/GetArrival", Need::Public),
+    ("acta.accounts.v1.ProvidersService/Connect", Need::Public),
+    ("acta.accounts.v1.ProvidersService/ListWays", Need::Account),
+    ("acta.accounts.v1.ProvidersService/Disconnect", Need::Account),
+    ("acta.accounts.v1.ProvidersService/GetProvider", SETTINGS),
+    ("acta.accounts.v1.ProvidersService/SaveProvider", SETTINGS),
+    ("acta.accounts.v1.ProvidersService/SetProviderUse", SETTINGS),
+    ("acta.accounts.v1.ProvidersService/RemoveProvider", SETTINGS),
+    ("acta.accounts.v1.ProvidersService/LiftRequirement", ADMIN),
     ("acta.accounts.v1.NotificationsService/List", Need::SignedIn),
     ("acta.accounts.v1.NotificationsService/UnreadCount", Need::SignedIn),
     ("acta.accounts.v1.NotificationsService/MarkRead", Need::SignedIn),
@@ -102,6 +114,7 @@ pub fn register(app: &App, router: Router, seed: SeedActivities) -> Router {
     let router = pb::InvitesServiceExt::register(service.clone(), router);
     let router = pb::NotificationsServiceExt::register(service.clone(), router);
     let router = pb::PeopleServiceExt::register(service.clone(), router);
+    let router = pb::ProvidersServiceExt::register(service.clone(), router);
     let router = pb::OrganizationServiceExt::register(service.clone(), router);
     pb::AdminServiceExt::register(service, router)
 }

@@ -28,10 +28,20 @@ export const RegisterSchema = v.pipe(
 		firstName,
 		lastName,
 		email,
-		password: newPassword,
+		/** Whoever comes from a provider needs no password. */
+		arrived: v.boolean(),
+		password: v.string(),
 		/** From the mail, in the second step. */
 		code: v.string()
 	}),
+	v.forward(
+		v.partialCheck(
+			[['arrived'], ['password']],
+			(input) => input.arrived || input.password.length >= 8,
+			'validation.passwordMin'
+		),
+		['password']
+	),
 	v.forward(
 		v.partialCheck(
 			[['team'], ['orgName']],
@@ -39,6 +49,32 @@ export const RegisterSchema = v.pipe(
 			'validation.nameRequired'
 		),
 		['orgName']
+	)
+);
+
+/** /connect: `own` is the account that is signed in. */
+export const ConnectSchema = v.pipe(
+	v.object({
+		own: v.boolean(),
+		needsPassword: v.boolean(),
+		email: v.pipe(v.string(), v.trim()),
+		password: v.string()
+	}),
+	v.forward(
+		v.partialCheck(
+			[['own'], ['email']],
+			(input) => input.own || v.is(email, input.email),
+			'validation.emailInvalid'
+		),
+		['email']
+	),
+	v.forward(
+		v.partialCheck(
+			[['needsPassword'], ['password']],
+			(input) => !input.needsPassword || input.password !== '',
+			'validation.passwordRequired'
+		),
+		['password']
 	)
 );
 

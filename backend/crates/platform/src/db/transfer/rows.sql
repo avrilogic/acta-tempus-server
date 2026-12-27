@@ -34,7 +34,13 @@ insert into holiday_regions (id, country_code, country_name, subdivision_code, s
 insert into imported_holidays (id, region_id, date, name) values ('h-1', 'r-1', '2026-12-25', '1. Weihnachtstag');
 insert into org_holiday_regions (org_id, region_id) values ('org-1', 'r-1');
 insert into holiday_sync_config (id, updated_at, is_active) values ('main', 1, true);
-insert into sessions (id, user_id, expires_at, created_at) values ('hash', 'u-1', 1798236000000, 1);
+insert into sessions (id, user_id, expires_at, created_at, scope_org_id) values
+  ('hash', 'u-1', 1798236000000, 1, null), ('hash-2', 'u-1', 1798236000000, 1, 'org-1');
+insert into session_proofs (session_id, org_id, until) values ('hash', 'org-1', 1798236000000);
+insert into org_providers (org_id, label, issuer, client_id, client_secret, tested_at, enabled, required, updated_by, updated_at) values
+  ('org-1', 'Entra', 'https://login.test', 'acta', 'c2VhbGVk', 1, true, false, 'u-1', 1);
+insert into identities (id, org_id, issuer, subject, user_id, created_at) values
+  ('idn-1', null, 'https://id.test', 'sub', 'u-1', 1), ('idn-2', 'org-1', 'https://id.test', 'sub', 'u-2', 1);
 insert into work_absences (id, org_id, user_id, date, type, created_at) values ('w-1', 'org-1', null, 1766617200000, 'sick', 1);
 insert into work_time_contracts (id, user_id, org_id, valid_from, weekly_hours_target, created_at, leave_days_per_year, work_days) values
   ('ct-1', 'u-1', 'org-1', 1735686000000, 38.333333333333336, 1, 0.30000000000000004, '[1,2,3]');

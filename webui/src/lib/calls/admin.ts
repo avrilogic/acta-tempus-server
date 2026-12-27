@@ -122,15 +122,21 @@ export async function listOrgs(): Promise<AdminOrg[]> {
 	return (await admin.listOrgs({})).orgs.map(toAdminOrg);
 }
 
-export async function getOrg(
-	id: string
-): Promise<{ org: AdminOrg; members: User[]; uploads: UploadPolicy; seats: Seats }> {
+export async function getOrg(id: string): Promise<{
+	org: AdminOrg;
+	members: User[];
+	uploads: UploadPolicy;
+	seats: Seats;
+	/** It opens only through its own sign-in provider. */
+	providerRequired: boolean;
+}> {
 	const res = await admin.getOrg({ id });
 	return {
 		org: toAdminOrg(res.org!),
 		members: res.members.map(toUser),
 		uploads: toUploadPolicy(res.uploads!),
-		seats: toSeats(res.seats)
+		seats: toSeats(res.seats),
+		providerRequired: res.providerRequired
 	};
 }
 

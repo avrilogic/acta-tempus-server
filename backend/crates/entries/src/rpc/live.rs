@@ -7,7 +7,7 @@ use std::time::Duration;
 use acta_platform::events::{UserEvent, UserEvents};
 use acta_platform::rpc::{actor, session};
 use acta_platform::session::session_exists;
-use acta_platform::{App, Error, Result, now_ms};
+use acta_platform::{Actor, App, Error, Result, now_ms};
 use connectrpc::{ConnectError, RequestContext, Response, ServiceRequest, ServiceResult, ServiceStream};
 use futures::stream;
 use tokio::sync::watch;
@@ -22,7 +22,7 @@ const KEEP_ALIVE: Duration = Duration::from_secs(25);
 
 pub(crate) struct Live {
     app: App,
-    user_id: String,
+    me: Actor,
     session_id: String,
     events: UserEvents,
     shutdown: watch::Receiver<bool>,
@@ -34,14 +34,14 @@ pub(crate) struct Live {
 impl Live {
     /// Listens from now on, so nothing between the first message and the next
     /// is lost.
-    pub(crate) fn new(app: &App, user_id: &str, session_id: &str) -> Self {
+    pub(crate) fn new(app: &App, me: &Actor, session_id: &str) -> Self {
         let mut beat = interval_at(Instant::now() + KEEP_ALIVE, KEEP_ALIVE);
         beat.set_missed_tick_behavior(MissedTickBehavior::Delay);
         Self {
-            events: app.events.subscribe(user_id),
+            events: app.events.subscribe(&me.id),
             shutdown: app.shutdown.clone(),
             app: app.clone(),
-            user_id: user_id.to_owned(),
+            me: me.clone(),
             session_id: session_id.to_owned(),
             beat,
             opened: false,
@@ -76,7 +76,7 @@ impl Live {
     async fn tell(&self, event: UserEvent) -> Result<Option<pb::LiveServiceEventsResponse>> {
         let r#type = match event {
             UserEvent::Timer => {
-                let row = timer::get(&self.app, &self.user_id).await?;
+                let row = timer::get(&self.app, &self.me).await?;
                 return Ok(Some(pb::LiveServiceEventsResponse {
                     r#type: pb::LiveEventType::LIVE_EVENT_TYPE_TIMER.into(),
                     timer: row.map(state).into(),
@@ -122,7 +122,7 @@ impl pb::LiveService for Area {
         ctx: RequestContext,
         _: ServiceRequest<'_, pb::LiveServiceEventsRequest>,
     ) -> ServiceResult<ServiceStream<pb::LiveServiceEventsResponse>> {
-        let live = Live::new(&self.0, &actor(&ctx)?.id, &session(&ctx)?.id);
+        let live = Live::new(&self.0, actor(&ctx)?, &session(&ctx)?.id);
         let events = stream::unfold(live, async |mut live| {
             let told = live.next().await?;
             Some((told.map_err(ConnectError::from), live))

@@ -80,6 +80,7 @@ impl Interceptor for Gate {
         };
         match need {
             Need::Can(ability) => actor.require(ability).map_err(to_connect),
+            Need::Account => actor.whole().map_err(to_connect),
             Need::Public | Need::SignedIn => Ok(()),
         }
     }
