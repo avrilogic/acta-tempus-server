@@ -176,6 +176,7 @@ mod tests {
                 .script(
                     "drop table _sqlx_migrations; drop table rate_counters; drop table mail_codes; drop table tickets;
                      drop table former_memberships; drop table session_proofs; drop table identities; drop table org_providers;
+                     drop table computers; drop table computer_questions;
                      alter table sessions drop column scope_org_id;
                      alter table documents drop column key_id;
                      alter table api_keys drop column program;

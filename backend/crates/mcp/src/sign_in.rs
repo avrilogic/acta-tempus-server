@@ -98,7 +98,7 @@ async fn server(State(app): State<App>, uri: Uri, headers: HeaderMap) -> Json<Va
     }))
 }
 
-fn scopes() -> [&'static str; 5] {
+fn scopes() -> [&'static str; 6] {
     ApiKeyScope::ALL.map(ApiKeyScope::as_str)
 }
 

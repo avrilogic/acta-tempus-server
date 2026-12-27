@@ -4,6 +4,7 @@
 mod book;
 mod changes;
 mod clock;
+mod computer;
 mod describe;
 mod masterdata;
 mod read;
@@ -66,6 +67,7 @@ impl Call<'_> {
         match tool {
             "whoami" => self.whoami().await,
             "get_day" => self.get_day(read(arguments)?).await,
+            "get_computer_day" => self.get_computer_day(read(arguments)?).await,
             "list_entries" => self.list_entries(read(arguments)?).await,
             "list_changes" => self.list_changes(read(arguments)?).await,
             "list_projects" => self.list_projects(read(arguments)?).await,

@@ -1730,6 +1730,9 @@ export const de = {
 	'allow.hint.book': 'Einträge anlegen und verschieben, nie löschen.',
 	'allow.right.clock': 'Stempeln',
 	'allow.hint.clock': 'Dich mit der Stempeluhr ein- und ausstempeln.',
+	'allow.right.computer': 'Vom Rechner lesen',
+	'allow.hint.computer':
+		'Woran du am Rechner gesessen hast: Zeiten, Programme und Fenstertitel aus ActaTempus Desktop. Nur, wenn du es dort auch freigibst.',
 	'allow.right.masterdata': 'Stammdaten pflegen',
 	'allow.hint.masterdata': 'Kunden, Projekte und Tätigkeiten anlegen und ändern.',
 	'allow.yes': 'Erlauben',
@@ -1781,6 +1784,7 @@ export const de = {
 	'apiKeys.scope.describe': 'Beschreiben',
 	'apiKeys.scope.book': 'Buchen',
 	'apiKeys.scope.clock': 'Stempeln',
+	'apiKeys.scope.computer': 'Vom Rechner lesen',
 	'apiKeys.scope.masterdata': 'Stammdaten',
 	'apiKeys.scopeHint.read': 'Eigene Einträge, Projekte und Tätigkeiten lesen.',
 	'apiKeys.scopeHint.describe':
@@ -1788,6 +1792,8 @@ export const de = {
 	'apiKeys.scopeHint.book': 'Eigene Einträge anlegen und verschieben, nie löschen.',
 	'apiKeys.scopeHint.clock':
 		'Mit der Stempeluhr ein- und ausstempeln, auch nachträglich im Zeitfenster unten.',
+	'apiKeys.scopeHint.computer':
+		'Zeiten, Programme und Fenstertitel aus ActaTempus Desktop, wenn du es dort auch freigibst.',
 	'apiKeys.scopeHint.masterdata':
 		'Kunden, Projekte und Tätigkeiten anlegen und ändern, nie löschen.',
 	'apiKeys.window': 'bis {days} Tage zurück',

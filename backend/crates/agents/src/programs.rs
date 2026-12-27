@@ -180,7 +180,7 @@ pub fn look_at(config: &Config, ask: &Ask, issuer: &str) -> Result<Program> {
     let suggested = scopes.iter().copied().filter(|scope| match scope {
         ApiKeyScope::Read | ApiKeyScope::Describe | ApiKeyScope::Book => true,
         ApiKeyScope::Clock => desktop,
-        ApiKeyScope::Masterdata => false,
+        ApiKeyScope::Computer | ApiKeyScope::Masterdata => false,
     });
     let device = shown_name(&ask.device, 38);
     Ok(Program {

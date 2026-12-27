@@ -126,7 +126,7 @@ export interface TimeEntry {
 }
 
 /** Rights of an API key (specs/013 FR-003). */
-export type ApiKeyScope = 'read' | 'describe' | 'book' | 'clock' | 'masterdata';
+export type ApiKeyScope = 'read' | 'describe' | 'book' | 'clock' | 'computer' | 'masterdata';
 export type ApiKeyState = 'active' | 'expired' | 'revoked' | 'inactive';
 
 export interface CurrentUser {

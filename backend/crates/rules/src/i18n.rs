@@ -295,6 +295,21 @@ fn texts(key: &str) -> Option<(&'static str, &'static str)> {
             "Dieser API-Schlüssel hat das Recht „Buchen“ nicht.",
             "This API key does not have the right to book.",
         ),
+        "mcp.computer.none" => (
+            "Kein Rechner gibt gerade seinen Tag frei. ActaTempus Desktop muss laufen, verbunden sein und in den Einstellungen „Agenten dürfen meinen Tag lesen“ eingeschaltet haben.",
+            "No computer gives out its day right now. ActaTempus Desktop has to run, be connected, and have \"Agenten dürfen meinen Tag lesen\" switched on in its settings.",
+        ),
+        "mcp.computer.silent" => (
+            "Der Rechner antwortet nicht; vielleicht schläft er.",
+            "The computer does not answer; it may be asleep.",
+        ),
+        "mcp.computer.nothing" => (
+            "An diesem Tag wurde auf dem Rechner nichts aufgezeichnet.",
+            "Nothing was recorded on the computer that day.",
+        ),
+        "mcp.computer.failed" => {
+            ("Der Rechner konnte den Tag nicht lesen.", "The computer could not read the day.")
+        }
         "mcp.report.sent" => (
             "Gemeldet als #{number}. Die Entwickler von ActaTempus lesen die Meldung.",
             "Reported as #{number}. The developers of ActaTempus will read it.",

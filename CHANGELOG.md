@@ -14,6 +14,10 @@ English and German (process: `docu/release.md`).
   browser, click “Allow”. Under **Profile → Programs** you see everything that is connected, each
   device with its own name, and can disconnect it there. API keys stay for scripts and for
   programs that cannot do this.
+- **Claude knows what you did at the computer:** with ActaTempus Desktop your agent can ask which
+  programs and windows you worked in, and finds what is not booked yet. Only when you release it
+  twice: in the desktop program, and with the right “Read from the computer” under
+  **Profile → Programs**. ActaTempus only hands the answer on and does not keep it.
 - **Imprint and privacy statement:** operators can link theirs (`IMPRINT_URL`, `PRIVACY_URL`).
 - **A ready-made image for Docker and Kubernetes:** every release is at
   `ghcr.io/avrilogic/acta-tempus`, nobody has to build it any more. Compose file and Helm chart

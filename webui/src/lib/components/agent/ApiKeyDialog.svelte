@@ -45,6 +45,7 @@
 		describe: existing ? existing.scopes.includes('describe') : true,
 		book: existing ? existing.scopes.includes('book') : false,
 		clock: existing ? existing.scopes.includes('clock') : false,
+		computer: existing ? existing.scopes.includes('computer') : false,
 		masterdata: existing ? existing.scopes.includes('masterdata') : false,
 		// A new key in a personal organisation starts without a window (specs/015).
 		unlimited: existing ? existing.writeWindowDays === null : true,
@@ -55,6 +56,7 @@
 	let describe = $state(start.describe);
 	let book = $state(start.book);
 	let clock = $state(start.clock);
+	let computer = $state(start.computer);
 	let masterdata = $state(start.masterdata);
 	let unlimited = $state(start.unlimited);
 	let windowDays = $state(start.windowDays);
@@ -89,6 +91,7 @@
 			...(describe ? (['describe'] as const) : []),
 			...(book ? (['book'] as const) : []),
 			...(clock ? (['clock'] as const) : []),
+			...(computer ? (['computer'] as const) : []),
 			...(masterdata && org?.masterdataAllowed ? (['masterdata'] as const) : [])
 		];
 	}
@@ -191,6 +194,13 @@
 				<span>
 					<span class="right__name">{i18n.t('apiKeys.scope.clock')}</span>
 					<span class="right__hint">{i18n.t('apiKeys.scopeHint.clock')}</span>
+				</span>
+			</label>
+			<label class="right">
+				<Checkbox bind:checked={computer} data-testid="api-key-scope-computer" />
+				<span>
+					<span class="right__name">{i18n.t('apiKeys.scope.computer')}</span>
+					<span class="right__hint">{i18n.t('apiKeys.scopeHint.computer')}</span>
 				</span>
 			</label>
 			{#if org?.masterdataAllowed}

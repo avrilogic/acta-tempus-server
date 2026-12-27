@@ -87,6 +87,7 @@ fn to_scope(scope: ApiKeyScope) -> EnumValue<pb::ApiKeyScope> {
         ApiKeyScope::Book => pb::ApiKeyScope::API_KEY_SCOPE_BOOK,
         ApiKeyScope::Clock => pb::ApiKeyScope::API_KEY_SCOPE_CLOCK,
         ApiKeyScope::Masterdata => pb::ApiKeyScope::API_KEY_SCOPE_MASTERDATA,
+        ApiKeyScope::Computer => pb::ApiKeyScope::API_KEY_SCOPE_COMPUTER,
     }
     .into()
 }
@@ -98,6 +99,7 @@ fn from_scopes(scopes: &[EnumValue<pb::ApiKeyScope>]) -> Result<Vec<ApiKeyScope>
         Some(pb::ApiKeyScope::API_KEY_SCOPE_BOOK) => Ok(ApiKeyScope::Book),
         Some(pb::ApiKeyScope::API_KEY_SCOPE_CLOCK) => Ok(ApiKeyScope::Clock),
         Some(pb::ApiKeyScope::API_KEY_SCOPE_MASTERDATA) => Ok(ApiKeyScope::Masterdata),
+        Some(pb::ApiKeyScope::API_KEY_SCOPE_COMPUTER) => Ok(ApiKeyScope::Computer),
         Some(pb::ApiKeyScope::API_KEY_SCOPE_UNSPECIFIED) | None => Err(unknown()),
     };
     scopes.iter().map(scope).collect()

@@ -87,6 +87,8 @@ impl Live {
             }
             // Signed out, locked, or a new password: this stream ends with its session.
             UserEvent::Session => return self.assert_session().await.map(|()| None),
+            // Between an agent and a program, nothing to show.
+            UserEvent::Computer => return Ok(None),
             UserEvent::Attendance => pb::LiveEventType::LIVE_EVENT_TYPE_ATTENDANCE,
             UserEvent::Notification => pb::LiveEventType::LIVE_EVENT_TYPE_NOTIFICATION,
             UserEvent::Org => pb::LiveEventType::LIVE_EVENT_TYPE_ORG,

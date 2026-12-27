@@ -39,9 +39,9 @@ hand. It is on the same page, folded away.
   on the own computer with any port, and the schemes of a few editors. A request whose address
   is not one of the introduced ones leads nobody anywhere.
 - **FR-005** The page offers the rights the program asks for. On from the start: read, describe,
-  book; "clock in and out" only for ActaTempus Desktop; "master data" never, and only offered
-  where the person may do it by hand. The write window is the organisation's, 90 days in a
-  personal one.
+  book; "clock in and out" only for ActaTempus Desktop; "read from your computer" (specs/025)
+  and "master data" never, and the latter is only offered where the person may do it by hand.
+  The write window is the organisation's, 90 days in a personal one.
 - **FR-006** The code is good once and for five minutes; the key is made when it is fetched.
 - **FR-007** A connection ends when it has not been used for 90 days. There are no refresh
   tokens: with each use the end moves on.

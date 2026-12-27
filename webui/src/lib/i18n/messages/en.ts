@@ -1702,6 +1702,9 @@ export const en: Record<MessageKey, string> = {
 	'allow.hint.book': 'Create and move entries, never delete them.',
 	'allow.right.clock': 'Clock in and out',
 	'allow.hint.clock': 'Clock you in and out of the attendance clock.',
+	'allow.right.computer': 'Read from your computer',
+	'allow.hint.computer':
+		'What you worked on at the computer: times, programs and window titles from ActaTempus Desktop. Only if you release it there, too.',
 	'allow.right.masterdata': 'Maintain master data',
 	'allow.hint.masterdata': 'Create and change customers, projects and activities.',
 	'allow.yes': 'Allow',
@@ -1752,6 +1755,7 @@ export const en: Record<MessageKey, string> = {
 	'apiKeys.scope.describe': 'Describe',
 	'apiKeys.scope.book': 'Book',
 	'apiKeys.scope.clock': 'Clock in and out',
+	'apiKeys.scope.computer': 'Read from the computer',
 	'apiKeys.scope.masterdata': 'Master data',
 	'apiKeys.scopeHint.read': 'Read your entries, projects and activities.',
 	'apiKeys.scopeHint.describe':
@@ -1759,6 +1763,8 @@ export const en: Record<MessageKey, string> = {
 	'apiKeys.scopeHint.book': 'Create and move your entries, never delete them.',
 	'apiKeys.scopeHint.clock':
 		'Clock in and out of the attendance clock, also later within the window below.',
+	'apiKeys.scopeHint.computer':
+		'Times, programs and window titles from ActaTempus Desktop, if you release them there, too.',
 	'apiKeys.scopeHint.masterdata':
 		'Create and change customers, projects and activities, never delete them.',
 	'apiKeys.window': 'up to {days} days back',

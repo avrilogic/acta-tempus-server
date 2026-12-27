@@ -25,6 +25,8 @@ pub enum UserEvent {
     Masterdata,
     /// Sessions of the person ended; each live stream checks its own.
     Session,
+    /// An agent asked a computer of the person, or that answered (specs/025).
+    Computer,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

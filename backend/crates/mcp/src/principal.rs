@@ -48,7 +48,7 @@ impl Principal {
 /// The abilities a right needs; admin abilities never reach MCP (FR-030).
 fn needs(right: ApiKeyScope) -> &'static [Ability] {
     match right {
-        ApiKeyScope::Read => &[Ability::EntriesReadOwn],
+        ApiKeyScope::Read | ApiKeyScope::Computer => &[Ability::EntriesReadOwn],
         ApiKeyScope::Describe => &[Ability::EntriesReadOwn, Ability::EntriesEditOwn],
         ApiKeyScope::Book => &[Ability::EntriesReadOwn, Ability::EntriesCreate, Ability::EntriesEditOwn],
         ApiKeyScope::Clock => &[Ability::AttendanceReadOwn, Ability::AttendanceManageOwn],

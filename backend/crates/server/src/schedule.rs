@@ -30,6 +30,9 @@ pub fn start(app: &App) {
         if let Err(e) = tickets::prune(&app.db).await {
             tracing::warn!(error = %e, "expired tickets not removed");
         }
+        if let Err(e) = acta_mcp::prune(&app).await {
+            tracing::warn!(error = %e, "old questions to computers not removed");
+        }
     });
     if app.db.is_sqlite() {
         every_minute(app, Duration::ZERO, |app| async move { backup::tick(&app).await });

@@ -55,6 +55,8 @@ enum ApiKeyScope {
   API_KEY_SCOPE_MASTERDATA = 4;
   // Stamps in and out of the Stempeluhr.
   API_KEY_SCOPE_CLOCK = 5;
+  // Asks ActaTempus Desktop what the person did on their computer (specs/025).
+  API_KEY_SCOPE_COMPUTER = 6;
 }
 
 enum ApiKeyState {

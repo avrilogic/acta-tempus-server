@@ -63,13 +63,14 @@ validity (30, 90, 180 or 365 days). The key (`atk_<16 hex>_<43 characters>`)
 is shown **once**, with the setup lines below; the app stores only its
 SHA-256. A person has at most 20 active keys.
 
-| Right       | Tools                                                                                                                                               |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lesen       | `whoami`, `get_day`, `list_entries`, `list_changes`, `list_projects`, `get_project`, `list_customers`, `list_activities`                            |
-| Beschreiben | `describe_entries`, `describe_timer`, `split_entry`, `revert_change`                                                                                |
-| Buchen      | `create_entry`, `update_entry`, `start_timer`, `stop_timer`, `switch_timer`, `revert_change` (opt-in, off by default)                               |
-| Stempeln    | `clock_in`, `clock_out`, and `clock` in `get_day` (opt-in, off by default)                                                                          |
-| Stammdaten  | `create_customer`, `update_customer`, `create_project`, `update_project`, `create_activity`, `update_activity`, `revert_change` (opt-in; specs/015) |
+| Right             | Tools                                                                                                                                               |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lesen             | `whoami`, `get_day`, `list_entries`, `list_changes`, `list_projects`, `get_project`, `list_customers`, `list_activities`                            |
+| Beschreiben       | `describe_entries`, `describe_timer`, `split_entry`, `revert_change`                                                                                |
+| Buchen            | `create_entry`, `update_entry`, `start_timer`, `stop_timer`, `switch_timer`, `revert_change` (opt-in, off by default)                               |
+| Stempeln          | `clock_in`, `clock_out`, and `clock` in `get_day` (opt-in, off by default)                                                                          |
+| Vom Rechner lesen | `get_computer_day` (opt-in, off by default; specs/025)                                                                                              |
+| Stammdaten        | `create_customer`, `update_customer`, `create_project`, `update_project`, `create_activity`, `update_activity`, `revert_change` (opt-in; specs/015) |
 
 A key can never do more than its person may do in that organisation, and
 never reaches other people's entries, deleting entries, corrections of
@@ -95,6 +96,24 @@ of the app: only where working time comes from the Stempeluhr, one open
 presence per day, no two presences at the same time, and a timer that runs ends
 with the stamp and is booked. An undo does not exist for stamps; the person
 corrects them under _Arbeitszeit_ (`backend/crates/mcp/src/tools/clock.rs`).
+
+## The day at the computer
+
+With "Vom Rechner lesen" an agent asks what its person did at the computer
+(`get_computer_day`, specs/025). ActaTempus Desktop answers, when it runs, is
+connected for the same organisation and its switch "Agenten dürfen meinen Tag
+lesen" is on. ActaTempus hands both on and keeps nothing.
+
+A program that gives out a day keeps a request open, with its key as Bearer:
+
+- `POST /mcp/computer/wait`: `200` with `{ "id", "day", "by" }` as soon as an agent asks
+  (`by` is the name of its connection), `204` after 45 seconds without a question. Then it
+  asks again. It counts as there for 75 seconds.
+- `POST /mcp/computer/answer` with
+  `{ "id", "blocks": [{ "start", "end", "minutes", "topic", "projectId", "project",
+"activityId", "description", "windows": [{ "program", "title", "minutes" }] }] }` or
+  `{ "id", "error": "nothing" | "failed" }`, within 12 seconds: `204`, or `404` when nobody
+  waits any more. At most 256 KB, 200 blocks and 12 windows in each; longer text is cut.
 
 ## Files for an entry
 

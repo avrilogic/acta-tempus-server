@@ -14,6 +14,10 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
   dich im Browser an und klickst auf „Erlauben“. Unter **Profil → Programme** siehst du alles, was
   verbunden ist, jedes Gerät mit eigenem Namen, und kannst es dort wieder trennen. API-Schlüssel
   bleiben für Skripte und für Programme, die das nicht können.
+- **Claude weiß, woran du am Rechner gesessen hast:** Mit ActaTempus Desktop kann dein Agent
+  nachfragen, in welchen Programmen und Fenstern du gearbeitet hast, und findet, was noch nicht
+  gebucht ist. Nur, wenn du es zweimal freigibst: im Desktop-Programm und mit dem Recht „Vom Rechner
+  lesen“ unter **Profil → Programme**. ActaTempus reicht die Antwort nur durch und behält sie nicht.
 - **Impressum und Datenschutz:** Betreiber können ihre Seiten verlinken (`IMPRINT_URL`,
   `PRIVACY_URL`).
 - **Fertiges Image für Docker und Kubernetes:** Jedes Release liegt unter

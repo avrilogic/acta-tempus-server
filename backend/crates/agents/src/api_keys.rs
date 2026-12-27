@@ -42,11 +42,14 @@ pub enum ApiKeyScope {
     /// Stamps in and out of the Stempeluhr.
     Clock,
     Masterdata,
+    /// Asks ActaTempus Desktop what the person did on their computer (specs/025).
+    Computer,
 }
 
 impl ApiKeyScope {
     /// In the order they are stored and shown.
-    pub const ALL: [Self; 5] = [Self::Read, Self::Describe, Self::Book, Self::Clock, Self::Masterdata];
+    pub const ALL: [Self; 6] =
+        [Self::Read, Self::Describe, Self::Book, Self::Clock, Self::Computer, Self::Masterdata];
 
     pub fn as_str(self) -> &'static str {
         match self {
@@ -55,6 +58,7 @@ impl ApiKeyScope {
             Self::Book => "book",
             Self::Clock => "clock",
             Self::Masterdata => "masterdata",
+            Self::Computer => "computer",
         }
     }
 
