@@ -29,32 +29,36 @@ Everything lives in [`deploy/docker/`](../../deploy/docker): `compose.yml`,
 - For HTTPS from Let's Encrypt: a DNS name pointing at the host, and ports 80 and
   443 reachable from the internet. Without that, see [Variants](#variants)
   (internal certificate or plain HTTP).
-- Git, to build the image (next step).
 
-## 1. Build the image
+## 1. Get the deployment files
 
 On the host:
 
 ```sh
-git clone https://code.jeanavril.com/jean/acta-tempus-server.git && cd acta-tempus-server
+sudo mkdir -p /opt/acta-tempus && cd /opt/acta-tempus
+sudo curl -fsSL --remote-name-all \
+  https://raw.githubusercontent.com/avrilogic/acta-tempus-server/main/deploy/docker/{compose.yml,Caddyfile,.env.example}
+sudo cp .env.example .env && sudo chmod 600 .env
+```
+
+## 2. Choose the image
+
+Nothing to build: Compose fetches `ghcr.io/avrilogic/acta-tempus`, without an account. It is
+there for every [release](https://github.com/avrilogic/acta-tempus-server/releases) from
+0.5.0 on, for `linux/amd64`. Set `TAG` in the next step to its version, without the `v`.
+
+**From your own registry:** set `IMAGE=registry.example.com/you/acta-tempus` as well, and log
+in once if it is private: `docker login registry.example.com`.
+
+**Built by yourself,** for a change of your own or another processor:
+
+```sh
+git clone https://github.com/avrilogic/acta-tempus-server.git && cd acta-tempus-server
 docker build --build-arg APP_VERSION=$(git rev-parse --short HEAD) \
   -t acta-tempus:$(git rev-parse --short HEAD) .
 ```
 
-and set `TAG=<that commit>` in step 3. For a release check out its tag first
-(`git checkout v1.2.3`) and use its version for both.
-
-If your CI publishes images to a registry ([tags](../docker.md#published-image)), set
-`IMAGE=registry.example.com/you/acta-tempus` and `TAG=1.2.3` instead, and log in once
-with a token that may read packages: `docker login registry.example.com`.
-
-## 2. Copy the deployment files
-
-```sh
-sudo mkdir -p /opt/acta-tempus && cd /opt/acta-tempus
-sudo cp <repo>/deploy/docker/{compose.yml,Caddyfile,.env.example} .
-sudo cp .env.example .env && sudo chmod 600 .env
-```
+Then set `IMAGE=acta-tempus` and `TAG=<that commit>`.
 
 ## 3. Configure `.env`
 
@@ -130,7 +134,7 @@ The app is now one program without Node, and Valkey is gone. The database is tak
 over at the first start.
 
 1. Take a backup.
-2. Copy `compose.yml` and `Caddyfile` again (step 2). Your `.env` stays; delete
+2. Get `compose.yml` and `Caddyfile` again (step 1). Your `.env` stays; delete
    `REDIS_URL`, `SHUTDOWN_TIMEOUT` and `BODY_SIZE_LIMIT` if they are in it, they
    have no meaning any more. An internal CA goes in through `SSL_CERT_DIR` instead
    of `NODE_EXTRA_CA_CERTS` (see _Reports to postgate_ below).

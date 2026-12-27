@@ -8,7 +8,7 @@ name: acta-tempus
 
 services:
   app:
-    image: ${IMAGE:-acta-tempus}:${TAG:?set TAG in .env}
+    image: ${IMAGE:-ghcr.io/avrilogic/acta-tempus}:${TAG:?set TAG in .env}
     restart: unless-stopped
     # Every app setting (docu/docker.md) can go into .env.
     env_file: .env

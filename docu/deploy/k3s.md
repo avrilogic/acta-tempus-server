@@ -39,7 +39,7 @@ about 30 minutes. For a single container without Kubernetes, see
   and 128 MiB for PostgreSQL; most of the memory is for k3s itself.
 - A DNS name pointing at the machine; for Let's Encrypt also ports 80 and 443
   reachable from the internet.
-- Outbound internet for the PostgreSQL image (Docker Hub), or a mirror.
+- Outbound internet for the images (`ghcr.io`, for PostgreSQL Docker Hub), or a mirror.
 - A checkout of this repository on the machine you run `helm` from (the chart is
   not published to a chart repository).
 
@@ -59,11 +59,14 @@ kubectl get nodes && helm version
 
 Traefik (ingress) and the `local-path` storage class come with k3s.
 
-## 2. Make the image pullable
+## 2. Choose the image
 
-Without `image.tag` the chart takes its `appVersion`, the last release. This chart
-starts `0.4.0` and later; the images before are the ones with Node (the pod stays in
-`Init`).
+Nothing to do for a release: the chart takes `ghcr.io/avrilogic/acta-tempus`, which needs
+no account, and without `image.tag` its `appVersion`, the last release. The image is there
+from 0.5.0 on, for `linux/amd64`.
+
+The rest of this step is for an image of your own. This chart starts `0.4.0` and later; the
+images before are the ones with Node (the pod stays in `Init`).
 
 Build the image and load it straight into k3s:
 
@@ -72,9 +75,10 @@ docker build --build-arg APP_VERSION=$(git rev-parse --short HEAD) -t acta-tempu
 docker save acta-tempus:$(git rev-parse --short HEAD) | sudo k3s ctr images import -
 ```
 
-Then use `image.tag: <commit>` and `image.pullPolicy: Never` in step 4. On several
-nodes import it on each, or push it to a registry ([tags](../docker.md#published-image))
-and set `image.repository: registry.example.com/you/acta-tempus`.
+Then use `image.repository: acta-tempus`, `image.tag: <commit>` and
+`image.pullPolicy: Never` in step 4. On several nodes import it on each, or push it to a
+registry ([tags](../docker.md#published-image)) and set
+`image.repository: registry.example.com/you/acta-tempus`.
 
 **Private registry:** create a pull secret with a token that has `read:package`,
 and list it under `imagePullSecrets` in step 4.
@@ -143,7 +147,7 @@ Keep it next to your other infrastructure config (it holds no secrets):
 ```yaml
 # values.prod.yaml
 image:
-  tag: "1.2.3"
+  tag: "0.5.0"
 # imagePullSecrets: [{ name: registry }]   # private registry (step 2)
 
 # Exactly the URL users open. Calls from pages of any other origin are refused.

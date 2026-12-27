@@ -24,6 +24,11 @@ On Windows without Docker: [deploy/windows.md](deploy/windows.md).
 
 ## Published image
 
+Every release from 0.5.0 on is at **`ghcr.io/avrilogic/acta-tempus`**, for everybody and without
+an account, with the tags `1.2.3`, `1.2`, `1` and `latest` below.
+
+### Where it comes from
+
 `.gitea/workflows/image.yml` builds on every push to `main` and on every tag
 `v*`, and pushes the result to the container registry you name:
 
@@ -92,16 +97,16 @@ Bugs caused by state in the process show up at once.
 Without Compose:
 
 ```bash
-docker build -t acta-tempus:latest .
 docker run -d --name acta-tempus \
   -p 3000:3000 \
   -v acta-tempus-data:/data \
   -e DATABASE_URL=postgres://user:pass@db-host:5432/acta_tempus \
   -e ORIGIN=http://localhost:3000 \
   -e MIGRATE_ON_START=1 \
-  acta-tempus:latest
+  ghcr.io/avrilogic/acta-tempus:latest
 ```
 
+For an image of your own: `docker build -t acta-tempus:latest .` and that name at the end.
 `--build-arg APP_VERSION=…` sets the version the app reports.
 
 ## How it runs

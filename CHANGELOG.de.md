@@ -10,6 +10,9 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
 
 ### Neu
 
+- **Fertiges Image für Docker und Kubernetes:** Jedes Release liegt unter
+  `ghcr.io/avrilogic/acta-tempus`, niemand muss es mehr selbst bauen. Compose-Datei und Helm-Chart
+  nehmen es von allein; wer selbst baut, setzt `IMAGE` oder `image.repository`.
 - **Stempeln aus anderen Programmen:** Ein API-Schlüssel kann das neue Recht „Stempeln“ bekommen.
   ActaTempus Desktop stempelt dich dann ein und aus, auch nachträglich, wenn du offline warst.
   Das Recht ist aus, bis du es unter **Profil → API-Schlüssel** einschaltest.

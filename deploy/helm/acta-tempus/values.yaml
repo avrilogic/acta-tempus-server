@@ -7,8 +7,8 @@
 replicaCount: 2
 
 image:
-  # The image you built, or its address in your registry (docu/deploy/k3s.md).
-  repository: acta-tempus
+  # The image of the releases; or your own (docu/deploy/k3s.md, step 2).
+  repository: ghcr.io/avrilogic/acta-tempus
   # Defaults to the chart's appVersion. 0.4.0 or later: this chart cannot start
   # the images with Node before it.
   tag: ''

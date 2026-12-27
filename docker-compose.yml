@@ -9,7 +9,7 @@ x-app: &app
     args:
       APP_VERSION: ${APP_VERSION:-dev}
   # To use the published image instead, replace build: with
-  #   image: registry.example.com/you/acta-tempus:edge
+  #   image: ghcr.io/avrilogic/acta-tempus:latest
   image: acta-tempus:latest
   restart: unless-stopped
   environment: &app-env

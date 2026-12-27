@@ -53,14 +53,18 @@ notification area, also offline, and a recorder that turns your day into blocks 
 | Where                    | How                                                                                                                                                                                            |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Windows**              | [Download the zip](https://github.com/avrilogic/acta-tempus-server/releases/latest), unpack it, double-click `acta-tempus.exe`. No Docker, no database server. [Guide](docu/deploy/windows.md) |
-| **A server with Docker** | Compose with PostgreSQL, and HTTPS with Caddy. [Guide](docu/deploy/docker.md)                                                                                                                  |
+| **A server with Docker** | `ghcr.io/avrilogic/acta-tempus` in Compose, with PostgreSQL, and HTTPS through Caddy. [Guide](docu/deploy/docker.md)                                                                           |
 | **Kubernetes**           | Helm chart for k3s, two pods side by side. [Guide](docu/deploy/k3s.md)                                                                                                                         |
 
 A new installation is empty: create an account on `/register`. All settings:
 [docu/docker.md](docu/docker.md).
 
-To try it from the source (needs Docker): `make docker` builds the image and starts it on
-<http://localhost:3000>.
+**Just to try it,** with Docker, the data in a volume. Then open <http://localhost:3000>:
+
+```bash
+docker run -d --name acta-tempus -p 3000:3000 -v acta-tempus:/data \
+  -e ORIGIN=http://localhost:3000 ghcr.io/avrilogic/acta-tempus
+```
 
 ## Develop
 
