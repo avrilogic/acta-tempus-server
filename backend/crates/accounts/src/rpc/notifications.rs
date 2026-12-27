@@ -39,7 +39,7 @@ impl pb::NotificationsService for Accounts {
             limit: r.limit.map(i64::from),
             before: r.before.as_option().map(|t| millis(t.seconds, t.nanos)),
         };
-        let list = notifications::list_notifications(&self.app, &actor(&ctx)?.id, options).await?;
+        let list = notifications::list_notifications(&self.app, actor(&ctx)?, options).await?;
         let notifications = list.into_iter().map(Into::into).collect();
         Response::ok(pb::NotificationsServiceListResponse { notifications, ..Default::default() })
     }
@@ -49,7 +49,7 @@ impl pb::NotificationsService for Accounts {
         ctx: RequestContext,
         _: ServiceRequest<'_, pb::UnreadCountRequest>,
     ) -> ServiceResult<pb::UnreadCountResponse> {
-        let count = notifications::unread_count(&self.app, &actor(&ctx)?.id).await?;
+        let count = notifications::unread_count(&self.app, actor(&ctx)?).await?;
         Response::ok(pb::UnreadCountResponse { count, ..Default::default() })
     }
 
@@ -59,7 +59,7 @@ impl pb::NotificationsService for Accounts {
         r: ServiceRequest<'_, pb::MarkReadRequest>,
     ) -> ServiceResult<pb::MarkReadResponse> {
         let ids: Vec<String> = r.ids.iter().map(|id| (*id).to_owned()).collect();
-        notifications::mark_read(&self.app, &actor(&ctx)?.id, Some(&ids)).await?;
+        notifications::mark_read(&self.app, actor(&ctx)?, Some(&ids)).await?;
         Response::ok(pb::MarkReadResponse::default())
     }
 
@@ -68,7 +68,7 @@ impl pb::NotificationsService for Accounts {
         ctx: RequestContext,
         _: ServiceRequest<'_, pb::MarkAllReadRequest>,
     ) -> ServiceResult<pb::MarkAllReadResponse> {
-        notifications::mark_read(&self.app, &actor(&ctx)?.id, None).await?;
+        notifications::mark_read(&self.app, actor(&ctx)?, None).await?;
         Response::ok(pb::MarkAllReadResponse::default())
     }
 
@@ -77,7 +77,7 @@ impl pb::NotificationsService for Accounts {
         ctx: RequestContext,
         r: ServiceRequest<'_, pb::NotificationsServiceDeleteRequest>,
     ) -> ServiceResult<pb::NotificationsServiceDeleteResponse> {
-        notifications::delete_notification(&self.app, &actor(&ctx)?.id, r.id).await?;
+        notifications::delete_notification(&self.app, actor(&ctx)?, r.id).await?;
         Response::ok(pb::NotificationsServiceDeleteResponse::default())
     }
 

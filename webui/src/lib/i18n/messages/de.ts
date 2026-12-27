@@ -835,6 +835,99 @@ export const de = {
 	'auth.registrationClosedTitle': 'Registrierung nur mit Einladung',
 	'auth.registrationClosedBody':
 		'Auf dieser Plattform registrierst du dich über einen Einladungs- oder Beitrittslink. Frag deine Organisation danach.',
+	'validation.required': 'Dieses Feld ist erforderlich',
+	'validation.httpsAddress': 'Die Adresse beginnt mit https://',
+	'auth.or': 'oder',
+	'auth.provider.go': 'Weiter mit {provider}',
+	'auth.problem.cancelled': 'Die Anmeldung wurde abgebrochen.',
+	'auth.problem.unavailable':
+		'Der Anmeldedienst antwortet gerade nicht. Bitte versuche es später noch einmal.',
+	'auth.problem.invalid':
+		'Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal. Bleibt es dabei, stimmt etwas an den Einstellungen des Anmeldedienstes nicht.',
+	'auth.problem.expired': 'Diese Anmeldung ist abgelaufen. Bitte beginne noch einmal.',
+	'auth.problem.off': 'Dieser Anmeldedienst ist ausgeschaltet.',
+	'auth.problem.locked': 'Dieses Konto ist gesperrt.',
+	'auth.problem.not-member':
+		'Dein Konto gehört nicht mehr zu dieser Organisation. Lass dich neu einladen.',
+	'auth.problem.full': 'In dieser Organisation sind alle Plätze belegt.',
+	'auth.problem.other-account':
+		'Dort bist du mit einem Konto angemeldet, das hier schon zu jemand anderem gehört.',
+	'confirmPassword.label': 'Dein Passwort für ActaTempus',
+	'confirmPassword.go': 'Bestätigen',
+	'connect.title': 'Konto verbinden',
+	'connect.side': 'Fast geschafft.',
+	'connect.lead': 'Du hast dich mit {provider} angemeldet.',
+	'connect.leadAs': 'Du hast dich mit {provider} als {email} angemeldet.',
+	'connect.goneTitle': 'Hier geht es nicht weiter',
+	'connect.ask': 'Hast du schon ein Konto bei ActaTempus?',
+	'connect.askHint':
+		'Dann verbinde es, und deine Zeiten bleiben an einem Ort. Dafür brauchst du dein Passwort nur dieses eine Mal.',
+	'connect.yes': 'Ja, verbinden',
+	'connect.no': 'Neues Konto anlegen',
+	'connect.go': 'Verbinden',
+	'connect.other': 'Anderes Konto verbinden',
+	'connect.register': 'Du brauchst kein Passwort: Du meldest dich künftig mit {provider} an.',
+	'connect.registerInto':
+		'Dein Konto gehört danach zu {org}. Ein Passwort brauchst du nicht: Du meldest dich künftig mit {provider} an.',
+	'enter.onlyProvider': '{org} öffnet sich nur auf diesem Weg.',
+	'enter.elsewhere': 'Mit Passwort in eine andere Organisation',
+	'enter.closed':
+		'{org} öffnet sich nur über {provider}. Melde dich dort an, dann geht es hier weiter.',
+	'enter.goTo': 'Zu {org}',
+	'enter.platform': 'Zur Plattform-Verwaltung',
+	'settings.tab.signIn': 'Anmeldung',
+	'signIn.title': 'Eigener Anmeldedienst',
+	'signIn.sub':
+		'Eure Leute melden sich mit dem Konto an, das sie bei euch schon haben. Das geht mit jedem Dienst, der OpenID Connect spricht, zum Beispiel Microsoft Entra ID, Google Workspace oder Keycloak.',
+	'signIn.unavailable':
+		'Diese Installation ist dafür noch nicht eingerichtet. Wer sie betreibt, braucht dafür die Einstellungen SECRET_KEY und ORIGIN.',
+	'signIn.redirect': 'Rückadresse',
+	'signIn.redirectHint':
+		'Legt im Anmeldedienst eine Anwendung an und tragt dort diese Adresse ein.',
+	'signIn.label': 'Name auf dem Knopf',
+	'signIn.labelPlaceholder': 'z. B. Microsoft',
+	'signIn.issuer': 'Adresse des Anmeldedienstes (Issuer)',
+	'signIn.clientId': 'Client-ID',
+	'signIn.clientSecret': 'Client-Secret',
+	'signIn.secretKept': 'gespeichert, leer lassen zum Behalten',
+	'signIn.changeHint':
+		'Außer dem Namen schaltet jede Änderung den Dienst aus, bis ihn jemand wieder ausprobiert hat.',
+	'signIn.save': 'Anmeldedienst speichern',
+	'signIn.state.on': 'Eingeschaltet',
+	'signIn.state.ready': 'Ausgeschaltet',
+	'signIn.state.untried': 'Noch nicht ausprobiert',
+	'signIn.useTitle': 'Anmeldung über den Dienst',
+	'signIn.useSub': 'Probiert ihn zuerst aus: Du meldest dich dort an und kommst hierher zurück.',
+	'signIn.try': 'Ausprobieren',
+	'signIn.tried':
+		'Das hat geklappt. Dein Konto ist jetzt mit dem Anmeldedienst verbunden, und du kannst ihn einschalten.',
+	'signIn.enabled': 'Anmeldung über den Dienst erlauben',
+	'signIn.enabledHint':
+		'Der Knopf steht dann unter der Adresse eurer Organisation. Wer noch kein Konto hat, wird Mitglied und belegt einen Platz.',
+	'signIn.enabledUntried': 'Das geht, sobald ihn jemand ausprobiert hat.',
+	'signIn.required': 'Nur noch über den Dienst',
+	'signIn.requiredHint':
+		'Ein Passwort öffnet diese Organisation dann nicht mehr, auch nicht für dich. Andere Organisationen derselben Person bleiben davon unberührt, und API-Schlüssel gelten weiter.',
+	'signIn.remove': 'Anmeldedienst entfernen',
+	'signIn.onlyWhole':
+		'Du bist über den Anmeldedienst selbst angemeldet. Um ihn zu ändern, melde dich mit deinem eigenen Passwort an.',
+	'ways.title': 'Andere Anmeldungen',
+	'ways.sub': 'Damit kommst du ohne dein Passwort in dein Konto.',
+	'ways.opensAll': 'öffnet dein ganzes Konto',
+	'ways.opensOrg': 'öffnet {org}',
+	'ways.since': 'seit {date}',
+	'ways.connect': 'Mit {provider} verbinden',
+	'ways.disconnect': 'Trennen',
+	'ways.disconnectTitle': '{provider} trennen',
+	'ways.onlyThisOrg':
+		'Du bist über den Anmeldedienst von {org} angemeldet. Passwort und andere Organisationen erreichst du, wenn du dich mit deinem eigenen Passwort anmeldest.',
+	'profile.passwordFirst':
+		'Dein Konto hat noch kein eigenes Passwort. Mit einem kommst du auch ohne den Anmeldedienst hinein. Direkt nach dem Anmelden kannst du es hier festlegen.',
+	'admin.org.providerTitle': 'Öffnet sich nur über ihren Anmeldedienst',
+	'admin.org.providerHint':
+		'Kommt dort niemand mehr hinein, hebst du die Pflicht hier auf. Danach gilt wieder auch das Passwort.',
+	'admin.org.providerLift': 'Pflicht aufheben',
+	'notify.member.joined.bodyProvider': '{name} ist über euren Anmeldedienst beigetreten.',
 	'enter.title': 'Anmelden bei {org}',
 	'enter.noAccess': 'Noch kein Zugang? Eine Einladung bekommst du von der Verwaltung.',
 	'enter.notMember':

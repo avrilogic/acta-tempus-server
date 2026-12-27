@@ -11,12 +11,13 @@ tomorrow (`webui/src/lib/frame.ts`); pages get them with `await parent()`. That
 happens once at the start and again after `refreshAll()`, not on every navigation. Then
 it decides:
 
-| Who                                                   | Where to                                                                                               |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| a visitor                                             | `/login?redirectTo=<path>`, except on `/login`, `/register`, `/forgot-password`, `/join/…`, `/enter/…` |
-| an account that has not finished the setup            | `/onboarding`                                                                                          |
-| an account without an organisation, no platform admin | `/no-organization`; `/join/…`, `/enter/…`, `/profile`, `/notifications` stay open                      |
-| after the sign-in                                     | `redirectTo`, else `/`; accounts that are only platform admin go to `/admin`                           |
+| Who                                                        | Where to                                                                                                           |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| a visitor                                                  | `/login?redirectTo=<path>`, except on `/login`, `/register`, `/forgot-password`, `/connect`, `/join/…`, `/enter/…` |
+| an account that has not finished the setup                 | `/onboarding`                                                                                                      |
+| an account without an organisation, no platform admin      | `/no-organization`; `/join/…`, `/enter/…`, `/profile`, `/notifications` stay open                                  |
+| an account whose active organisation requires its provider | `/enter/<slug>?to=<path>`; `/join/…`, `/connect`, `/profile`, `/notifications` stay open                           |
+| after the sign-in                                          | `redirectTo`, else `/`; accounts that are only platform admin go to `/admin`                                       |
 
 A page only hides what is not allowed. The backend checks every call again
 ([auth-roles.md](auth-roles.md#checking-access)).
@@ -40,6 +41,7 @@ app is at `app.<host>`. `<host>` leads there, and `<slug>.<host>/<path>` to
 | `/register`        | create an account, with an organisation of its own or for one person; `?invite=<token>` joins an organisation with it        | `signUpStatus`, `getInvite`            |
 | `/join/[token]`    | invitation or join link: join when signed in, else sign in or register                                                       | `getInvite`                            |
 | `/enter/[slug]`    | address of an organisation: a member goes through to `?to=<path>` with it active, a visitor signs in under its name and logo | `getDoor`, `signUpStatus`, `switchOrg` |
+| `/connect`         | back from a provider without an account here: connect one with its password, or go on to `/register?arrived=1`               | `getArrival`                           |
 
 ## Work
 
@@ -83,6 +85,7 @@ everybody else gets 403.
 | ---------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | `/settings`            | name, language, logo, screenshots; solo goes to activities                                               | –                                       |
 | `/settings/users`      | members, invitations, join links, contracts; not for solo                                                | `listMembers`, `loadMemberWorktimes`    |
+| `/settings/sign-in`    | the sign-in provider of the organisation                                                                 | `getOrgProvider`                        |
 | `/settings/activities` | activities                                                                                               | –                                       |
 | `/settings/worktime`   | target hours, recording modes, leave, special days, holidays; a personal organisation goes to `/profile` | `loadSpecialDays`, `loadHolidayRegions` |
 

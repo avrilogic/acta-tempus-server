@@ -60,6 +60,19 @@ message Me {
   // The app is at app.<host> and the organisations are at <slug>.<host>.
   // Without it their address is the path /enter/<slug>.
   bool org_hosts = 9;
+  // Without one, the account is opened by a provider only.
+  bool has_password = 10;
+  // The provider of the active organisation opened the session, so it opens
+  // nothing else of the account.
+  bool only_this_org = 11;
+  // The active organisation opens only through its provider, and this session
+  // was not there (lately). `organization` is absent then.
+  ClosedOrg closed_org = 12;
+}
+
+message ClosedOrg {
+  string name = 1;
+  string slug = 2;
 }
 
 message SignInRequest {
@@ -110,4 +123,8 @@ message Door {
   string color = 2;
   // The picture is at /api/org/logo/<slug>.
   bool has_logo = 3;
+  // The name of its own provider; empty = it has none.
+  string provider = 4;
+  // The organisation opens only through it.
+  bool provider_required = 5;
 }

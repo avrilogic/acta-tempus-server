@@ -34,7 +34,7 @@ impl pb::TimerService for Area {
         ctx: RequestContext,
         _: ServiceRequest<'_, pb::TimerServiceGetRequest>,
     ) -> ServiceResult<pb::TimerServiceGetResponse> {
-        let row = timer::get(&self.0, &actor(&ctx)?.id).await?;
+        let row = timer::get(&self.0, actor(&ctx)?).await?;
         Response::ok(pb::TimerServiceGetResponse {
             timer: row.map(state).into(),
             server_now: instant(now_ms()),

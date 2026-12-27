@@ -6,6 +6,7 @@
 
 pub mod account_lock;
 pub mod admin;
+pub mod arrivals;
 pub mod auth;
 pub mod deletion;
 pub mod fields;
@@ -20,6 +21,7 @@ pub mod onboarding;
 pub mod org;
 pub mod people;
 pub mod profile;
+pub mod providers;
 pub mod rpc;
 pub mod seats;
 pub mod seats_page;

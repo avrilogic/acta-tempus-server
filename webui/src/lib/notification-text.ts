@@ -21,6 +21,7 @@ export function notificationText(item: Pick<NotificationItem, 'type' | 'data'>):
 	const base = `notify.${item.type}`;
 	let bodyKey = `${base}.body`;
 	if (item.type === 'member.joined' && data.via === 'link') bodyKey = `${base}.bodyLink`;
+	if (item.type === 'member.joined' && data.via === 'provider') bodyKey = `${base}.bodyProvider`;
 	if (item.type === 'membership.removed' && data.self) bodyKey = `${base}.bodySelf`;
 	if (item.type === 'budget.threshold' && Number(data.percent) >= 100) bodyKey = `${base}.bodyOver`;
 	let titleKey = `${base}.title`;

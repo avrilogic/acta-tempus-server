@@ -16,7 +16,7 @@ impl pb::AccountService for Accounts {
         ctx: RequestContext,
         _: ServiceRequest<'_, pb::MembershipsRequest>,
     ) -> ServiceResult<pb::MembershipsResponse> {
-        let list = memberships::list_memberships(&self.app, &actor(&ctx)?.id).await?;
+        let list = memberships::list_memberships(&self.app, actor(&ctx)?).await?;
         let memberships = list.into_iter().map(Into::into).collect();
         Response::ok(pb::MembershipsResponse { memberships, ..Default::default() })
     }
@@ -137,7 +137,12 @@ impl pb::InvitesService for Accounts {
         ctx: RequestContext,
         _: ServiceRequest<'_, pb::ListPendingRequest>,
     ) -> ServiceResult<pb::ListPendingResponse> {
-        let list = invites::pending_invites_for(&self.app, &actor(&ctx)?.email).await?;
+        let me = actor(&ctx)?;
+        // Only the whole account can accept one.
+        let list = match me.only_org {
+            None => invites::pending_invites_for(&self.app, &me.email).await?,
+            Some(_) => Vec::new(),
+        };
         let invites = list.into_iter().map(|i| pb::PendingInvite {
             role: to_role(Role::parse(&i.role)),
             id: i.id,

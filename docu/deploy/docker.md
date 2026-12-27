@@ -269,6 +269,9 @@ SMTP_PASSWORD=…
 
 Port, encryption and sender: [docker.md](../docker.md#mail-and-seats).
 
+**Signing in with a provider** (OpenID Connect): settings and steps are in
+[providers.md](../providers.md).
+
 ## Troubleshooting
 
 | Symptom                                                                           | Cause and fix                                                                                                                                                            |

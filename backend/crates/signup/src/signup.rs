@@ -1,5 +1,6 @@
 //! An account of one's own, from the sign-up page.
 
+use acta_accounts::arrivals;
 use acta_accounts::auth::{self, NewSession};
 use acta_accounts::fields::{EMAIL_INVALID, Fields, FormResult, at, is_email, length};
 use acta_accounts::invites::{self, InviteStatus, JoinState};
@@ -34,6 +35,8 @@ pub struct SignUp<'a> {
     pub org_slug: &'a str,
     /// From the mail; empty = send one.
     pub code: &'a str,
+    /// The token of somebody who came back from a provider: no password.
+    pub arrival: Option<&'a str>,
 }
 
 /// Where the sign-up comes from.
@@ -65,17 +68,24 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>, from: From<'_>) -> FormResul
     fields.check(!first_name.is_empty(), "firstName", "Vorname ist erforderlich");
     fields.check(!last_name.is_empty(), "lastName", "Nachname ist erforderlich");
     fields.check(is_email(&email), "email", EMAIL_INVALID);
-    fields.check(length(input.password) >= 8, "password", "Mindestens 8 Zeichen");
+    fields.check(input.arrival.is_some() || length(input.password) >= 8, "password", "Mindestens 8 Zeichen");
     fields.finish()?;
+    let arrival = match input.arrival {
+        Some(token) => Some((token, arrivals::waiting(app, token).await?.ok_or_else(arrivals::gone)?)),
+        None => None,
+    };
+    // Their organisation lets them in, whatever else the platform and an invitation say.
+    let into_org = arrival.as_ref().filter(|(_, a)| a.org_id.is_some()).map(|(_, a)| a);
+    let invite_token = input.invite_token.filter(|_| into_org.is_none());
     let team = match input.org_name.trim() {
         "" => None,
-        _ if input.invite_token.is_some() => None,
+        _ if invite_token.is_some() || into_org.is_some() => None,
         name => Some(NewTeam::check(name, input.org_slug, ["orgName", "orgSlug"])?),
     };
 
     let refuse = |kind, message: &str| at("email", Error::new(kind, message));
     // A dead invitation must not silently turn into a sign-up of one's own.
-    let invite = match input.invite_token {
+    let invite = match invite_token {
         None => None,
         Some(token) => match invites::find_invite(app, token).await? {
             Some(found) => match invites::join_state(app, &found, None).await? {
@@ -88,7 +98,11 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>, from: From<'_>) -> FormResul
             None => return Err(refuse(Kind::Conflict, "Die Einladung ist nicht mehr gültig.")),
         },
     };
+    if let Some(arrival) = into_org {
+        arrivals::assert_room(app, arrival, &email).await.map_err(|e| at("email", e))?;
+    }
     match &invite {
+        _ if into_org.is_some() => {}
         None if by_invitation_only(app).await? => {
             return Err(refuse(Kind::Forbidden, "Registrierung nur mit Einladung möglich."));
         }
@@ -116,7 +130,8 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>, from: From<'_>) -> FormResul
         return Err(at("orgSlug", Error::invalid(org::SLUG_TAKEN)));
     }
 
-    if app.mail.is_set_up() {
+    let confirmed = arrival.as_ref().is_some_and(|(_, a)| a.vouches_for(&email));
+    if app.mail.is_set_up() && !confirmed {
         if input.code.trim().is_empty() {
             let code = mail_codes::new_code(app, Purpose::SignUp, &email, from.client).await;
             let code = code.map_err(|e| at("email", e))?;
@@ -128,7 +143,11 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>, from: From<'_>) -> FormResul
         mail_codes::check(app, Purpose::SignUp, &email, input.code).await?;
     }
 
-    let password_hash = auth::hash_password(input.password).await?;
+    let password_hash = match &arrival {
+        // Opened by the provider; the profile can set one.
+        Some(_) => String::new(),
+        None => auth::hash_password(input.password).await?,
+    };
     let account = NewAccount {
         email: &email,
         first_name,
@@ -140,15 +159,18 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>, from: From<'_>) -> FormResul
         create_team_account(app, account, team).await?
     } else {
         let made = match &invite {
-            None => create_solo_account(app, account).await,
-            Some(_) => create_invited_account(app, account).await,
+            None if into_org.is_none() => create_solo_account(app, account).await,
+            _ => create_invited_account(app, account).await,
         };
         made.map_err(|e| if e.is_unique_violation() { refuse(Kind::Invalid, FAILED) } else { e.into() })?
     };
 
     auth::clear_login_attempts(app, &email).await?;
     mail_codes::forget(app, Purpose::SignUp, &email).await?;
-    let session = auth::create_session(app, &user_id).await?;
+    let session = match arrival {
+        Some((token, _)) => arrivals::settle(app, token, &user_id).await?,
+        None => auth::create_session(app, &user_id).await?,
+    };
     if let Some(invite) = &invite {
         // Fails only if the link was used up or the last seat taken meanwhile: the
         // account then has no organisation, and its page says how to join one.
@@ -300,8 +322,14 @@ async fn free_name(tx: &mut Connection, taken: &'static str, wanted: &str, joint
 #[cfg(test)]
 mod tests {
     use acta_accounts::memberships::get_membership;
+    use std::sync::Arc;
+
+    use acta_accounts::arrivals::Wish;
+    use acta_platform::config::Oidc;
     use acta_platform::mail::{Mailer, Outbox};
-    use acta_platform::testdb;
+    use acta_platform::session::validate_session;
+    use acta_platform::{seal, testdb};
+    use idp_kit::testing::TestProvider;
 
     use super::*;
 
@@ -315,6 +343,7 @@ mod tests {
             org_name: "",
             org_slug: "",
             code: "",
+            arrival: None,
         }
     }
 
@@ -450,6 +479,77 @@ mod tests {
                 assert!(sign_up(&app, &SignUp { code: "1", ..bea }).await.is_err());
             }
             assert!(sign_up(&app, &SignUp { code: &code, ..bea }).await.is_err());
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn who_comes_from_a_provider_needs_no_password() {
+        testdb::with(async |mut app| {
+            let there = TestProvider::start().await;
+            let settings = there.settings("");
+            let mut config = (*app.config).clone();
+            config.origin = "https://zeit.test".into();
+            config.secret_key = Some("k".repeat(32).into());
+            config.oidc = Some(Oidc {
+                issuer: settings.issuer.clone(),
+                client_id: settings.client_id.clone(),
+                client_secret: settings.client_secret.reveal().into(),
+                label: "Konto".into(),
+            });
+            let secret = settings.client_secret.reveal();
+            let sealed = seal::seal(config.secret_key.as_ref().unwrap(), "org-one", secret).unwrap();
+            app.config = Arc::new(config);
+            let outbox = Outbox::default();
+            app.mail = Mailer::keeping(&outbox);
+            let p = testdb::seed_people(&app).await;
+
+            let arrive = async |slug: &str| {
+                let begun = arrivals::begin(&app, None, slug, Wish::SignIn, "/").await.unwrap();
+                let query = there.visit(&begun.0).await;
+                let landing = arrivals::arrive(&app, None, &begun.1, &query).await.unwrap();
+                landing.arrival.unwrap()
+            };
+            // The installation trusts its own: no code for their address.
+            let token = arrive("").await;
+            let ada = SignUp { password: "", arrival: Some(&token), ..person("ada@example.org", None) };
+            let done = sign_up(&app, &ada).await.unwrap();
+            assert!(matches!(done, SignedUp::Done(Some(_))) && outbox.lock().unwrap().is_empty());
+            assert!(sign_up(&app, &ada).await.is_err(), "once");
+            let me = load_actor(&app.db, &id_of(&app, "ada@example.org").await).await.unwrap().unwrap();
+            assert!(me.solo);
+
+            // An organisation vouches for nobody: a code, then a seat in it, though
+            // the platform takes nobody without an invitation.
+            db::query(
+                "insert into org_providers (org_id, label, issuer, client_id, client_secret, tested_at, enabled, updated_at)
+                 values ('org-one', 'Entra', $1, $2, $3, 1, true, 1)",
+            )
+            .bind(&settings.issuer)
+            .bind(&settings.client_id)
+            .bind(&sealed)
+            .execute(&app.db)
+            .await
+            .unwrap();
+            db::query("insert into platform_settings (key, value, updated_at) values ('registration', '\"invite\"', 1)")
+                .execute(&app.db)
+                .await
+                .unwrap();
+            let token = arrive("erste").await;
+            let bea = SignUp { arrival: Some(&token), ..person("bea@example.org", None) };
+            db::query("update organizations set seats = 2").execute(&app.db).await.unwrap();
+            let full = sign_up(&app, &bea).await.unwrap_err();
+            assert_eq!(full.error.kind(), Some(Kind::Conflict));
+            db::query("update organizations set seats = 3").execute(&app.db).await.unwrap();
+            assert!(matches!(sign_up(&app, &bea).await.unwrap(), SignedUp::CodeSent));
+            let (_, subject, _) = outbox.lock().unwrap().pop().unwrap();
+            let code = subject.split(" ist").next().unwrap().to_owned();
+            let SignedUp::Done(Some(session)) = sign_up(&app, &SignUp { code: &code, ..bea }).await.unwrap()
+            else {
+                panic!("no session")
+            };
+            let (me, _) = validate_session(&app.db, &session.token).await.unwrap().unwrap();
+            assert_eq!((me.only_org.as_ref(), me.role), (Some(&p.org_id), Role::Member));
         })
         .await;
     }

@@ -45,6 +45,8 @@ message StatusResponse {
   bool org_hosts = 3;
   // People per organisation; 0 = unlimited.
   int32 org_seats = 4;
+  // The name of the provider people can sign in with; empty = there is none.
+  string provider = 5;
 }
 
 message SignUpRequest {
@@ -60,6 +62,10 @@ message SignUpRequest {
   string org_slug = 7;
   // From the mail.
   string code = 8;
+  // The person has come back from a provider (acta.accounts.v1
+  // ProvidersService/GetArrival) and is connected with it: no password. One of
+  // an organisation leads into that organisation.
+  bool arrived = 9;
 }
 
 message SignUpResponse {

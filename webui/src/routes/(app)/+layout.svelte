@@ -118,6 +118,7 @@
 		page.url.pathname === '/login' ||
 			page.url.pathname === '/register' ||
 			page.url.pathname === '/forgot-password' ||
+			page.url.pathname === '/connect' ||
 			page.url.pathname === '/onboarding' ||
 			page.url.pathname === '/no-organization' ||
 			page.url.pathname.startsWith('/join/') ||

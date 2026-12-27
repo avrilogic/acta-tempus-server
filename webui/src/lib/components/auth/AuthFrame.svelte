@@ -201,6 +201,28 @@
 		border-radius: 8px;
 		font: 700 17px/1 var(--display);
 	}
+	.auth :global(.provider) {
+		width: 100%;
+		height: 52px;
+		border-radius: 8px;
+		font-size: 16px;
+		font-weight: 600;
+	}
+	.auth :global(.or) {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		margin: 0;
+		color: var(--slate);
+		font-size: 14px;
+	}
+	.auth :global(.or::before),
+	.auth :global(.or::after) {
+		content: '';
+		flex: 1;
+		height: 1px;
+		background: var(--line);
+	}
 	.auth :global(.textlink) {
 		padding: 0;
 		border: 0;

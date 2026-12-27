@@ -49,6 +49,20 @@ config:
   seatsUrl: ''
   # Lets that page set the number (docu/seats.md): a secret of 32 characters or more.
   seatsKey: ''
+  # Lets organisations set up a sign-in provider of their own (docu/providers.md):
+  # a secret of 32 characters or more that seals theirs. Keep it with the backup.
+  secretKey: ''
+
+# ── Sign-in with a provider (specs/020) ─────────────────────────────────────
+# Optional: an OpenID Connect provider everybody can sign in with. Return
+# address there: <origin>/api/auth/callback.
+signIn:
+  issuer: '' # e.g. https://id.example.com
+  clientId: ''
+  clientSecret: ''
+  # Or a Secret with the key OIDC_CLIENT_SECRET.
+  existingSecret: ''
+  label: '' # name on the button; empty: the host of the issuer
 
 # ── Mail (specs/023) ────────────────────────────────────────────────────────
 # Optional: codes that confirm a sign-up and replace a forgotten password.

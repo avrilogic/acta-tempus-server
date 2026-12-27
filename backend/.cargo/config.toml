@@ -1,0 +1,3 @@
+# idp-kit, the OpenID Connect part of the sign-in (specs/020), needs no account.
+[registries.gitea]
+index = "sparse+https://code.jeanavril.com/api/packages/jean/cargo/"

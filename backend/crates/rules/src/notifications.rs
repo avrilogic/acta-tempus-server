@@ -136,6 +136,7 @@ pub fn notification_text(
     let has = |name: &str| data.get(name).is_some_and(is_truthy);
     let (title, body) = match kind {
         MemberJoined if data.get("via").is_some_and(|via| via == "link") => ("title", "bodyLink"),
+        MemberJoined if data.get("via").is_some_and(|via| via == "provider") => ("title", "bodyProvider"),
         MembershipRemoved if has("self") => ("title", "bodySelf"),
         BudgetThreshold if data.get("percent").and_then(Value::as_f64).is_some_and(|p| p >= 100.0) => {
             ("title", "bodyOver")

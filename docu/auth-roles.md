@@ -55,6 +55,22 @@ code is valid for 30 minutes and five tries, and only its hash is stored. An add
 gets at most ten a day. Asking for a new password answers the same whether the address
 has an account or not.
 
+### Providers
+
+People can also come through an OpenID Connect provider ([providers.md](providers.md)):
+that of the installation opens the account, that of an organisation only this
+organisation. `accounts/src/providers.rs` keeps the settings, `accounts/src/arrivals.rs`
+goes the way there and back, the protocol is in `idp-kit`.
+
+- A session of an organisation's provider has `sessions.scope_org_id`; `Actor::only_org`
+  says so. It cannot switch, change the password or connect anything (`Need::Account` in
+  the access tables), and it lasts 12 hours.
+- An organisation can require its provider. A session of the whole account then sees it only
+  after a visit there (`session_proofs`, 12 hours). Until then `Actor::org_id` is empty and
+  `Actor::closed_org` names it, so every call that needs an organisation refuses.
+- A person is issuer and subject (`identities`), never the e-mail address. Connecting an
+  existing account needs its password.
+
 ### Too many attempts
 
 Five wrong passwords for an address lock the sign-in with that address for 15

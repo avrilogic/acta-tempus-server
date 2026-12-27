@@ -29,6 +29,7 @@ tracing.workspace = true
 [dev-dependencies]
 acta-platform = { workspace = true, features = ["testdb"] }
 futures.workspace = true
+idp-kit = { workspace = true, features = ["testing"] }
 tokio.workspace = true
 
 [build-dependencies]

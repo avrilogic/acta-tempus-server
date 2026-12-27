@@ -20,6 +20,11 @@
 				label: i18n.t('settings.tab.members'),
 				testId: 'tab-members'
 			},
+			{
+				href: resolve('/(app)/settings/sign-in'),
+				label: i18n.t('settings.tab.signIn'),
+				testId: 'tab-sign-in'
+			},
 			{ href: resolve('/(app)/settings/activities'), label: i18n.t('settings.tab.activities') },
 			{ href: resolve('/(app)/settings/worktime'), label: i18n.t('settings.tab.worktime') }
 		];

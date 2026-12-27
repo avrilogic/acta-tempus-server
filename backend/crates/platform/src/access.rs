@@ -11,6 +11,9 @@ pub enum Need {
     Public,
     /// Any signed-in account.
     SignedIn,
+    /// The same, but not in a session that the provider of an organisation has
+    /// opened: what touches the whole account (specs/020 D2).
+    Account,
     Can(Ability),
 }
 

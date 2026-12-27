@@ -10,11 +10,15 @@ export interface SignUpStatus {
 	orgHosts: boolean;
 	/** People per organisation; 0: unlimited. */
 	orgSeats: number;
+	/** The name of the provider people can sign in with; empty: there is none. */
+	provider: string;
 }
 
 export async function signUpStatus(): Promise<SignUpStatus> {
-	const { byInvitationOnly, sendsMail, orgHosts, orgSeats } = await signUpCalls.status({});
-	return { byInvitationOnly, sendsMail, orgHosts, orgSeats };
+	const { byInvitationOnly, sendsMail, orgHosts, orgSeats, provider } = await signUpCalls.status(
+		{}
+	);
+	return { byInvitationOnly, sendsMail, orgHosts, orgSeats, provider };
 }
 
 /**
@@ -32,6 +36,8 @@ export async function signUp(account: {
 	/** Empty: made from the name. */
 	orgSlug?: string;
 	code?: string;
+	/** Back from a provider: no password, and connected with it. */
+	arrived?: boolean;
 }): Promise<boolean> {
 	return (await signUpCalls.signUp(account)).codeSent;
 }

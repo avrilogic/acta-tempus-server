@@ -356,6 +356,11 @@ behind one is best reached over http inside the cluster.
 key `SMTP_PASSWORD`). Sign-ups are then confirmed with a code, and people replace a
 forgotten password themselves ([docker.md](../docker.md#mail-and-seats)).
 
+**Signing in with a provider:** `signIn.issuer`, `signIn.clientId` and
+`signIn.clientSecret` (or `signIn.existingSecret` with the key `OIDC_CLIENT_SECRET`). With
+`config.secretKey` organisations can set up one of their own
+([providers.md](../providers.md)).
+
 **Switching from `fs` to `s3`** does not move existing files: copy the contents of
 `/data/uploads` into the bucket first, keeping the paths (`documents/…`,
 `screenshots/…`, `logos/…`, `reports/…`).

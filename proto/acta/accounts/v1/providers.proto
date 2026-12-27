@@ -1,0 +1,174 @@
+syntax = "proto3";
+
+package acta.accounts.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// ProvidersService: signing in with an OpenID Connect provider, that of the
+// installation or one of an organisation (specs/020). Who comes back lands at
+// /api/auth/callback, which is no call of this contract.
+service ProvidersService {
+  // Begin says where the browser goes, and sets the cookie for its way back.
+  rpc Begin(BeginRequest) returns (BeginResponse);
+  // GetArrival says who came back and has no account here yet.
+  rpc GetArrival(GetArrivalRequest) returns (GetArrivalResponse);
+  // Connect gives the arrival to an account that exists, with its password, and
+  // signs it in. Without an address it is the account of the session. A new
+  // account is SignUpService/SignUp.
+  rpc Connect(ConnectRequest) returns (ConnectResponse);
+
+  // ListWays says what the account of the session is connected with.
+  rpc ListWays(ListWaysRequest) returns (ListWaysResponse);
+  // Disconnect ends one of them, and the other sessions. The last way in stays.
+  rpc Disconnect(DisconnectRequest) returns (DisconnectResponse);
+
+  // GetProvider is the one of the active organisation, for its org admins.
+  rpc GetProvider(GetProviderRequest) returns (GetProviderResponse);
+  // SaveProvider keeps the settings. Other than the name, a change switches the
+  // provider off until somebody has tried it (Begin with WISH_TRY).
+  rpc SaveProvider(SaveProviderRequest) returns (SaveProviderResponse);
+  // SetProviderUse switches it on, and says whether the organisation opens
+  // without it.
+  rpc SetProviderUse(SetProviderUseRequest) returns (SetProviderUseResponse);
+  // RemoveProvider also forgets who is who there.
+  rpc RemoveProvider(RemoveProviderRequest) returns (RemoveProviderResponse);
+  // LiftRequirement lets a platform admin open an organisation whose provider
+  // does not work any more.
+  rpc LiftRequirement(LiftRequirementRequest) returns (LiftRequirementResponse);
+}
+
+enum Wish {
+  WISH_UNSPECIFIED = 0;
+  WISH_SIGN_IN = 1;
+  // Opens an account at the provider first, where it can.
+  WISH_SIGN_UP = 2;
+  // From an account: signs in there anew, to connect the two.
+  WISH_CONNECT = 3;
+  // From the settings of an organisation, also while its provider is off.
+  WISH_TRY = 4;
+}
+
+message BeginRequest {
+  // The organisation whose provider it is; empty = that of the installation.
+  string org_slug = 1;
+  Wish wish = 2;
+  // The path to go on with.
+  string back_to = 3;
+}
+
+message BeginResponse {
+  string address = 1;
+}
+
+message GetArrivalRequest {}
+
+message GetArrivalResponse {
+  // Absent: nobody came back, or too long ago.
+  Arrival arrival = 1;
+}
+
+message Arrival {
+  // The name of the provider.
+  string provider = 1;
+  // The organisation it belongs to; empty = the installation.
+  string org_name = 2;
+  // What the provider says; for the form, and empty where it says nothing.
+  string email = 3;
+  string first_name = 4;
+  string last_name = 5;
+  // An account with this address needs no code.
+  bool email_confirmed = 6;
+  string back_to = 7;
+}
+
+message ConnectRequest {
+  // Empty = the account of the session.
+  string email = 1;
+  // Not needed for an account without one that has just signed in.
+  string password = 2;
+}
+
+message ConnectResponse {
+  // The path to go on with.
+  string to = 1;
+}
+
+message ListWaysRequest {}
+
+message ListWaysResponse {
+  repeated Way ways = 1;
+  // The name of the installation's provider; empty = it has none.
+  string provider = 2;
+}
+
+message Way {
+  string id = 1;
+  // The provider, by its name or, if it is not set up any more, its address.
+  string provider = 2;
+  // Empty = the installation's.
+  string org_name = 3;
+  google.protobuf.Timestamp connected_at = 4;
+}
+
+message DisconnectRequest {
+  string id = 1;
+  string password = 2;
+}
+
+message DisconnectResponse {}
+
+message GetProviderRequest {}
+
+message GetProviderResponse {
+  // Whether the installation is set up for it.
+  bool available = 1;
+  // What to enter at the provider.
+  string redirect = 2;
+  // Absent: there is none yet.
+  OrgProvider provider = 3;
+}
+
+message OrgProvider {
+  string label = 1;
+  string issuer = 2;
+  // The secret never comes back.
+  string client_id = 3;
+  // Somebody has come back from it with these settings.
+  bool tested = 4;
+  bool enabled = 5;
+  bool required = 6;
+  google.protobuf.Timestamp updated_at = 7;
+  // Full name; empty = gone.
+  string updated_by = 8;
+}
+
+message SaveProviderRequest {
+  string label = 1;
+  string issuer = 2;
+  string client_id = 3;
+  // Empty = the one that is kept; a new address or client needs a new one.
+  string client_secret = 4;
+  string password = 5;
+}
+
+message SaveProviderResponse {}
+
+message SetProviderUseRequest {
+  bool enabled = 1;
+  bool required = 2;
+  string password = 3;
+}
+
+message SetProviderUseResponse {}
+
+message RemoveProviderRequest {
+  string password = 1;
+}
+
+message RemoveProviderResponse {}
+
+message LiftRequirementRequest {
+  string org_id = 1;
+}
+
+message LiftRequirementResponse {}

@@ -1,12 +1,13 @@
 //! One's own account (`routes/profile`).
 
 use acta_platform::db;
+use acta_platform::session::Session;
 use acta_platform::{Actor, App, Error, Result, now_ms};
 use acta_rules::agent::text::cut;
 use acta_rules::i18n::{AppLocale, t};
 use acta_rules::user_colors::USER_PROFILE_COLORS;
 
-use crate::auth::{set_password, verify_password};
+use crate::auth::{confirm_again, set_password, verify_password};
 use crate::fields::{FormResult, at, length};
 use crate::new_account;
 
@@ -57,16 +58,22 @@ pub async fn update_profile(app: &App, user: &Actor, input: &Profile<'_>, speak:
     Ok(())
 }
 
-/// `session`: the current one (its stored id); the others end.
+/// `session`: the current one; the others end. An account without a password gets
+/// its first one just after the sign-in.
 pub async fn change_password(
     app: &App,
     user: &Actor,
-    session: &str,
+    session: &Session,
     current: &str,
     new: &str,
     confirm: &str,
 ) -> FormResult<()> {
-    if current.is_empty() || new.is_empty() || confirm.is_empty() {
+    let hash: Option<String> = db::query_scalar("select password_hash from users where id = $1")
+        .bind(&user.id)
+        .fetch_optional(&app.db)
+        .await?;
+    let hash = hash.ok_or_else(|| Error::not_found("Benutzer nicht gefunden."))?;
+    if (current.is_empty() && !hash.is_empty()) || new.is_empty() || confirm.is_empty() {
         return Err(Error::invalid("Alle Passwortfelder ausfüllen.").into());
     }
     if length(new) < 8 {
@@ -77,13 +84,10 @@ pub async fn change_password(
         let message = "Neues Passwort und Bestätigung stimmen nicht überein.";
         return Err(at("confirmPassword", Error::invalid(message)));
     }
-    let hash: Option<String> = db::query_scalar("select password_hash from users where id = $1")
-        .bind(&user.id)
-        .fetch_optional(&app.db)
-        .await?;
-    let hash = hash.ok_or_else(|| Error::not_found("Benutzer nicht gefunden."))?;
-    if !verify_password(&hash, current).await? {
+    if hash.is_empty() {
+        confirm_again(app, user, session, "").await?;
+    } else if !verify_password(&hash, current).await? {
         return Err(at("currentPassword", Error::invalid("Aktuelles Passwort ist falsch.")));
     }
-    Ok(set_password(app, &user.id, new, Some(session)).await?)
+    Ok(set_password(app, &user.id, new, Some(&session.id)).await?)
 }

@@ -7,7 +7,7 @@ use std::fmt;
 
 use acta_platform::db::{self, AssertSqlSafe, FromRow, Json};
 use acta_platform::ids::new_id;
-use acta_platform::{App, Error, Result, now_ms};
+use acta_platform::{Actor, App, Error, Result, now_ms};
 use acta_rules::agent::text::{trim, utf16_len};
 use acta_rules::permissions::{Ability, Role, Standing, can};
 use base64::Engine;
@@ -212,7 +212,7 @@ pub struct OrgOption {
 
 /// The person's organisations, whether keys are allowed there and their
 /// ceiling (FR-005).
-pub async fn key_options(app: &App, user_id: &str) -> Result<Vec<OrgOption>> {
+pub async fn key_options(app: &App, me: &Actor) -> Result<Vec<OrgOption>> {
     #[derive(FromRow)]
     struct Row {
         id: String,
@@ -226,9 +226,15 @@ pub async fn key_options(app: &App, user_id: &str) -> Result<Vec<OrgOption>> {
         "select o.id, o.name, o.kind = 'personal' as personal, o.agent_access,
                 o.agent_write_window_max as ceiling, m.role
          from memberships m join organizations o on o.id = m.org_id
-         where m.user_id = $1 order by personal desc, o.name",
+         where m.user_id = $1 and ($2::text is null or m.org_id = $2)
+           -- One that opens only through its provider, when it is open.
+           and (m.org_id = $3 or not exists
+                (select 1 from org_providers p where p.org_id = m.org_id and p.required))
+         order by personal desc, o.name",
     )
-    .bind(user_id)
+    .bind(&me.id)
+    .bind(&me.only_org)
+    .bind(&me.org_id)
     .fetch_all(&app.db)
     .await?;
     let option = |r: Row| OrgOption {
@@ -277,7 +283,7 @@ pub struct KeyListItem {
     pub state: ApiKeyState,
 }
 
-pub async fn list_keys(app: &App, user_id: &str) -> Result<Vec<KeyListItem>> {
+pub async fn list_keys(app: &App, me: &Actor) -> Result<Vec<KeyListItem>> {
     #[derive(FromRow)]
     struct Row {
         #[sqlx(flatten)]
@@ -293,9 +299,10 @@ pub async fn list_keys(app: &App, user_id: &str) -> Result<Vec<KeyListItem>> {
                 o.agent_write_window_max as ceiling, m.user_id is not null as member
          from api_keys k join organizations o on o.id = k.org_id
          left join memberships m on m.user_id = k.user_id and m.org_id = k.org_id
-         where k.user_id = $1 order by k.created_at desc, k.id desc"
+         where k.user_id = $1 and ($2::text is null or k.org_id = $2) order by k.created_at desc, k.id desc"
     );
-    let rows: Vec<Row> = db::query_as(AssertSqlSafe(sql)).bind(user_id).fetch_all(&app.db).await?;
+    let rows: Vec<Row> =
+        db::query_as(AssertSqlSafe(sql)).bind(&me.id).bind(&me.only_org).fetch_all(&app.db).await?;
     let now = now_ms();
     let item = |r: Row| {
         let key = r.key;
@@ -392,8 +399,8 @@ impl fmt::Debug for CreatedKey {
     }
 }
 
-pub async fn create_key(app: &App, user_id: &str, input: &NewKey) -> Result<CreatedKey> {
-    let options = key_options(app, user_id).await?;
+pub async fn create_key(app: &App, me: &Actor, input: &NewKey) -> Result<CreatedKey> {
+    let options = key_options(app, me).await?;
     let option = options
         .iter()
         .find(|o| o.id == input.org_id)
@@ -411,11 +418,11 @@ pub async fn create_key(app: &App, user_id: &str, input: &NewKey) -> Result<Crea
     let now = now_ms();
     let mut tx = app.db.begin().await?;
     // One at a time per person: two calls at once must not both be the twentieth.
-    db::lock(&mut tx, &[format!("api-keys:{user_id}")]).await?;
+    db::lock(&mut tx, &[format!("api-keys:{}", me.id)]).await?;
     let active: i64 = db::query_scalar(
         "select count(*) from api_keys where user_id = $1 and revoked_at is null and expires_at > $2",
     )
-    .bind(user_id)
+    .bind(&me.id)
     .bind(now)
     .fetch_one(&mut *tx)
     .await?;
@@ -432,7 +439,7 @@ pub async fn create_key(app: &App, user_id: &str, input: &NewKey) -> Result<Crea
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
     )
     .bind(&id)
-    .bind(user_id)
+    .bind(&me.id)
     .bind(&option.id)
     .bind(name)
     .bind(&parts.lookup)
@@ -448,11 +455,15 @@ pub async fn create_key(app: &App, user_id: &str, input: &NewKey) -> Result<Crea
     Ok(CreatedKey { id, key: parts.key(), prefix: format!("{KEY_PREFIX}{}", parts.lookup) })
 }
 
-async fn own_key(app: &App, user_id: &str, id: &str) -> Result<KeyRow> {
-    let sql = format!("select {COLUMNS} from api_keys k where k.id = $1 and k.user_id = $2");
+async fn own_key(app: &App, me: &Actor, id: &str) -> Result<KeyRow> {
+    let sql = format!(
+        "select {COLUMNS} from api_keys k
+         where k.id = $1 and k.user_id = $2 and ($3::text is null or k.org_id = $3)"
+    );
     db::query_as(AssertSqlSafe(sql))
         .bind(id)
-        .bind(user_id)
+        .bind(&me.id)
+        .bind(&me.only_org)
         .fetch_optional(&app.db)
         .await?
         .ok_or_else(|| Error::not_found("Schlüssel nicht gefunden."))
@@ -467,8 +478,8 @@ pub struct KeyPatch {
     pub write_window_days: Option<Option<i32>>,
 }
 
-pub async fn update_key(app: &App, user_id: &str, id: &str, patch: &KeyPatch) -> Result<()> {
-    let key = own_key(app, user_id, id).await?;
+pub async fn update_key(app: &App, me: &Actor, id: &str, patch: &KeyPatch) -> Result<()> {
+    let key = own_key(app, me, id).await?;
     if key.revoked_at.is_some() {
         return Err(Error::conflict("Der Schlüssel ist widerrufen."));
     }
@@ -476,7 +487,7 @@ pub async fn update_key(app: &App, user_id: &str, id: &str, patch: &KeyPatch) ->
     let (mut scopes, mut window) = (None, None);
     if patch.scopes.is_some() || patch.write_window_days.is_some() {
         // Without a membership nothing may be widened.
-        let options = key_options(app, user_id).await?;
+        let options = key_options(app, me).await?;
         let option = options.into_iter().find(|o| o.id == key.org_id).unwrap_or_default();
         scopes = patch.scopes.as_deref().map(|s| check_scopes(s, &option)).transpose()?;
         window = patch.write_window_days.map(|days| check_window(days, &option)).transpose()?;
@@ -497,8 +508,8 @@ pub async fn update_key(app: &App, user_id: &str, id: &str, patch: &KeyPatch) ->
     Ok(())
 }
 
-pub async fn revoke_key(app: &App, user_id: &str, id: &str) -> Result<()> {
-    if own_key(app, user_id, id).await?.revoked_at.is_none() {
+pub async fn revoke_key(app: &App, me: &Actor, id: &str) -> Result<()> {
+    if own_key(app, me, id).await?.revoked_at.is_none() {
         db::query("update api_keys set revoked_at = $2 where id = $1")
             .bind(id)
             .bind(now_ms())

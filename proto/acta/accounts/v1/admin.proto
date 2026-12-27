@@ -185,6 +185,8 @@ message GetOrgResponse {
   UploadPolicy uploads = 3;
   // What counts for it, its own number or the platform's.
   Seats seats = 4;
+  // It opens only through its own provider (ProvidersService/LiftRequirement).
+  bool provider_required = 5;
 }
 
 message CreateOrgRequest {

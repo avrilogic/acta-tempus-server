@@ -1,6 +1,6 @@
 use acta_platform::config::Config;
 use acta_platform::rpc::{actor, session, spoken};
-use acta_platform::session::{SESSION_COOKIE, load_actor};
+use acta_platform::session::{SESSION_COOKIE, reload_actor, validate_session};
 use acta_platform::{Error, client, cookies, host};
 use acta_rules::i18n::{LOCALE_COOKIE, LocaleSources, resolve_locale};
 use connectrpc::{ConnectError, RequestContext, Response, ServiceRequest, ServiceResult};
@@ -23,6 +23,12 @@ impl pb::Me {
             needs_onboarding: me.needs_onboarding,
             open_agent_reports: me.open_agent_reports,
             person_reports_enabled: me.person_reports_enabled,
+            has_password: me.has_password,
+            only_this_org: me.user.only_org.is_some(),
+            closed_org: me
+                .closed_org
+                .map(|(name, slug)| pb::ClosedOrg { name, slug, ..Default::default() })
+                .into(),
             ..Default::default()
         }
     }
@@ -34,10 +40,10 @@ impl pb::SessionService for Accounts {
         ctx: RequestContext,
         r: ServiceRequest<'_, pb::SignInRequest>,
     ) -> ServiceResult<pb::SignInResponse> {
-        let (user_id, session) = auth::sign_in(&self.app, r.email, r.password).await?;
+        let (_, session) = auth::sign_in(&self.app, r.email, r.password).await?;
         // Locked or deleted since the line above.
-        let user = load_actor(&self.app.db, &user_id).await?;
-        let user = user.ok_or_else(|| Error::unauthenticated(""))?;
+        let user = validate_session(&self.app.db, &session.token).await?;
+        let (user, _) = user.ok_or_else(|| Error::unauthenticated(""))?;
         let me = load_me(&self.app, &user).await?;
         let cookie = cookies::keep_session(&self.app.config, &session.token, session.expires_at)
             .ok_or_else(|| ConnectError::internal("internal error"))?;
@@ -99,6 +105,8 @@ impl pb::SessionService for Accounts {
             name: d.name,
             color: d.primary_color,
             has_logo: d.has_logo,
+            provider: d.provider.unwrap_or_default(),
+            provider_required: d.provider_required,
             ..Default::default()
         });
         Response::ok(pb::GetDoorResponse { door: door.into(), ..Default::default() })
@@ -127,7 +135,7 @@ impl pb::ProfileService for Accounts {
             locale: from_locale(r.locale),
         };
         profile::update_profile(&self.app, user, &input, speak).await?;
-        let user = load_actor(&self.app.db, &user.id).await?;
+        let user = reload_actor(&self.app.db, user).await?;
         let user = user.ok_or_else(|| Error::unauthenticated(""))?;
         let body = pb::UpdateProfileResponse {
             current_user: pb::CurrentUser::from(&user).into(),
@@ -152,7 +160,7 @@ impl pb::ProfileService for Accounts {
         profile::change_password(
             &self.app,
             user,
-            &session.id,
+            session,
             r.current_password,
             r.new_password,
             r.confirm_password,

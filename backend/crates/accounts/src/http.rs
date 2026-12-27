@@ -1,17 +1,21 @@
-//! What this area answers beside the calls of the contract: the way to the page
-//! where seats are managed, and what that page asks (docu/seats.md).
+//! What this area answers beside the calls of the contract: the way back from a
+//! provider (specs/020), the one to the page where seats are managed, and what
+//! that page asks (docu/seats.md).
 
 use acta_platform::answer::{Refusal, refusals};
-use acta_platform::{Actor, App, Error, Result};
-use axum::extract::{Path, State};
-use axum::response::Redirect;
+use acta_platform::session::Session;
+use acta_platform::{Actor, App, Error, Result, cookies};
+use axum::extract::{Path, RawQuery, State};
+use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
 use axum::{Extension, Json, Router, middleware};
-use http::{HeaderMap, header};
+use http::{HeaderMap, HeaderValue, header};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
+use crate::arrivals::{self, ARRIVAL_COOKIE, ARRIVAL_TIME, TRIP_COOKIE};
+use crate::providers::CALLBACK;
 use crate::seats_page::{self, Org, Visit};
 
 type Answer<T> = Result<T, Refusal>;
@@ -20,11 +24,39 @@ type Answer<T> = Result<T, Refusal>;
 /// request's extensions.
 pub fn routes(app: &App) -> Router {
     Router::new()
+        .route(CALLBACK, get(callback))
         .route("/api/seats/open", get(open_seats))
         .route("/api/seats/ticket", post(redeem_ticket))
         .route("/api/seats/orgs/{id}", get(org_seats).put(set_seats))
         .layer(middleware::from_fn(refusals))
         .with_state(app.clone())
+}
+
+/// Somebody comes back from a provider. What is in the address counts for the
+/// browser that has the cookie, and once.
+async fn callback(
+    State(app): State<App>,
+    user: Option<Extension<Actor>>,
+    session: Option<Extension<Session>>,
+    headers: HeaderMap,
+    RawQuery(query): RawQuery,
+) -> Answer<Response> {
+    let who = user.as_ref().zip(session.as_ref()).map(|(user, session)| (&user.0, &session.0));
+    let token = cookies::get(&headers, TRIP_COOKIE).unwrap_or_default();
+    let landing = arrivals::arrive(&app, who, token, query.as_deref().unwrap_or_default()).await?;
+    let mut response = Redirect::to(&landing.path).into_response();
+    let config = &app.config;
+    let kept = landing.session.and_then(|s| cookies::keep_session(config, &s.token, s.expires_at));
+    let seconds = ARRIVAL_TIME.as_secs().cast_signed();
+    let arrival = landing.arrival.and_then(|token| cookies::set(config, ARRIVAL_COOKIE, &token, seconds));
+    let over = cookies::set(config, TRIP_COOKIE, "", 0);
+    for cookie in [over, kept, arrival].into_iter().flatten() {
+        response.headers_mut().append(header::SET_COOKIE, cookie);
+    }
+    // The address still has the code of the provider in it.
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response.headers_mut().insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+    Ok(response)
 }
 
 async fn open_seats(State(app): State<App>, user: Option<Extension<Actor>>) -> Answer<Redirect> {

@@ -6,12 +6,13 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { i18n } from '#lib/i18n/index.js';
+	import { lastDoor } from '#lib/last-door.js';
 	import { aroundSlug, slugFrom } from '#lib/org-address.js';
 
 	let { orgHosts }: { orgHosts: boolean } = $props();
 
 	const around = $derived(aroundSlug(orgHosts, page.url));
-	let typed = $state('');
+	let typed = $state(lastDoor() ?? '');
 
 	function open(event: SubmitEvent) {
 		event.preventDefault();

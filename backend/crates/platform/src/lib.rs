@@ -17,6 +17,7 @@ pub mod mail;
 pub mod notifications;
 pub mod platform_settings;
 pub mod rpc;
+pub mod seal;
 pub mod session;
 pub mod settings_file;
 pub mod storage;

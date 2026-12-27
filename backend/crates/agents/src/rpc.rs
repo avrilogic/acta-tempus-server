@@ -131,7 +131,7 @@ impl pb::ApiKeysService for ApiKeys {
         ctx: RequestContext,
         _: ServiceRequest<'_, pb::ApiKeysServiceListRequest>,
     ) -> ServiceResult<pb::ApiKeysServiceListResponse> {
-        let keys = api_keys::list_keys(&self.0, &actor(&ctx)?.id).await?;
+        let keys = api_keys::list_keys(&self.0, actor(&ctx)?).await?;
         Response::ok(pb::ApiKeysServiceListResponse {
             keys: keys.into_iter().map(Into::into).collect(),
             ..Default::default()
@@ -143,7 +143,7 @@ impl pb::ApiKeysService for ApiKeys {
         ctx: RequestContext,
         _: ServiceRequest<'_, pb::OptionsRequest>,
     ) -> ServiceResult<pb::OptionsResponse> {
-        let organisations = api_keys::key_options(&self.0, &actor(&ctx)?.id).await?;
+        let organisations = api_keys::key_options(&self.0, actor(&ctx)?).await?;
         Response::ok(pb::OptionsResponse {
             organisations: organisations.into_iter().map(Into::into).collect(),
             mcp_enabled: get_platform_settings(&self.0).await?.mcp_enabled,
@@ -163,7 +163,7 @@ impl pb::ApiKeysService for ApiKeys {
             write_window_days: r.write_window_days,
             expires_in_days: r.expires_in_days,
         };
-        let created = api_keys::create_key(&self.0, &actor(&ctx)?.id, &input).await?;
+        let created = api_keys::create_key(&self.0, actor(&ctx)?, &input).await?;
         Response::ok(pb::CreateResponse {
             id: created.id,
             key: created.key,
@@ -186,7 +186,7 @@ impl pb::ApiKeysService for ApiKeys {
                 r.write_window_days.map(Some)
             },
         };
-        api_keys::update_key(&self.0, &actor(&ctx)?.id, r.id, &patch).await?;
+        api_keys::update_key(&self.0, actor(&ctx)?, r.id, &patch).await?;
         Response::ok(pb::UpdateResponse::default())
     }
 
@@ -195,7 +195,7 @@ impl pb::ApiKeysService for ApiKeys {
         ctx: RequestContext,
         r: ServiceRequest<'_, pb::RevokeRequest>,
     ) -> ServiceResult<pb::RevokeResponse> {
-        api_keys::revoke_key(&self.0, &actor(&ctx)?.id, r.id).await?;
+        api_keys::revoke_key(&self.0, actor(&ctx)?, r.id).await?;
         Response::ok(pb::RevokeResponse::default())
     }
 }
@@ -502,7 +502,7 @@ impl pb::AgentReportsService for AgentReports {
         ctx: RequestContext,
         _: ServiceRequest<'_, pb::MineRequest>,
     ) -> ServiceResult<pb::MineResponse> {
-        let mine = agent_reports::list_mine(&self.0, &actor(&ctx)?.id).await?;
+        let mine = agent_reports::list_mine(&self.0, actor(&ctx)?).await?;
         Response::ok(pb::MineResponse {
             reports: mine.into_iter().map(to_mine).collect::<Result<_, _>>()?,
             ..Default::default()

@@ -9,6 +9,7 @@ use crate::admin::{self, AdminOrg, AdminUser};
 use crate::fields::{INVALID_VALUES, at};
 use crate::pb;
 use crate::people::AccountForm;
+use crate::providers::org_provider;
 
 impl From<AdminOrg> for pb::AdminOrg {
     fn from(o: AdminOrg) -> Self {
@@ -171,6 +172,7 @@ impl pb::AdminService for Accounts {
             members: page.members.into_iter().map(Into::into).collect(),
             uploads: pb::UploadPolicy::from(page.uploads).into(),
             seats: pb::Seats::from(page.seats).into(),
+            provider_required: org_provider(&self.app, r.id).await?.is_some_and(|p| p.required),
             ..Default::default()
         })
     }

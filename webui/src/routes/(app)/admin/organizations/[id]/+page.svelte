@@ -10,6 +10,7 @@
 		setOrgSeats,
 		setOrgUploads
 	} from '#lib/calls/admin.js';
+	import { liftRequirement } from '#lib/calls/providers.js';
 	import AppDialog from '#lib/components/AppDialog.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import FormInput from '#lib/components/FormInput.svelte';
@@ -130,6 +131,20 @@
 
 	{#if failure}
 		<div class="alert alert--danger" style="margin-bottom:var(--s-4)">{failure}</div>
+	{/if}
+
+	{#if data.providerRequired}
+		<section class="card" style="margin-bottom:var(--s-5)" data-testid="org-provider-required">
+			<div class="card__hd">
+				<div>
+					<h3 class="card__title">{i18n.t('admin.org.providerTitle')}</h3>
+					<p class="card__sub">{i18n.t('admin.org.providerHint')}</p>
+				</div>
+				<Button variant="outline" onclick={() => change(() => liftRequirement(data.org.id))}>
+					{i18n.t('admin.org.providerLift')}
+				</Button>
+			</div>
+		</section>
 	{/if}
 
 	<section class="card" style="margin-bottom:var(--s-5)" data-testid="org-uploads-override">

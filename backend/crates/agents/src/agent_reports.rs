@@ -834,13 +834,17 @@ pub struct MyReport {
 /// The person's own reports and those sent with their keys (FR-030, FR-051),
 /// with postgate's answers (specs/016 FR-009). The developers' note and the
 /// issue link are taken out.
-pub async fn list_mine(app: &App, user_id: &str) -> Result<Vec<MyReport>> {
+pub async fn list_mine(app: &App, me: &Actor) -> Result<Vec<MyReport>> {
     let sql = format!(
-        "select {COLUMNS} from agent_reports r where r.user_id = $1
+        "select {COLUMNS} from agent_reports r where r.user_id = $1 and ($3::text is null or r.org_id = $3)
          order by r.created_at desc, r.number desc limit $2"
     );
-    let rows: Vec<ReportRow> =
-        db::query_as(AssertSqlSafe(sql)).bind(user_id).bind(MINE_MAX).fetch_all(&app.db).await?;
+    let rows: Vec<ReportRow> = db::query_as(AssertSqlSafe(sql))
+        .bind(&me.id)
+        .bind(MINE_MAX)
+        .bind(&me.only_org)
+        .fetch_all(&app.db)
+        .await?;
     let ids: Vec<String> = rows.iter().map(|r| r.id.clone()).collect();
     let mut updates = report_updates(app, &ids).await?;
     let mine = |report: ReportRow| {

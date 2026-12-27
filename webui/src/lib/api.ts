@@ -10,6 +10,7 @@ import { NotificationsService } from './gen/acta/accounts/v1/notifications_pb.js
 import { OrganizationService } from './gen/acta/accounts/v1/organization_pb.js';
 import { PeopleService } from './gen/acta/accounts/v1/people_pb.js';
 import { ProfileService } from './gen/acta/accounts/v1/profile_pb.js';
+import { ProvidersService } from './gen/acta/accounts/v1/providers_pb.js';
 import { SessionService } from './gen/acta/accounts/v1/session_pb.js';
 import { AgentReportsService, ApiKeysService } from './gen/acta/agents/v1/agents_pb.js';
 import { EntriesService } from './gen/acta/entries/v1/entries_pb.js';
@@ -84,6 +85,7 @@ export const organization = createClient(OrganizationService, transport);
 export const people = createClient(PeopleService, transport);
 export const profile = createClient(ProfileService, transport);
 export const projects = createClient(ProjectsService, transport);
+export const providers = createClient(ProvidersService, transport);
 export const reminders = createClient(NotificationRemindersService, transport);
 export const screenshots = createClient(ScreenshotsService, transport);
 export const session = createClient(SessionService, transport);

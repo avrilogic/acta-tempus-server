@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file acta/accounts/v1/session.proto.
  */
 export const file_acta_accounts_v1_session: GenFile = /*@__PURE__*/
-  fileDesc("Ch5hY3RhL2FjY291bnRzL3YxL3Nlc3Npb24ucHJvdG8SEGFjdGEuYWNjb3VudHMudjEi0QIKC0N1cnJlbnRVc2VyEgoKAmlkGAEgASgJEg0KBWVtYWlsGAIgASgJEhAKCHVzZXJuYW1lGAMgASgJEhIKCmZpcnN0X25hbWUYBCABKAkSEQoJbGFzdF9uYW1lGAUgASgJEiQKBHJvbGUYBiABKA4yFi5hY3RhLmFjY291bnRzLnYxLlJvbGUSFQoNaXNfc3VwZXJhZG1pbhgHIAEoCBIzCgxhY2NvdW50X2tpbmQYCCABKA4yHS5hY3RhLmFjY291bnRzLnYxLkFjY291bnRLaW5kEhMKBm9yZ19pZBgJIAEoCUgAiAEBEhAKCGluaXRpYWxzGAogASgJEg0KBWNvbG9yGAsgASgJEhEKCWpvYl90aXRsZRgMIAEoCRIoCgZsb2NhbGUYDSABKA4yGC5hY3RhLmFjY291bnRzLnYxLkxvY2FsZUIJCgdfb3JnX2lkItoCCgJNZRIzCgxjdXJyZW50X3VzZXIYASABKAsyHS5hY3RhLmFjY291bnRzLnYxLkN1cnJlbnRVc2VyEjQKDG9yZ2FuaXphdGlvbhgCIAEoCzIeLmFjdGEuYWNjb3VudHMudjEuT3JnYW5pemF0aW9uEi8KB3VwbG9hZHMYAyABKAsyHi5hY3RhLmFjY291bnRzLnYxLlVwbG9hZFBvbGljeRIxCgttZW1iZXJzaGlwcxgEIAMoCzIcLmFjdGEuYWNjb3VudHMudjEuTWVtYmVyc2hpcBIcChR1bnJlYWRfbm90aWZpY2F0aW9ucxgFIAEoBRIYChBuZWVkc19vbmJvYXJkaW5nGAYgASgIEhoKEm9wZW5fYWdlbnRfcmVwb3J0cxgHIAEoBRIeChZwZXJzb25fcmVwb3J0c19lbmFibGVkGAggASgIEhEKCW9yZ19ob3N0cxgJIAEoCCIwCg1TaWduSW5SZXF1ZXN0Eg0KBWVtYWlsGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIjIKDlNpZ25JblJlc3BvbnNlEiAKAm1lGAEgASgLMhQuYWN0YS5hY2NvdW50cy52MS5NZSIQCg5TaWduT3V0UmVxdWVzdCIRCg9TaWduT3V0UmVzcG9uc2UiCwoJTWVSZXF1ZXN0Ii4KCk1lUmVzcG9uc2USIAoCbWUYASABKAsyFC5hY3RhLmFjY291bnRzLnYxLk1lIisKGlJlcXVlc3RQYXNzd29yZENvZGVSZXF1ZXN0Eg0KBWVtYWlsGAEgASgJIh0KG1JlcXVlc3RQYXNzd29yZENvZGVSZXNwb25zZSJJChhTZXRQYXNzd29yZEJ5Q29kZVJlcXVlc3QSDQoFZW1haWwYASABKAkSDAoEY29kZRgCIAEoCRIQCghwYXNzd29yZBgDIAEoCSIbChlTZXRQYXNzd29yZEJ5Q29kZVJlc3BvbnNlIh4KDkdldERvb3JSZXF1ZXN0EgwKBHNsdWcYASABKAkiNwoPR2V0RG9vclJlc3BvbnNlEiQKBGRvb3IYASABKAsyFi5hY3RhLmFjY291bnRzLnYxLkRvb3IiNQoERG9vchIMCgRuYW1lGAEgASgJEg0KBWNvbG9yGAIgASgJEhAKCGhhc19sb2dvGAMgASgIMqAECg5TZXNzaW9uU2VydmljZRJLCgZTaWduSW4SHy5hY3RhLmFjY291bnRzLnYxLlNpZ25JblJlcXVlc3QaIC5hY3RhLmFjY291bnRzLnYxLlNpZ25JblJlc3BvbnNlEk4KB1NpZ25PdXQSIC5hY3RhLmFjY291bnRzLnYxLlNpZ25PdXRSZXF1ZXN0GiEuYWN0YS5hY2NvdW50cy52MS5TaWduT3V0UmVzcG9uc2USPwoCTWUSGy5hY3RhLmFjY291bnRzLnYxLk1lUmVxdWVzdBocLmFjdGEuYWNjb3VudHMudjEuTWVSZXNwb25zZRJOCgdHZXREb29yEiAuYWN0YS5hY2NvdW50cy52MS5HZXREb29yUmVxdWVzdBohLmFjdGEuYWNjb3VudHMudjEuR2V0RG9vclJlc3BvbnNlEnIKE1JlcXVlc3RQYXNzd29yZENvZGUSLC5hY3RhLmFjY291bnRzLnYxLlJlcXVlc3RQYXNzd29yZENvZGVSZXF1ZXN0Gi0uYWN0YS5hY2NvdW50cy52MS5SZXF1ZXN0UGFzc3dvcmRDb2RlUmVzcG9uc2USbAoRU2V0UGFzc3dvcmRCeUNvZGUSKi5hY3RhLmFjY291bnRzLnYxLlNldFBhc3N3b3JkQnlDb2RlUmVxdWVzdBorLmFjdGEuYWNjb3VudHMudjEuU2V0UGFzc3dvcmRCeUNvZGVSZXNwb25zZWIGcHJvdG8z", [file_acta_accounts_v1_accounts, file_acta_accounts_v1_organization]);
+  fileDesc("Ch5hY3RhL2FjY291bnRzL3YxL3Nlc3Npb24ucHJvdG8SEGFjdGEuYWNjb3VudHMudjEi0QIKC0N1cnJlbnRVc2VyEgoKAmlkGAEgASgJEg0KBWVtYWlsGAIgASgJEhAKCHVzZXJuYW1lGAMgASgJEhIKCmZpcnN0X25hbWUYBCABKAkSEQoJbGFzdF9uYW1lGAUgASgJEiQKBHJvbGUYBiABKA4yFi5hY3RhLmFjY291bnRzLnYxLlJvbGUSFQoNaXNfc3VwZXJhZG1pbhgHIAEoCBIzCgxhY2NvdW50X2tpbmQYCCABKA4yHS5hY3RhLmFjY291bnRzLnYxLkFjY291bnRLaW5kEhMKBm9yZ19pZBgJIAEoCUgAiAEBEhAKCGluaXRpYWxzGAogASgJEg0KBWNvbG9yGAsgASgJEhEKCWpvYl90aXRsZRgMIAEoCRIoCgZsb2NhbGUYDSABKA4yGC5hY3RhLmFjY291bnRzLnYxLkxvY2FsZUIJCgdfb3JnX2lkIrgDCgJNZRIzCgxjdXJyZW50X3VzZXIYASABKAsyHS5hY3RhLmFjY291bnRzLnYxLkN1cnJlbnRVc2VyEjQKDG9yZ2FuaXphdGlvbhgCIAEoCzIeLmFjdGEuYWNjb3VudHMudjEuT3JnYW5pemF0aW9uEi8KB3VwbG9hZHMYAyABKAsyHi5hY3RhLmFjY291bnRzLnYxLlVwbG9hZFBvbGljeRIxCgttZW1iZXJzaGlwcxgEIAMoCzIcLmFjdGEuYWNjb3VudHMudjEuTWVtYmVyc2hpcBIcChR1bnJlYWRfbm90aWZpY2F0aW9ucxgFIAEoBRIYChBuZWVkc19vbmJvYXJkaW5nGAYgASgIEhoKEm9wZW5fYWdlbnRfcmVwb3J0cxgHIAEoBRIeChZwZXJzb25fcmVwb3J0c19lbmFibGVkGAggASgIEhEKCW9yZ19ob3N0cxgJIAEoCBIUCgxoYXNfcGFzc3dvcmQYCiABKAgSFQoNb25seV90aGlzX29yZxgLIAEoCBIvCgpjbG9zZWRfb3JnGAwgASgLMhsuYWN0YS5hY2NvdW50cy52MS5DbG9zZWRPcmciJwoJQ2xvc2VkT3JnEgwKBG5hbWUYASABKAkSDAoEc2x1ZxgCIAEoCSIwCg1TaWduSW5SZXF1ZXN0Eg0KBWVtYWlsGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIjIKDlNpZ25JblJlc3BvbnNlEiAKAm1lGAEgASgLMhQuYWN0YS5hY2NvdW50cy52MS5NZSIQCg5TaWduT3V0UmVxdWVzdCIRCg9TaWduT3V0UmVzcG9uc2UiCwoJTWVSZXF1ZXN0Ii4KCk1lUmVzcG9uc2USIAoCbWUYASABKAsyFC5hY3RhLmFjY291bnRzLnYxLk1lIisKGlJlcXVlc3RQYXNzd29yZENvZGVSZXF1ZXN0Eg0KBWVtYWlsGAEgASgJIh0KG1JlcXVlc3RQYXNzd29yZENvZGVSZXNwb25zZSJJChhTZXRQYXNzd29yZEJ5Q29kZVJlcXVlc3QSDQoFZW1haWwYASABKAkSDAoEY29kZRgCIAEoCRIQCghwYXNzd29yZBgDIAEoCSIbChlTZXRQYXNzd29yZEJ5Q29kZVJlc3BvbnNlIh4KDkdldERvb3JSZXF1ZXN0EgwKBHNsdWcYASABKAkiNwoPR2V0RG9vclJlc3BvbnNlEiQKBGRvb3IYASABKAsyFi5hY3RhLmFjY291bnRzLnYxLkRvb3IiYgoERG9vchIMCgRuYW1lGAEgASgJEg0KBWNvbG9yGAIgASgJEhAKCGhhc19sb2dvGAMgASgIEhAKCHByb3ZpZGVyGAQgASgJEhkKEXByb3ZpZGVyX3JlcXVpcmVkGAUgASgIMqAECg5TZXNzaW9uU2VydmljZRJLCgZTaWduSW4SHy5hY3RhLmFjY291bnRzLnYxLlNpZ25JblJlcXVlc3QaIC5hY3RhLmFjY291bnRzLnYxLlNpZ25JblJlc3BvbnNlEk4KB1NpZ25PdXQSIC5hY3RhLmFjY291bnRzLnYxLlNpZ25PdXRSZXF1ZXN0GiEuYWN0YS5hY2NvdW50cy52MS5TaWduT3V0UmVzcG9uc2USPwoCTWUSGy5hY3RhLmFjY291bnRzLnYxLk1lUmVxdWVzdBocLmFjdGEuYWNjb3VudHMudjEuTWVSZXNwb25zZRJOCgdHZXREb29yEiAuYWN0YS5hY2NvdW50cy52MS5HZXREb29yUmVxdWVzdBohLmFjdGEuYWNjb3VudHMudjEuR2V0RG9vclJlc3BvbnNlEnIKE1JlcXVlc3RQYXNzd29yZENvZGUSLC5hY3RhLmFjY291bnRzLnYxLlJlcXVlc3RQYXNzd29yZENvZGVSZXF1ZXN0Gi0uYWN0YS5hY2NvdW50cy52MS5SZXF1ZXN0UGFzc3dvcmRDb2RlUmVzcG9uc2USbAoRU2V0UGFzc3dvcmRCeUNvZGUSKi5hY3RhLmFjY291bnRzLnYxLlNldFBhc3N3b3JkQnlDb2RlUmVxdWVzdBorLmFjdGEuYWNjb3VudHMudjEuU2V0UGFzc3dvcmRCeUNvZGVSZXNwb25zZWIGcHJvdG8z", [file_acta_accounts_v1_accounts, file_acta_accounts_v1_organization]);
 
 /**
  * The account with the role it holds in its active organisation.
@@ -156,6 +156,29 @@ export type Me = Message<"acta.accounts.v1.Me"> & {
    * @generated from field: bool org_hosts = 9;
    */
   orgHosts: boolean;
+
+  /**
+   * Without one, the account is opened by a provider only.
+   *
+   * @generated from field: bool has_password = 10;
+   */
+  hasPassword: boolean;
+
+  /**
+   * The provider of the active organisation opened the session, so it opens
+   * nothing else of the account.
+   *
+   * @generated from field: bool only_this_org = 11;
+   */
+  onlyThisOrg: boolean;
+
+  /**
+   * The active organisation opens only through its provider, and this session
+   * was not there (lately). `organization` is absent then.
+   *
+   * @generated from field: acta.accounts.v1.ClosedOrg closed_org = 12;
+   */
+  closedOrg?: ClosedOrg | undefined;
 };
 
 /**
@@ -164,6 +187,28 @@ export type Me = Message<"acta.accounts.v1.Me"> & {
  */
 export const MeSchema: GenMessage<Me> = /*@__PURE__*/
   messageDesc(file_acta_accounts_v1_session, 1);
+
+/**
+ * @generated from message acta.accounts.v1.ClosedOrg
+ */
+export type ClosedOrg = Message<"acta.accounts.v1.ClosedOrg"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string slug = 2;
+   */
+  slug: string;
+};
+
+/**
+ * Describes the message acta.accounts.v1.ClosedOrg.
+ * Use `create(ClosedOrgSchema)` to create a new message.
+ */
+export const ClosedOrgSchema: GenMessage<ClosedOrg> = /*@__PURE__*/
+  messageDesc(file_acta_accounts_v1_session, 2);
 
 /**
  * @generated from message acta.accounts.v1.SignInRequest
@@ -185,7 +230,7 @@ export type SignInRequest = Message<"acta.accounts.v1.SignInRequest"> & {
  * Use `create(SignInRequestSchema)` to create a new message.
  */
 export const SignInRequestSchema: GenMessage<SignInRequest> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_session, 2);
+  messageDesc(file_acta_accounts_v1_session, 3);
 
 /**
  * @generated from message acta.accounts.v1.SignInResponse
@@ -204,7 +249,7 @@ export type SignInResponse = Message<"acta.accounts.v1.SignInResponse"> & {
  * Use `create(SignInResponseSchema)` to create a new message.
  */
 export const SignInResponseSchema: GenMessage<SignInResponse> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_session, 3);
+  messageDesc(file_acta_accounts_v1_session, 4);
 
 /**
  * @generated from message acta.accounts.v1.SignOutRequest
@@ -217,7 +262,7 @@ export type SignOutRequest = Message<"acta.accounts.v1.SignOutRequest"> & {
  * Use `create(SignOutRequestSchema)` to create a new message.
  */
 export const SignOutRequestSchema: GenMessage<SignOutRequest> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_session, 4);
+  messageDesc(file_acta_accounts_v1_session, 5);
 
 /**
  * @generated from message acta.accounts.v1.SignOutResponse
@@ -230,7 +275,7 @@ export type SignOutResponse = Message<"acta.accounts.v1.SignOutResponse"> & {
  * Use `create(SignOutResponseSchema)` to create a new message.
  */
 export const SignOutResponseSchema: GenMessage<SignOutResponse> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_session, 5);
+  messageDesc(file_acta_accounts_v1_session, 6);
 
 /**
  * @generated from message acta.accounts.v1.MeRequest
@@ -243,7 +288,7 @@ export type MeRequest = Message<"acta.accounts.v1.MeRequest"> & {
  * Use `create(MeRequestSchema)` to create a new message.
  */
 export const MeRequestSchema: GenMessage<MeRequest> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_session, 6);
+  messageDesc(file_acta_accounts_v1_session, 7);
 
 /**
  * @generated from message acta.accounts.v1.MeResponse
@@ -260,7 +305,7 @@ export type MeResponse = Message<"acta.accounts.v1.MeResponse"> & {
  * Use `create(MeResponseSchema)` to create a new message.
  */
 export const MeResponseSchema: GenMessage<MeResponse> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_session, 7);
+  messageDesc(file_acta_accounts_v1_session, 8);
 
 /**
  * @generated from message acta.accounts.v1.RequestPasswordCodeRequest
@@ -277,7 +322,7 @@ export type RequestPasswordCodeRequest = Message<"acta.accounts.v1.RequestPasswo
  * Use `create(RequestPasswordCodeRequestSchema)` to create a new message.
  */
 export const RequestPasswordCodeRequestSchema: GenMessage<RequestPasswordCodeRequest> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_session, 8);
+  messageDesc(file_acta_accounts_v1_session, 9);
 
 /**
  * @generated from message acta.accounts.v1.RequestPasswordCodeResponse
@@ -290,7 +335,7 @@ export type RequestPasswordCodeResponse = Message<"acta.accounts.v1.RequestPassw
  * Use `create(RequestPasswordCodeResponseSchema)` to create a new message.
  */
 export const RequestPasswordCodeResponseSchema: GenMessage<RequestPasswordCodeResponse> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_session, 9);
+  messageDesc(file_acta_accounts_v1_session, 10);
 
 /**
  * @generated from message acta.accounts.v1.SetPasswordByCodeRequest
@@ -317,7 +362,7 @@ export type SetPasswordByCodeRequest = Message<"acta.accounts.v1.SetPasswordByCo
  * Use `create(SetPasswordByCodeRequestSchema)` to create a new message.
  */
 export const SetPasswordByCodeRequestSchema: GenMessage<SetPasswordByCodeRequest> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_session, 10);
+  messageDesc(file_acta_accounts_v1_session, 11);
 
 /**
  * @generated from message acta.accounts.v1.SetPasswordByCodeResponse
@@ -330,7 +375,7 @@ export type SetPasswordByCodeResponse = Message<"acta.accounts.v1.SetPasswordByC
  * Use `create(SetPasswordByCodeResponseSchema)` to create a new message.
  */
 export const SetPasswordByCodeResponseSchema: GenMessage<SetPasswordByCodeResponse> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_session, 11);
+  messageDesc(file_acta_accounts_v1_session, 12);
 
 /**
  * @generated from message acta.accounts.v1.GetDoorRequest
@@ -347,7 +392,7 @@ export type GetDoorRequest = Message<"acta.accounts.v1.GetDoorRequest"> & {
  * Use `create(GetDoorRequestSchema)` to create a new message.
  */
 export const GetDoorRequestSchema: GenMessage<GetDoorRequest> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_session, 12);
+  messageDesc(file_acta_accounts_v1_session, 13);
 
 /**
  * @generated from message acta.accounts.v1.GetDoorResponse
@@ -366,7 +411,7 @@ export type GetDoorResponse = Message<"acta.accounts.v1.GetDoorResponse"> & {
  * Use `create(GetDoorResponseSchema)` to create a new message.
  */
 export const GetDoorResponseSchema: GenMessage<GetDoorResponse> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_session, 13);
+  messageDesc(file_acta_accounts_v1_session, 14);
 
 /**
  * @generated from message acta.accounts.v1.Door
@@ -388,6 +433,20 @@ export type Door = Message<"acta.accounts.v1.Door"> & {
    * @generated from field: bool has_logo = 3;
    */
   hasLogo: boolean;
+
+  /**
+   * The name of its own provider; empty = it has none.
+   *
+   * @generated from field: string provider = 4;
+   */
+  provider: string;
+
+  /**
+   * The organisation opens only through it.
+   *
+   * @generated from field: bool provider_required = 5;
+   */
+  providerRequired: boolean;
 };
 
 /**
@@ -395,7 +454,7 @@ export type Door = Message<"acta.accounts.v1.Door"> & {
  * Use `create(DoorSchema)` to create a new message.
  */
 export const DoorSchema: GenMessage<Door> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_session, 14);
+  messageDesc(file_acta_accounts_v1_session, 15);
 
 /**
  * SessionService: signing in and out, and who is signed in.

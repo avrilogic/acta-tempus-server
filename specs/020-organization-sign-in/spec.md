@@ -1,6 +1,6 @@
 # 020: Organisation addresses and signing in with the organisation's own provider
 
-**Created**: 2026-12-26 | **Status**: step 1 (doors) live since 2026-12-26, steps 2 and 3 are a proposal
+**Created**: 2026-12-26 | **Status**: step 1 (doors) live since 2026-12-26, steps 2 and 3 (providers) built 2026-12-27
 
 ## Why
 
@@ -9,7 +9,7 @@ An organisation wants its people to sign in with the account they already have
 At the same time one person works for several organisations and wants to look into
 each of them without changing the address.
 
-## The proposal in one paragraph
+## In one paragraph
 
 There is one app at one address, `app.<host>`, and one account per person, as
 today. `<slug>.<host>` is only a **door**: it leads to the sign-in of that
@@ -37,6 +37,10 @@ somebody who is still signed in there notices only a short flicker.
 **US4: the organisation requires its provider (P2).** Its org admin says that the
 organisation opens only this way. A way in for emergencies stays: the superadmin
 can switch the requirement off.
+
+**US5: a provider of the installation (P1).** The operator names one provider for
+everybody (`OIDC_ISSUER`). It is on the sign-in and the sign-up and opens the whole
+account, because the operator could do that anyway.
 
 ## Requirements
 
@@ -71,12 +75,20 @@ can switch the requirement off.
   (`SECRET_KEY`), never returned, and never in an export or a log. Without the key the
   feature is off.
 - **FR-008** The provider's address is `https`. An address inside the own network is
-  refused unless the platform admin allows it: an org admin must not be able to make
-  the server ask internal services.
-- **FR-009** Setting up, changing and requiring a provider needs the password again and
-  is recorded.
+  refused: an org admin must not be able to make the server ask internal services. That of
+  the installation may be there.
+- **FR-009** Setting up, changing and requiring a provider needs the password again, or a
+  fresh sign-in of an account that has none, and is recorded in the log.
+- **FR-009a** A provider is switched on only after somebody has come back from it with the same
+  settings, and required only from a session that has been there: a wrong setting must not
+  lock an organisation out.
 - **FR-010** API keys go on as long as the membership does. An org admin sees them and can
-  end them, as today.
+  end them, as today. A session of the provider makes keys for its own organisation only.
+- **FR-011** Whoever was removed from an organisation does not come back through its provider;
+  that needs an invitation. Coming for the first time takes a seat
+  ([specs/023](../023-organizations-sign-up/spec.md)) and tells the org admins.
+- **FR-012** The own timer and notifications belong to the person: they stay in reach while the
+  active organisation is closed. Everything else of it answers as if there were none.
 
 ## Decisions
 
@@ -104,6 +116,10 @@ can switch the requirement off.
    the ways of a session (FR-005) from the beginning, because they cannot be added
    later without signing everybody out.
 3. **Requiring** (small, after 2).
+
+A version from before step 2 does not know `sessions.scope_org_id` and would take such a
+session for one of the whole account. Whoever goes back to one deletes them first:
+`delete from sessions where scope_org_id is not null`.
 
 ## Not part of it
 

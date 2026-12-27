@@ -3,10 +3,12 @@
 	import { resolve } from '$app/paths';
 	import { untrack } from 'svelte';
 	import { fieldErrors } from '#lib/api.js';
+	import { Wish } from '#lib/calls/providers.js';
 	import { signUp } from '#lib/calls/sign-up.js';
 	import AuthFrame from '#lib/components/auth/AuthFrame.svelte';
 	import CodeField from '#lib/components/auth/CodeField.svelte';
 	import NewPassword from '#lib/components/auth/NewPassword.svelte';
+	import ProviderButton from '#lib/components/auth/ProviderButton.svelte';
 	import OrgNameFields from '#lib/components/auth/OrgNameFields.svelte';
 	import WeekSheet from '#lib/components/auth/WeekSheet.svelte';
 	import FormInput from '#lib/components/FormInput.svelte';
@@ -14,9 +16,14 @@
 	import { createForm } from '#lib/form.js';
 	import { clearFrame } from '#lib/frame.js';
 	import { i18n } from '#lib/i18n/index.js';
+	import { safeRedirect } from '#lib/safe-redirect.js';
 	import { RegisterSchema } from '#lib/schemas/auth.js';
 
 	let { data } = $props();
+
+	const arrival = untrack(() => data.arrival);
+	/** Their provider leads into this organisation. */
+	const into = arrival?.orgName ?? '';
 
 	/** The code is in the mail; the form waits for it with everything typed so far. */
 	let codeStep = $state(false);
@@ -32,6 +39,7 @@
 			email,
 			password,
 			code,
+			arrived: arrival !== null,
 			inviteToken: data.invite?.token,
 			...(team ? { orgName, orgSlug } : {})
 		});
@@ -40,12 +48,13 @@
 	const registerForm = createForm(
 		RegisterSchema,
 		{
-			team: untrack(() => !data.invite),
+			team: untrack(() => !data.invite && !into),
 			orgName: '',
 			orgSlug: '',
-			firstName: '',
-			lastName: '',
-			email: untrack(() => data.invite?.email ?? ''),
+			firstName: arrival?.firstName ?? '',
+			lastName: arrival?.lastName ?? '',
+			email: untrack(() => data.invite?.email ?? arrival?.email ?? ''),
+			arrived: arrival !== null,
 			password: '',
 			code: ''
 		},
@@ -64,7 +73,10 @@
 			}
 			// Signed in now; the frame leads a new owner to the setup.
 			clearFrame();
-			await goto(resolve('/(app)'));
+			// The invitation is accepted already.
+			const to = safeRedirect(arrival?.backTo);
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- a path of this app
+			await goto(to && !to.startsWith('/join/') ? to : resolve('/(app)'));
 		},
 		{ failed: (message) => (failure = message) }
 	);
@@ -76,6 +88,7 @@
 	const inWords = (n: number) => i18n.t('auth.numbers').split(' ')[n] ?? String(n);
 
 	const side = $derived.by(() => {
+		if (into) return { headline: i18n.t('auth.side.invite', { org: into }), lead: '' };
 		if (data.invite)
 			return { headline: i18n.t('auth.side.invite', { org: data.invite.orgName }), lead: '' };
 		if (!$form.team || !open)
@@ -119,7 +132,9 @@
 	const submitLabel = $derived(
 		$form.team ? i18n.t('auth.createTeam') : i18n.t('auth.registerTitle')
 	);
-	const title = $derived(open && !data.invite ? 'auth.signUpFree' : 'auth.registerTitle');
+	const title = $derived(
+		open && !data.invite && !arrival ? 'auth.signUpFree' : 'auth.registerTitle'
+	);
 </script>
 
 <svelte:head><title>{i18n.t('auth.registerTitle')} – {i18n.t('app.name')}</title></svelte:head>
@@ -136,7 +151,7 @@
 
 <AuthFrame
 	{...side}
-	aside={open && !data.invite ? week : undefined}
+	aside={open && !data.invite && !into ? week : undefined}
 	asideOnPhone={false}
 	phone={$form.team && seats >= 3 && open ? circles : undefined}
 >
@@ -163,6 +178,14 @@
 				<CodeField form={registerForm} name="code" bind:value={$form.code} again={() => send('')} />
 			{:else}
 				<h2>{i18n.t(title)}</h2>
+				{#if arrival}
+					<div class="panel" data-testid="arrival">
+						{i18n.t(into ? 'connect.registerInto' : 'connect.register', {
+							provider: arrival.provider,
+							org: into
+						})}
+					</div>
+				{/if}
 				{#if data.invite}
 					<div class="panel" data-testid="invite-banner">
 						{i18n.t('join.registerBanner', {
@@ -170,7 +193,7 @@
 							role: i18n.t(`role.${data.invite.role}`)
 						})}
 					</div>
-				{:else}
+				{:else if !into}
 					<div class="switch" role="group" aria-label={i18n.t('auth.forWhom')}>
 						<button type="button" aria-pressed={$form.team} onclick={() => ($form.team = true)}>
 							{i18n.t('auth.forTeam')}
@@ -216,12 +239,14 @@
 					autocomplete="email"
 					readonly={Boolean(data.invite?.email)}
 				/>
-				<NewPassword
-					form={registerForm}
-					name="password"
-					label={i18n.t('auth.password')}
-					bind:value={$form.password}
-				/>
+				{#if !arrival}
+					<NewPassword
+						form={registerForm}
+						name="password"
+						label={i18n.t('auth.password')}
+						bind:value={$form.password}
+					/>
+				{/if}
 			{/if}
 
 			{#if failure}<p class="failure" role="alert">{failure}</p>{/if}
@@ -232,6 +257,14 @@
 			>
 				{$submitting ? i18n.t('auth.creatingAccount') : submitLabel}
 			</Button>
+			{#if data.status.provider && !arrival && !codeStep}
+				<p class="or">{i18n.t('auth.or')}</p>
+				<ProviderButton
+					label={data.status.provider}
+					wish={Wish.SIGN_UP}
+					backTo={data.invite ? `/join/${data.invite.token}` : '/'}
+				/>
+			{/if}
 			{#if codeStep}
 				<p class="note">
 					<button type="button" class="textlink" onclick={() => (codeStep = false)}>
