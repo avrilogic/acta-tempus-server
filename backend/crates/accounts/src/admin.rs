@@ -77,7 +77,7 @@ pub struct Totals {
 
 pub async fn totals(app: &App) -> Result<Totals> {
     Ok(db::query_as(
-        "select (select count(*)::int from users) as users,
+        "select (select count(*)::int from users where closed_at is null) as users,
                 (select count(*)::int from time_entries) as entries,
                 (select count(*)::int from agent_reports where status = 'open') as open_reports",
     )
@@ -122,7 +122,7 @@ pub async fn list_users(app: &App) -> Result<Vec<AdminUser>> {
                 (exists(select 1 from active_timers t where t.user_id = u.id and t.state = 'running')
                  or exists(select 1 from attendance_records a where a.user_id = u.id
                            and a.clocked_out is null and not a.unresolved)) as recording
-         from users u order by u.last_name, u.first_name",
+         from users u where u.closed_at is null order by u.last_name, u.first_name",
     )
     .fetch_all(&app.db)
     .await?)

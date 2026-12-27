@@ -959,6 +959,25 @@ export const de = {
 	'signIn.remove': 'Anmeldedienst entfernen',
 	'signIn.onlyWhole':
 		'Du bist über den Anmeldedienst selbst angemeldet. Um ihn zu ändern, melde dich mit deinem eigenen Passwort an.',
+	'deleteAccount.title': 'Konto löschen',
+	'deleteAccount.sub': 'Endgültig. Du siehst vorher, was dabei gelöscht wird.',
+	'deleteAccount.open': 'Konto löschen …',
+	'deleteAccount.what':
+		'Dein Konto wird sofort und endgültig gelöscht, mit allen Anmeldungen, verbundenen Programmen und Einstellungen.',
+	'deleteAccount.deleted': 'Mit allem darin gelöscht:',
+	'deleteAccount.kept': 'Hier bleibt, was du erfasst hast, mit deinem Namen:',
+	'deleteAccount.keptWhy':
+		'Arbeitszeiten, Urlaub und Dateien gehören der Organisation. Wende dich an sie, wenn sie gelöscht werden sollen.',
+	'deleteAccount.export': 'Brauchst du deine Zeiten noch? Exportiere sie vorher unter',
+	'deleteAccount.toReports': 'Auswertung',
+	'deleteAccount.go': 'Endgültig löschen',
+	'deleteAccount.blocked':
+		'Diese Organisationen hätten dann keinen Org-Admin mehr. Mach zuerst jemand anderen dazu:',
+	'deleteAccount.lastSuperadmin':
+		'Du bist der letzte Superadmin. Gib das Recht zuerst jemand anderem.',
+	'deleteAccount.running':
+		'Die Stoppuhr läuft noch, oder du bist noch eingestempelt. Beende das zuerst.',
+	'deleteAccount.done': 'Dein Konto ist gelöscht.',
 	'ways.title': 'Andere Anmeldungen',
 	'ways.sub': 'Damit kommst du ohne dein Passwort in dein Konto.',
 	'ways.opensAll': 'öffnet dein ganzes Konto',

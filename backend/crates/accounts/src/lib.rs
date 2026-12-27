@@ -8,6 +8,7 @@ pub mod account_lock;
 pub mod admin;
 pub mod arrivals;
 pub mod auth;
+pub mod delete_account;
 pub mod deletion;
 pub mod fields;
 pub mod forgotten;

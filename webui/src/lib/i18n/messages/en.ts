@@ -946,6 +946,25 @@ export const en: Record<MessageKey, string> = {
 	'signIn.remove': 'Remove the provider',
 	'signIn.onlyWhole':
 		'You are signed in with the provider itself. To change it, sign in with your own password.',
+	'deleteAccount.title': 'Delete account',
+	'deleteAccount.sub': 'For good. You see before what is deleted.',
+	'deleteAccount.open': 'Delete account …',
+	'deleteAccount.what':
+		'Your account is deleted at once and for good, with every sign-in, connected program and setting.',
+	'deleteAccount.deleted': 'Deleted with everything in it:',
+	'deleteAccount.kept': 'What you recorded stays here, under your name:',
+	'deleteAccount.keptWhy':
+		'Working times, leave and files belong to the organisation. Ask it if they are to be deleted.',
+	'deleteAccount.export': 'Do you still need your times? Export them first under',
+	'deleteAccount.toReports': 'Reports',
+	'deleteAccount.go': 'Delete for good',
+	'deleteAccount.blocked':
+		'These organisations would be without an org admin. Make somebody else one first:',
+	'deleteAccount.lastSuperadmin':
+		'You are the last superadmin. Give the right to somebody else first.',
+	'deleteAccount.running':
+		'The timer is still running, or you are still clocked in. Stop that first.',
+	'deleteAccount.done': 'Your account is deleted.',
 	'ways.title': 'Other ways to sign in',
 	'ways.sub': 'They open your account without your password.',
 	'ways.opensAll': 'opens your whole account',

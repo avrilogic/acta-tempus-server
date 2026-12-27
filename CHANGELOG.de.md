@@ -18,6 +18,10 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
   nachfragen, in welchen Programmen und Fenstern du gearbeitet hast, und findet, was noch nicht
   gebucht ist. Nur, wenn du es zweimal freigibst: im Desktop-Programm und mit dem Recht „Vom Rechner
   lesen“ unter **Profil → Programme**. ActaTempus reicht die Antwort nur durch und behält sie nicht.
+- **Konto selbst löschen:** Unter **Mein Konto** löschst du dein Konto endgültig, mit deinem
+  persönlichen Arbeitsbereich und jeder Organisation, in der sonst niemand ist. Vorher steht dort,
+  was gelöscht wird. Was du in einer Organisation mit anderen erfasst hast, behält sie mit deinem
+  Namen.
 - **Impressum und Datenschutz:** Betreiber können ihre Seiten verlinken (`IMPRINT_URL`,
   `PRIVACY_URL`).
 - **Fertiges Image für Docker und Kubernetes:** Jedes Release liegt unter

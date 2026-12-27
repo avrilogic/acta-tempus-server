@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import { changePassword, updateProfile } from '#lib/calls/accounts.js';
 	import { updateWorktimeSettings } from '#lib/calls/worktime.js';
+	import DeleteAccountCard from '#lib/components/DeleteAccountCard.svelte';
 	import FormInput from '#lib/components/FormInput.svelte';
 	import * as Form from '#lib/components/ui/form/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -434,6 +435,11 @@
 
 		<!-- What the person and their agents reported to the developers (specs/014 US4, US5) -->
 		<MyAgentReports />
+
+		<!-- Not in the session of a provider: it opens its organisation, not the account. -->
+		{#if data.ways}
+			<DeleteAccountCard {hasPassword} />
+		{/if}
 	</div>
 </div>
 

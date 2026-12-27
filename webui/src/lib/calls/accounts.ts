@@ -20,6 +20,36 @@ export async function changePassword(change: {
 	await profile.changePassword(change);
 }
 
+/** An organisation as the deletion of an account names it. */
+export type DeletionOrg = { id: string; name: string; personal: boolean };
+
+/** What goes with the account, what stays, and what stands in the way (specs/026). */
+export type Farewell = {
+	deleted: DeletionOrg[];
+	kept: DeletionOrg[];
+	blocked: DeletionOrg[];
+	lastSuperadmin: boolean;
+	running: boolean;
+};
+
+export async function previewDeletion(): Promise<Farewell> {
+	const { deleted, kept, blocked, lastSuperadmin, running } = await profile.previewDeletion({});
+	const places = (list: DeletionOrg[]) =>
+		list.map(({ id, name, personal }) => ({ id, name, personal }));
+	return {
+		deleted: places(deleted),
+		kept: places(kept),
+		blocked: places(blocked),
+		lastSuperadmin,
+		running
+	};
+}
+
+/** Deletes the account for good; refused when `seen` is no longer what goes along. */
+export async function deleteAccount(password: string, seen: Farewell): Promise<void> {
+	await profile.deleteAccount({ password, deletedOrgIds: seen.deleted.map((o) => o.id) });
+}
+
 /** Makes another organisation the active one; refused while a timer or the clock runs. */
 export async function switchOrg(orgId: string): Promise<void> {
 	await accounts.switchOrg({ orgId });

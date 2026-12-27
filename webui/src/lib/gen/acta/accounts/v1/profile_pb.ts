@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file acta/accounts/v1/profile.proto.
  */
 export const file_acta_accounts_v1_profile: GenFile = /*@__PURE__*/
-  fileDesc("Ch5hY3RhL2FjY291bnRzL3YxL3Byb2ZpbGUucHJvdG8SEGFjdGEuYWNjb3VudHMudjEimwEKFFVwZGF0ZVByb2ZpbGVSZXF1ZXN0EhIKCmZpcnN0X25hbWUYASABKAkSEQoJbGFzdF9uYW1lGAIgASgJEhEKCWpvYl90aXRsZRgDIAEoCRIQCghpbml0aWFscxgEIAEoCRINCgVjb2xvchgFIAEoCRIoCgZsb2NhbGUYBiABKA4yGC5hY3RhLmFjY291bnRzLnYxLkxvY2FsZSJMChVVcGRhdGVQcm9maWxlUmVzcG9uc2USMwoMY3VycmVudF91c2VyGAEgASgLMh0uYWN0YS5hY2NvdW50cy52MS5DdXJyZW50VXNlciJhChVDaGFuZ2VQYXNzd29yZFJlcXVlc3QSGAoQY3VycmVudF9wYXNzd29yZBgBIAEoCRIUCgxuZXdfcGFzc3dvcmQYAiABKAkSGAoQY29uZmlybV9wYXNzd29yZBgDIAEoCSIYChZDaGFuZ2VQYXNzd29yZFJlc3BvbnNlMtcBCg5Qcm9maWxlU2VydmljZRJgCg1VcGRhdGVQcm9maWxlEiYuYWN0YS5hY2NvdW50cy52MS5VcGRhdGVQcm9maWxlUmVxdWVzdBonLmFjdGEuYWNjb3VudHMudjEuVXBkYXRlUHJvZmlsZVJlc3BvbnNlEmMKDkNoYW5nZVBhc3N3b3JkEicuYWN0YS5hY2NvdW50cy52MS5DaGFuZ2VQYXNzd29yZFJlcXVlc3QaKC5hY3RhLmFjY291bnRzLnYxLkNoYW5nZVBhc3N3b3JkUmVzcG9uc2ViBnByb3RvMw", [file_acta_accounts_v1_accounts, file_acta_accounts_v1_session]);
+  fileDesc("Ch5hY3RhL2FjY291bnRzL3YxL3Byb2ZpbGUucHJvdG8SEGFjdGEuYWNjb3VudHMudjEimwEKFFVwZGF0ZVByb2ZpbGVSZXF1ZXN0EhIKCmZpcnN0X25hbWUYASABKAkSEQoJbGFzdF9uYW1lGAIgASgJEhEKCWpvYl90aXRsZRgDIAEoCRIQCghpbml0aWFscxgEIAEoCRINCgVjb2xvchgFIAEoCRIoCgZsb2NhbGUYBiABKA4yGC5hY3RhLmFjY291bnRzLnYxLkxvY2FsZSJMChVVcGRhdGVQcm9maWxlUmVzcG9uc2USMwoMY3VycmVudF91c2VyGAEgASgLMh0uYWN0YS5hY2NvdW50cy52MS5DdXJyZW50VXNlciJhChVDaGFuZ2VQYXNzd29yZFJlcXVlc3QSGAoQY3VycmVudF9wYXNzd29yZBgBIAEoCRIUCgxuZXdfcGFzc3dvcmQYAiABKAkSGAoQY29uZmlybV9wYXNzd29yZBgDIAEoCSIYChZDaGFuZ2VQYXNzd29yZFJlc3BvbnNlIhgKFlByZXZpZXdEZWxldGlvblJlcXVlc3Qi0AEKF1ByZXZpZXdEZWxldGlvblJlc3BvbnNlEi4KB2RlbGV0ZWQYASADKAsyHS5hY3RhLmFjY291bnRzLnYxLkRlbGV0aW9uT3JnEisKBGtlcHQYAiADKAsyHS5hY3RhLmFjY291bnRzLnYxLkRlbGV0aW9uT3JnEi4KB2Jsb2NrZWQYAyADKAsyHS5hY3RhLmFjY291bnRzLnYxLkRlbGV0aW9uT3JnEhcKD2xhc3Rfc3VwZXJhZG1pbhgEIAEoCBIPCgdydW5uaW5nGAUgASgIIjkKC0RlbGV0aW9uT3JnEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEAoIcGVyc29uYWwYAyABKAgiQQoURGVsZXRlQWNjb3VudFJlcXVlc3QSEAoIcGFzc3dvcmQYASABKAkSFwoPZGVsZXRlZF9vcmdfaWRzGAIgAygJIhcKFURlbGV0ZUFjY291bnRSZXNwb25zZTKhAwoOUHJvZmlsZVNlcnZpY2USYAoNVXBkYXRlUHJvZmlsZRImLmFjdGEuYWNjb3VudHMudjEuVXBkYXRlUHJvZmlsZVJlcXVlc3QaJy5hY3RhLmFjY291bnRzLnYxLlVwZGF0ZVByb2ZpbGVSZXNwb25zZRJjCg5DaGFuZ2VQYXNzd29yZBInLmFjdGEuYWNjb3VudHMudjEuQ2hhbmdlUGFzc3dvcmRSZXF1ZXN0GiguYWN0YS5hY2NvdW50cy52MS5DaGFuZ2VQYXNzd29yZFJlc3BvbnNlEmYKD1ByZXZpZXdEZWxldGlvbhIoLmFjdGEuYWNjb3VudHMudjEuUHJldmlld0RlbGV0aW9uUmVxdWVzdBopLmFjdGEuYWNjb3VudHMudjEuUHJldmlld0RlbGV0aW9uUmVzcG9uc2USYAoNRGVsZXRlQWNjb3VudBImLmFjdGEuYWNjb3VudHMudjEuRGVsZXRlQWNjb3VudFJlcXVlc3QaJy5hY3RhLmFjY291bnRzLnYxLkRlbGV0ZUFjY291bnRSZXNwb25zZWIGcHJvdG8z", [file_acta_accounts_v1_accounts, file_acta_accounts_v1_session]);
 
 /**
  * @generated from message acta.accounts.v1.UpdateProfileRequest
@@ -122,6 +122,134 @@ export const ChangePasswordResponseSchema: GenMessage<ChangePasswordResponse> = 
   messageDesc(file_acta_accounts_v1_profile, 3);
 
 /**
+ * @generated from message acta.accounts.v1.PreviewDeletionRequest
+ */
+export type PreviewDeletionRequest = Message<"acta.accounts.v1.PreviewDeletionRequest"> & {
+};
+
+/**
+ * Describes the message acta.accounts.v1.PreviewDeletionRequest.
+ * Use `create(PreviewDeletionRequestSchema)` to create a new message.
+ */
+export const PreviewDeletionRequestSchema: GenMessage<PreviewDeletionRequest> = /*@__PURE__*/
+  messageDesc(file_acta_accounts_v1_profile, 4);
+
+/**
+ * @generated from message acta.accounts.v1.PreviewDeletionResponse
+ */
+export type PreviewDeletionResponse = Message<"acta.accounts.v1.PreviewDeletionResponse"> & {
+  /**
+   * Go with everything in them: the personal workspace, and teams that have
+   * nobody else.
+   *
+   * @generated from field: repeated acta.accounts.v1.DeletionOrg deleted = 1;
+   */
+  deleted: DeletionOrg[];
+
+  /**
+   * Keep what the person recorded there, under their name.
+   *
+   * @generated from field: repeated acta.accounts.v1.DeletionOrg kept = 2;
+   */
+  kept: DeletionOrg[];
+
+  /**
+   * Would be without an org admin: nothing is deleted before there is another.
+   *
+   * @generated from field: repeated acta.accounts.v1.DeletionOrg blocked = 3;
+   */
+  blocked: DeletionOrg[];
+
+  /**
+   * The last platform admin cannot go.
+   *
+   * @generated from field: bool last_superadmin = 4;
+   */
+  lastSuperadmin: boolean;
+
+  /**
+   * A timer or a clock-in still runs in an organisation that stays.
+   *
+   * @generated from field: bool running = 5;
+   */
+  running: boolean;
+};
+
+/**
+ * Describes the message acta.accounts.v1.PreviewDeletionResponse.
+ * Use `create(PreviewDeletionResponseSchema)` to create a new message.
+ */
+export const PreviewDeletionResponseSchema: GenMessage<PreviewDeletionResponse> = /*@__PURE__*/
+  messageDesc(file_acta_accounts_v1_profile, 5);
+
+/**
+ * @generated from message acta.accounts.v1.DeletionOrg
+ */
+export type DeletionOrg = Message<"acta.accounts.v1.DeletionOrg"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: bool personal = 3;
+   */
+  personal: boolean;
+};
+
+/**
+ * Describes the message acta.accounts.v1.DeletionOrg.
+ * Use `create(DeletionOrgSchema)` to create a new message.
+ */
+export const DeletionOrgSchema: GenMessage<DeletionOrg> = /*@__PURE__*/
+  messageDesc(file_acta_accounts_v1_profile, 6);
+
+/**
+ * @generated from message acta.accounts.v1.DeleteAccountRequest
+ */
+export type DeleteAccountRequest = Message<"acta.accounts.v1.DeleteAccountRequest"> & {
+  /**
+   * Empty for an account without one, which must have signed in just now.
+   *
+   * @generated from field: string password = 1;
+   */
+  password: string;
+
+  /**
+   * PreviewDeletionResponse.deleted as the person saw it. Refused when it is no
+   * longer the same.
+   *
+   * @generated from field: repeated string deleted_org_ids = 2;
+   */
+  deletedOrgIds: string[];
+};
+
+/**
+ * Describes the message acta.accounts.v1.DeleteAccountRequest.
+ * Use `create(DeleteAccountRequestSchema)` to create a new message.
+ */
+export const DeleteAccountRequestSchema: GenMessage<DeleteAccountRequest> = /*@__PURE__*/
+  messageDesc(file_acta_accounts_v1_profile, 7);
+
+/**
+ * @generated from message acta.accounts.v1.DeleteAccountResponse
+ */
+export type DeleteAccountResponse = Message<"acta.accounts.v1.DeleteAccountResponse"> & {
+};
+
+/**
+ * Describes the message acta.accounts.v1.DeleteAccountResponse.
+ * Use `create(DeleteAccountResponseSchema)` to create a new message.
+ */
+export const DeleteAccountResponseSchema: GenMessage<DeleteAccountResponse> = /*@__PURE__*/
+  messageDesc(file_acta_accounts_v1_profile, 8);
+
+/**
  * ProfileService: the signed-in account itself. Reading it is
  * SessionService/Me; contracts and leave are in the area `worktime`.
  *
@@ -145,6 +273,27 @@ export const ProfileService: GenService<{
     methodKind: "unary";
     input: typeof ChangePasswordRequestSchema;
     output: typeof ChangePasswordResponseSchema;
+  },
+  /**
+   * PreviewDeletion says what DeleteAccount would take along, and what stands
+   * in its way (specs/026).
+   *
+   * @generated from rpc acta.accounts.v1.ProfileService.PreviewDeletion
+   */
+  previewDeletion: {
+    methodKind: "unary";
+    input: typeof PreviewDeletionRequestSchema;
+    output: typeof PreviewDeletionResponseSchema;
+  },
+  /**
+   * DeleteAccount deletes the account for good and ends all its sessions.
+   *
+   * @generated from rpc acta.accounts.v1.ProfileService.DeleteAccount
+   */
+  deleteAccount: {
+    methodKind: "unary";
+    input: typeof DeleteAccountRequestSchema;
+    output: typeof DeleteAccountResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_acta_accounts_v1_profile, 0);

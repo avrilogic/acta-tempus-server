@@ -9,7 +9,7 @@ use acta_accounts::fields::FormError;
 use acta_accounts::invites::{self, Accepted, InviteStatus, JoinState, NewLink, NotAccepted};
 use acta_accounts::memberships::{self, Change, org_people};
 use acta_accounts::people::{self, AccountForm};
-use acta_accounts::{account_lock, admin, deletion, me, org, profile, rpc};
+use acta_accounts::{account_lock, admin, delete_account, deletion, me, org, profile, rpc};
 use acta_platform::access::Need;
 use acta_platform::db::{self, Connection};
 use acta_platform::session::{load_actor, session_id_of, validate_session};
@@ -59,12 +59,18 @@ async fn with_passwords(app: &App) -> People {
 }
 
 async fn book(app: &App) {
+    book_for(app, "u-member", "p-one").await;
+}
+
+async fn book_for(app: &App, user_id: &str, project_id: &str) {
     db::query(
         "insert into time_entries (id, user_id, project_id, date, started_at, duration_sec)
-         values ('e-one', 'u-member', 'p-one', $1, $2, 60)",
+         values ('e-one', $3, $4, $1, $2, 60)",
     )
     .bind(app.zone.midnight(now_ms()))
     .bind(now_ms())
+    .bind(user_id)
+    .bind(project_id)
     .execute(&app.db)
     .await
     .unwrap();
@@ -315,6 +321,143 @@ async fn bookings_outlive_the_membership_but_not_the_organisation() {
         assert_eq!(left, ["u-member", "u-other"]);
         assert!(app.storage.get("logos/org-one.png").await.unwrap().is_none());
         assert!(deletion::delete_user(&app, "u-member").await.unwrap());
+    })
+    .await;
+}
+
+/// Deletes the account of `id` in a session of its own, as the page does it.
+async fn goodbye(app: &App, id: &str, password: &str, seen: &[&str]) -> Result<(), (Kind, Text)> {
+    let session = create_session(app, id).await.unwrap().unwrap();
+    let (me, session) = validate_session(&app.db, &session.token).await.unwrap().unwrap();
+    delete_account::delete_account(app, &me, &session, password, seen).await.map_err(refusal)
+}
+
+async fn count(app: &App, sql: &'static str) -> i64 {
+    db::query_scalar(sql).fetch_one(&app.db).await.unwrap()
+}
+
+/// What `farewell` says about the organisations: deleted, kept, blocked.
+async fn places(app: &App, id: &str) -> [Vec<String>; 3] {
+    let farewell = delete_account::preview(app, &actor(app, id).await).await.unwrap();
+    [farewell.deleted, farewell.kept, farewell.blocked].map(|l| l.into_iter().map(|p| p.id).collect())
+}
+
+#[tokio::test]
+async fn whoever_is_alone_leaves_nothing_behind() {
+    testdb::with(async |app: App| {
+        with_passwords(&app).await;
+        run(
+            &app,
+            "insert into organizations (id, name, slug, kind, created_at) values ('org-own', 'Olaf', 'olaf', 'personal', NOW);
+             insert into memberships values ('u-other', 'org-own', 'solo', NOW);
+             insert into customers (id, org_id, name, short_name, city, color, initials)
+               values ('c-own', 'org-own', 'Olaf', 'Olaf', '', '#2B6CB0', 'O');
+             insert into projects (id, org_id, title, customer_id, status, budget_hours)
+               values ('p-own', 'org-own', 'Buch', 'c-own', 'active', 0);
+             insert into documents (id, org_id, user_id, project_id, filename, mime_type, size, created_at)
+               values ('d-one', 'org-own', 'u-other', 'p-own', 'a.txt', 'text/plain', 1, NOW)",
+        )
+        .await;
+        book_for(&app, "u-other", "p-own").await;
+        app.storage.put("documents/d-one", vec![1].into(), "text/plain").await.unwrap();
+        assert_eq!(places(&app, "u-other").await, [vec!["org-own", "org-two"], vec![], vec![]]);
+
+        let both = ["org-two", "org-own"];
+        let wrong = goodbye(&app, "u-other", "falsch", &both).await.unwrap_err();
+        assert_eq!(wrong.1.de, "Das Passwort stimmt nicht.");
+        // The list on the page was an older one.
+        let changed = goodbye(&app, "u-other", PASSWORD, &["org-own"]).await.unwrap_err();
+        assert_eq!(changed.0, Kind::Conflict);
+        assert_eq!(count(&app, "select count(*) from organizations").await, 3);
+
+        goodbye(&app, "u-other", PASSWORD, &both).await.unwrap();
+        assert_eq!(count(&app, "select count(*) from users where id = 'u-other'").await, 0);
+        assert_eq!(count(&app, "select count(*) from organizations").await, 1);
+        assert!(app.storage.get("documents/d-one").await.unwrap().is_none());
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn an_organisation_keeps_the_bookings_and_the_name() {
+    testdb::with(async |app: App| {
+        let people = with_passwords(&app).await;
+        book(&app).await;
+        run(
+            &app,
+            "insert into api_keys (id, user_id, org_id, name, lookup, secret_hash, scopes, expires_at, created_at)
+               values ('k-one', 'u-member', 'org-one', 'Skript', 'p', 'h', '[]', NOW, NOW);
+             insert into org_invites (id, org_id, token, email, role, created_at)
+               values ('i-one', 'org-two', 't', 'member@one.test', 'member', NOW)",
+        )
+        .await;
+        assert_eq!(places(&app, "u-member").await, [vec![], vec!["org-one"], vec![]]);
+        goodbye(&app, "u-member", PASSWORD, &[]).await.unwrap();
+
+        let list = org_people(&app, "org-one").await.unwrap();
+        let mia = list.iter().find(|p| p.id == "u-member").unwrap();
+        assert_eq!((mia.full_name().as_str(), mia.is_member()), ("Mia Member", false));
+        assert!(!mia.email.contains("one.test") && mia.username != "member", "{mia:?}");
+        for gone in [
+            "select count(*) from sessions where user_id = 'u-member'",
+            "select count(*) from memberships where user_id = 'u-member'",
+            "select count(*) from api_keys where user_id = 'u-member'",
+            "select count(*) from org_invites where email = 'member@one.test'",
+        ] {
+            assert_eq!(count(&app, gone).await, 0, "{gone}");
+        }
+        assert_eq!(notifications::unread_count(&app, &people.admin).await.unwrap(), 1);
+
+        // Nobody opens it again, and the platform admin no longer sees it.
+        assert!(auth::sign_in(&app, "member@one.test", PASSWORD).await.is_err());
+        account_lock::unlock_account(&app, "u-member").await.unwrap();
+        assert!(create_session(&app, "u-member").await.unwrap().is_none());
+        assert!(admin::list_users(&app).await.unwrap().iter().all(|u| u.id != "u-member"));
+
+        // The address is free, and the rest goes with the organisation.
+        let again = AccountForm {
+            email: "member@one.test",
+            username: "member",
+            first_name: "Mia",
+            last_name: "Neu",
+            password: PASSWORD,
+            ..Default::default()
+        };
+        people::create_member(&app, &people.admin, &again, None).await.unwrap();
+        deletion::delete_organization(&app, "org-one").await.unwrap();
+        assert_eq!(count(&app, "select count(*) from users where id = 'u-member'").await, 0);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn what_stands_in_the_way_of_leaving() {
+    testdb::with(async |app: App| {
+        with_passwords(&app).await;
+        // The only org admin of others, though not of a team without anybody else.
+        assert_eq!(places(&app, "u-admin").await, [vec![], vec![], vec!["org-one"]]);
+        let refused = goodbye(&app, "u-admin", PASSWORD, &[]).await.unwrap_err();
+        assert!(refused.1.de.contains("keinen Org-Admin"), "{refused:?}");
+
+        run(&app, "update users set is_superadmin = true where id = 'u-other'").await;
+        let refused = goodbye(&app, "u-other", PASSWORD, &["org-two"]).await.unwrap_err();
+        assert!(refused.1.de.contains("letzte Superadmin"), "{refused:?}");
+
+        db::query(
+            "insert into attendance_records (id, user_id, org_id, date, clocked_in, created_at, updated_at)
+             values ('at-one', 'u-member', 'org-one', $1, $2, $2, $2)",
+        )
+        .bind(app.zone.midnight(now_ms()))
+        .bind(now_ms())
+        .execute(&app.db)
+        .await
+        .unwrap();
+        let refused = goodbye(&app, "u-member", PASSWORD, &[]).await.unwrap_err();
+        assert!(refused.1.de.contains("eingestempelt"), "{refused:?}");
+        // Whoever has only used the clock leaves their hours there, too.
+        run(&app, "update attendance_records set clocked_out = NOW").await;
+        goodbye(&app, "u-member", PASSWORD, &[]).await.unwrap();
+        assert_eq!(count(&app, "select count(*) from attendance_records").await, 1);
     })
     .await;
 }

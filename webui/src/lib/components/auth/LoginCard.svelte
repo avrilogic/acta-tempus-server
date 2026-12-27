@@ -71,6 +71,9 @@
 	corner={door || status.byInvitationOnly ? undefined : corner}
 >
 	<form method="POST" {@attach enhance}>
+		{#if page.url.searchParams.has('deleted')}
+			<div class="alert alert--success" role="status">{i18n.t('deleteAccount.done')}</div>
+		{/if}
 		<h2>{i18n.t('auth.loginTitle')}</h2>
 		<ProviderProblem />
 		{#if door?.provider}

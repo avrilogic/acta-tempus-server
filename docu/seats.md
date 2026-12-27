@@ -38,6 +38,10 @@ number of the platform. To lift the limit is left to a platform admin. The call 
 does not add, so it can be repeated. Fewer seats than people is allowed: nobody has to go,
 but nobody else can come.
 
+A team can be gone from one day to the next: whoever is alone in it may delete their account
+and the team with it. So ask for every organisation that has an order from time to time, and
+end the order at a 404.
+
 ```json
 {
   "org": {

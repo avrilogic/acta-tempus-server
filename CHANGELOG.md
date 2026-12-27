@@ -18,6 +18,9 @@ English and German (process: `docu/release.md`).
   programs and windows you worked in, and finds what is not booked yet. Only when you release it
   twice: in the desktop program, and with the right “Read from the computer” under
   **Profile → Programs**. ActaTempus only hands the answer on and does not keep it.
+- **Delete your account yourself:** under **My account** you delete your account for good, with
+  your personal workspace and every organisation that has nobody else. It says there before what is
+  deleted. What you recorded in an organisation with others stays with it, under your name.
 - **Imprint and privacy statement:** operators can link theirs (`IMPRINT_URL`, `PRIVACY_URL`).
 - **A ready-made image for Docker and Kubernetes:** every release is at
   `ghcr.io/avrilogic/acta-tempus`, nobody has to build it any more. Compose file and Helm chart

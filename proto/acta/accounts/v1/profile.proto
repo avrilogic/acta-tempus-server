@@ -11,6 +11,11 @@ service ProfileService {
   rpc UpdateProfile(UpdateProfileRequest) returns (UpdateProfileResponse);
   // ChangePassword ends the account's other sessions; this one goes on.
   rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
+  // PreviewDeletion says what DeleteAccount would take along, and what stands
+  // in its way (specs/026).
+  rpc PreviewDeletion(PreviewDeletionRequest) returns (PreviewDeletionResponse);
+  // DeleteAccount deletes the account for good and ends all its sessions.
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
 }
 
 message UpdateProfileRequest {
@@ -36,3 +41,35 @@ message ChangePasswordRequest {
 }
 
 message ChangePasswordResponse {}
+
+message PreviewDeletionRequest {}
+
+message PreviewDeletionResponse {
+  // Go with everything in them: the personal workspace, and teams that have
+  // nobody else.
+  repeated DeletionOrg deleted = 1;
+  // Keep what the person recorded there, under their name.
+  repeated DeletionOrg kept = 2;
+  // Would be without an org admin: nothing is deleted before there is another.
+  repeated DeletionOrg blocked = 3;
+  // The last platform admin cannot go.
+  bool last_superadmin = 4;
+  // A timer or a clock-in still runs in an organisation that stays.
+  bool running = 5;
+}
+
+message DeletionOrg {
+  string id = 1;
+  string name = 2;
+  bool personal = 3;
+}
+
+message DeleteAccountRequest {
+  // Empty for an account without one, which must have signed in just now.
+  string password = 1;
+  // PreviewDeletionResponse.deleted as the person saw it. Refused when it is no
+  // longer the same.
+  repeated string deleted_org_ids = 2;
+}
+
+message DeleteAccountResponse {}

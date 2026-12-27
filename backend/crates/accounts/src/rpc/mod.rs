@@ -47,6 +47,8 @@ pub const ACCESS: &Access = &[
     ("acta.accounts.v1.AccountService/LeaveOrg", Need::Account),
     ("acta.accounts.v1.ProfileService/UpdateProfile", Need::SignedIn),
     ("acta.accounts.v1.ProfileService/ChangePassword", Need::Account),
+    ("acta.accounts.v1.ProfileService/PreviewDeletion", Need::Account),
+    ("acta.accounts.v1.ProfileService/DeleteAccount", Need::Account),
     // The token is the secret; the page also shows it before signing in.
     ("acta.accounts.v1.InvitesService/GetInvite", Need::Public),
     ("acta.accounts.v1.InvitesService/Accept", Need::Account),

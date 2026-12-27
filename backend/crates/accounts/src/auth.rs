@@ -232,6 +232,12 @@ pub async fn confirm_again(app: &App, me: &Actor, session: &Session, password: &
     Ok(())
 }
 
+/// Ends every session of an account.
+pub(crate) async fn end_all_sessions(tx: &mut db::Connection, user_id: &str) -> Result<()> {
+    db::query("delete from sessions where user_id = $1").bind(user_id).execute(tx).await?;
+    Ok(())
+}
+
 /// Ends the session of a cookie.
 pub async fn delete_session(app: &App, token: &str) -> Result<()> {
     end_session(app, &session_id_of(token)).await

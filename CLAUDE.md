@@ -95,6 +95,7 @@ What the program answers itself: `/acta.<area>.v1.<Service>/<Method>` (Connect),
 - Codes by mail (`accounts/src/mail_codes.rs`, `platform/src/mail.rs`) confirm a sign-up and replace a forgotten password, only where `SMTP_HOST` is set
 - Providers (`specs/020`, `docu/providers.md`): `accounts/src/providers.rs` settings, `arrivals.rs` the way there and back. That of an organisation opens this organisation only: `Actor::only_org`, `Need::Account` for calls that touch the whole account; `Actor::closed_org` is an organisation that wants a visit to its provider first
 - Locking an account (`specs/017`): `accounts/src/account_lock.rs`. Nothing is deleted or stopped, a running timer included
+- Deleting one's own account (`specs/026`): `accounts/src/delete_account.rs`. Where an organisation keeps records of the person, the row stays closed (`users.closed_at`) with the name only; a new table with records of people in an organisation belongs into `has_records!` in `deletion.rs`
 
 ### Data flow in the web app
 

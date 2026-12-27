@@ -8,6 +8,8 @@ use acta_platform::events::UserEvent;
 use acta_platform::{App, Result, now_ms};
 use acta_rules::i18n::Text;
 
+use crate::auth::end_all_sessions;
+
 pub const ACCOUNT_LOCKED: Text = Text::new(
     "Dieses Konto ist gesperrt. Wende dich an den Administrator.",
     "This account is locked. Please contact the administrator.",
@@ -51,16 +53,18 @@ pub async fn lock_account(app: &App, user_id: &str) -> Result<Locked> {
         .bind(now_ms())
         .execute(&mut *tx)
         .await?;
-    db::query("delete from sessions where user_id = $1").bind(user_id).execute(&mut *tx).await?;
+    end_all_sessions(&mut tx, user_id).await?;
     tx.commit().await?;
     app.events.publish(user_id, UserEvent::Session).await;
     Ok(Locked::Done)
 }
 
-/// Opens the account again; the person signs in anew, the keys work again.
+/// Opens the account again; the person signs in anew, the keys work again. One
+/// that its owner has deleted stays closed (specs/026).
 pub async fn unlock_account(app: &App, user_id: &str) -> Result<()> {
     db::query(
-        "update users set disabled_at = null, updated_at = $2 where id = $1 and disabled_at is not null",
+        "update users set disabled_at = null, updated_at = $2
+         where id = $1 and disabled_at is not null and closed_at is null",
     )
     .bind(user_id)
     .bind(now_ms())

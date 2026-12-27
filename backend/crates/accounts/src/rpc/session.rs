@@ -10,7 +10,7 @@ use http::header::SET_COOKIE;
 use super::{Accounts, from_locale};
 use crate::me::{Me, load_me};
 use crate::pb;
-use crate::{auth, forgotten, org, profile};
+use crate::{auth, delete_account, forgotten, org, profile};
 
 const YEAR_SEC: i64 = 365 * 24 * 3600;
 
@@ -79,11 +79,7 @@ impl pb::SessionService for Accounts {
         if let Some(token) = cookies::get(ctx.headers(), SESSION_COOKIE) {
             auth::delete_session(&self.app, token).await?;
         }
-        let response = Response::new(pb::SignOutResponse::default());
-        Ok(match cookies::end_session(&self.app.config) {
-            Some(cookie) => response.with_header(SET_COOKIE, cookie),
-            None => response,
-        })
+        Ok(signed_out(Response::new(pb::SignOutResponse::default()), &self.app.config))
     }
 
     async fn me(
@@ -175,5 +171,49 @@ impl pb::ProfileService for Accounts {
         )
         .await?;
         Response::ok(pb::ChangePasswordResponse::default())
+    }
+
+    async fn preview_deletion(
+        &self,
+        ctx: RequestContext,
+        _: ServiceRequest<'_, pb::PreviewDeletionRequest>,
+    ) -> ServiceResult<pb::PreviewDeletionResponse> {
+        let farewell = delete_account::preview(&self.app, actor(&ctx)?).await?;
+        let places = |list: Vec<delete_account::Place>| {
+            let place = |p: delete_account::Place| pb::DeletionOrg {
+                id: p.id,
+                name: p.name,
+                personal: p.personal,
+                ..Default::default()
+            };
+            list.into_iter().map(place).collect()
+        };
+        Response::ok(pb::PreviewDeletionResponse {
+            deleted: places(farewell.deleted),
+            kept: places(farewell.kept),
+            blocked: places(farewell.blocked),
+            last_superadmin: farewell.last_superadmin,
+            running: farewell.running,
+            ..Default::default()
+        })
+    }
+
+    async fn delete_account(
+        &self,
+        ctx: RequestContext,
+        r: ServiceRequest<'_, pb::DeleteAccountRequest>,
+    ) -> ServiceResult<pb::DeleteAccountResponse> {
+        let (user, session) = (actor(&ctx)?, session(&ctx)?);
+        let seen: Vec<&str> = r.deleted_org_ids.iter().copied().collect();
+        delete_account::delete_account(&self.app, user, session, r.password, &seen).await?;
+        Ok(signed_out(Response::new(pb::DeleteAccountResponse::default()), &self.app.config))
+    }
+}
+
+/// Takes the cookie of the session away.
+fn signed_out<T>(response: Response<T>, config: &Config) -> Response<T> {
+    match cookies::end_session(config) {
+        Some(cookie) => response.with_header(SET_COOKIE, cookie),
+        None => response,
     }
 }

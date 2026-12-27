@@ -351,6 +351,11 @@ pub async fn leave_org(app: &App, actor: &Actor, org_id: &str) -> Result<()> {
         Change::Done => {}
     }
     app.events.publish(&actor.id, UserEvent::Org).await;
+    tell_admins_left(app, actor, org_id).await
+}
+
+/// The org admins hear that somebody has left on their own.
+pub(crate) async fn tell_admins_left(app: &App, actor: &Actor, org_id: &str) -> Result<()> {
     let admins = org_admin_ids(app, org_id, None).await?;
     let name = format!("{} {}", actor.first_name, actor.last_name);
     let data = json!({ "name": name, "org": org_name(app, org_id).await?, "self": 1 });
