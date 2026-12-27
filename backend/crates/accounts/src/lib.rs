@@ -10,6 +10,7 @@ pub mod auth;
 pub mod deletion;
 pub mod fields;
 pub mod forgotten;
+pub mod http;
 pub mod invites;
 pub mod mail_codes;
 pub mod me;
@@ -21,6 +22,7 @@ pub mod people;
 pub mod profile;
 pub mod rpc;
 pub mod seats;
+pub mod seats_page;
 
 /// Generated from proto/acta/accounts/v1; nothing here is written by hand.
 #[allow(

@@ -19,7 +19,8 @@ English and German (process: `docu/release.md`).
 - **Forgotten password:** a code by e-mail is enough for a new one. It also confirms the address
   when somebody signs up. Both are there where the operator has set a mail server.
 - **Seats:** operators can set how many people an organisation can have. **Settings → Members**
-  then shows the taken and the free seats. Without a number it stays unlimited.
+  then shows the taken and the free seats. Without a number it stays unlimited. A page of the
+  operator can set the number, too (`docu/seats.md`).
 
 ### Improved
 

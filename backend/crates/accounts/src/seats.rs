@@ -51,8 +51,17 @@ pub async fn seat_for(app: &App, invite: &Invite) -> Result<bool> {
     Ok(Seats { taken: seats.taken - i32::from(own), ..seats }.free())
 }
 
-/// Where an org admin manages the seats, if the operator has named an address.
+/// The link for an org admin: the address of the operator, or the way there that
+/// takes a ticket along ([`crate::seats_page`]).
 pub async fn seats_url(app: &App, org_id: &str) -> Result<Option<String>> {
+    match app.config.seats_key {
+        Some(_) => Ok(Some("/api/seats/open".to_owned())),
+        None => seats_address(app, org_id).await,
+    }
+}
+
+/// Where the seats are managed, if the operator has named an address.
+pub(crate) async fn seats_address(app: &App, org_id: &str) -> Result<Option<String>> {
     let Some(url) = &app.config.seats_url else { return Ok(None) };
     let slug: String = db::query_scalar("select slug from organizations where id = $1")
         .bind(org_id)

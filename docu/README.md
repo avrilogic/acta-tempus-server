@@ -11,6 +11,7 @@ For developers, operators and AI agents.
 | [routes.md](routes.md)                 | pages and HTTP addresses, who may open them, what they load   |
 | [agent-bridge.md](agent-bridge.md)     | the MCP service for agents, API keys, reports                 |
 | [docker.md](docker.md)                 | the image, the registry, all settings                         |
+| [seats.md](seats.md)                   | a page of one's own that sets the seats of an organisation    |
 | [deploy/docker.md](deploy/docker.md)   | guide: one host with Compose, Caddy and HTTPS                 |
 | [deploy/k3s.md](deploy/k3s.md)         | guide: Helm chart on k3s                                      |
 | [deploy/windows.md](deploy/windows.md) | guide: Windows without Docker, double click or service        |
