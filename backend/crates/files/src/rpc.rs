@@ -6,6 +6,7 @@ use std::sync::Arc;
 use acta_platform::access::{Access, Need};
 use acta_platform::rpc::{actor, millis, timestamp};
 use acta_platform::{App, Error};
+use acta_rules::i18n::Text;
 use acta_rules::permissions::Ability;
 use connectrpc::{RequestContext, Response, Router, ServiceRequest, ServiceResult};
 
@@ -177,7 +178,7 @@ impl pb::ScreenshotsService for Screenshots {
         let from = r.from.as_option().map(|t| millis(t.seconds, t.nanos));
         let to = r.to.as_option().map(|t| millis(t.seconds, t.nanos));
         if from.is_some() != to.is_some() {
-            return Err(Error::invalid("").into());
+            return Err(Error::invalid(Text::NONE).into());
         }
         let list = screenshots::list(&self.0, actor(&ctx)?, from.zip(to)).await?;
         Response::ok(pb::ScreenshotsServiceListResponse {

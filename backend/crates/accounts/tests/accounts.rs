@@ -14,11 +14,12 @@ use acta_platform::access::Need;
 use acta_platform::db::{self, Connection};
 use acta_platform::session::{load_actor, session_id_of, validate_session};
 use acta_platform::testdb::{self, People, seed_people};
-use acta_platform::{Actor, App, Error, Kind, notifications, now_ms};
-use acta_rules::i18n::AppLocale;
+use acta_platform::{Actor, App, Error, Kind, language, notifications, now_ms};
+use acta_rules::i18n::{AppLocale, Text};
 use acta_rules::permissions::{Ability, Role};
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode, header};
+use axum::middleware::from_fn;
 use base64::Engine;
 use connectrpc::ConnectRpcService;
 use tower::ServiceExt;
@@ -26,7 +27,7 @@ use tower::ServiceExt;
 const PASSWORD: &str = "geheim-12345";
 
 /// What the person is told: kind and message.
-fn refusal(e: impl Into<FormError>) -> (Kind, String) {
+fn refusal(e: impl Into<FormError>) -> (Kind, Text) {
     match e.into().error {
         Error::Refusal { kind, message } => (kind, message),
         fault => panic!("{fault:?}"),
@@ -101,7 +102,7 @@ async fn signing_in() {
         let email = "member@one.test";
         let wrong = refusal(auth::sign_in(&app, email, "falsch").await.unwrap_err());
         let unknown = refusal(auth::sign_in(&app, "nobody@one.test", PASSWORD).await.unwrap_err());
-        assert_eq!(wrong, (Kind::Invalid, "Ungültige Anmeldedaten.".into()));
+        assert_eq!(wrong, (Kind::Invalid, Text::new("Ungültige Anmeldedaten.", "Invalid credentials.")));
         assert_eq!(unknown, wrong);
 
         let (user_id, session) = auth::sign_in(&app, email, PASSWORD).await.unwrap();
@@ -119,7 +120,8 @@ async fn signing_in() {
         }
         let e = auth::sign_in(&app, email, PASSWORD).await.unwrap_err();
         assert_eq!(e.fields[0].0, "password");
-        assert_eq!(refusal(e), (Kind::TooMany, "Zu viele Fehlversuche. Bitte 15 Minuten warten.".into()));
+        let (kind, message) = refusal(e);
+        assert_eq!((kind, &*message.de), (Kind::TooMany, "Zu viele Fehlversuche. Bitte 15 Minuten warten."));
         auth::sign_in(&app, "admin@one.test", PASSWORD).await.unwrap();
 
         auth::delete_session(&app, &session.token).await.unwrap();
@@ -141,7 +143,7 @@ async fn a_locked_account_is_out_until_unlocked() {
         assert!(create_session(&app, "u-member").await.unwrap().is_none());
         // Said only to who knows the password.
         let (kind, message) = refusal(auth::sign_in(&app, "member@one.test", PASSWORD).await.unwrap_err());
-        assert_eq!((kind, message.as_str()), (Kind::Forbidden, account_lock::ACCOUNT_LOCKED));
+        assert_eq!((kind, message), (Kind::Forbidden, account_lock::ACCOUNT_LOCKED));
         let (kind, _) = refusal(auth::sign_in(&app, "member@one.test", "falsch").await.unwrap_err());
         assert_eq!(kind, Kind::Invalid);
 
@@ -189,7 +191,13 @@ async fn sessions_of_the_old_backend_and_passwords() {
             profile::change_password(&app, &people.member, &mine, current, new, confirm).await
         };
         let e = change("falsch", "neu-12345", "neu-12345").await.unwrap_err();
-        assert_eq!(e.fields[0], ("currentPassword", "Aktuelles Passwort ist falsch.".to_owned()));
+        assert_eq!(
+            e.fields[0],
+            (
+                "currentPassword",
+                Text::new("Aktuelles Passwort ist falsch.", "The current password is wrong.")
+            )
+        );
         assert_eq!(change(PASSWORD, "neu-12345", "anders").await.unwrap_err().fields[0].0, "confirmPassword");
         change(PASSWORD, "neu-12345", "neu-12345").await.unwrap();
         assert_eq!(sessions(&app, "u-member").await, 1);
@@ -208,7 +216,7 @@ async fn sessions_of_the_old_backend_and_passwords() {
 async fn an_organisation_keeps_its_last_admin() {
     testdb::with(async |app: App| {
         let people = seed_people(&app).await;
-        let last = (Kind::Conflict, memberships::LAST_ORGADMIN.to_owned());
+        let last = (Kind::Conflict, memberships::LAST_ORGADMIN);
         let demote = people::set_role(&app, &people.admin, "u-admin", Some(Role::Member)).await;
         assert_eq!(refusal(demote.unwrap_err()), last);
         assert_eq!(refusal(people::leave_org(&app, &people.admin, "org-one").await.unwrap_err()), last);
@@ -261,10 +269,10 @@ async fn an_org_admin_reaches_only_the_own_organisation() {
         );
         let again =
             people::create_member(&app, me, &AccountForm { email: "b@one.test", ..member }, None).await;
-        assert_eq!(refusal(again.unwrap_err()).1, "E-Mail oder Benutzername bereits vergeben.");
+        assert_eq!(refusal(again.unwrap_err()).1.de, "E-Mail oder Benutzername bereits vergeben.");
         run(&app, &format!("insert into memberships values ('{id}', 'org-two', 'member', NOW)")).await;
         let reset = people::reset_password(&app, me, "s", &id, "uebernommen-123").await;
-        assert!(refusal(reset.unwrap_err()).1.starts_with("Das Konto gehört auch zu anderen"));
+        assert!(refusal(reset.unwrap_err()).1.de.starts_with("Das Konto gehört auch zu anderen"));
         run(&app, "update users set is_superadmin = true where id = 'u-member'").await;
         let reset = people::reset_password(&app, me, "s", "u-member", "uebernommen-123").await;
         assert_eq!(refusal(reset.unwrap_err()).0, Kind::Forbidden);
@@ -284,7 +292,7 @@ async fn bookings_outlive_the_membership_but_not_the_organisation() {
         book(&app).await;
         run(&app, "update users set is_superadmin = true where id = 'u-other'").await;
         let refused = admin::remove_user(&app, &people.other_admin, "u-member").await.unwrap_err();
-        assert_eq!(refusal(refused), (Kind::Conflict, deletion::USER_HAS_BOOKINGS.to_owned()));
+        assert_eq!(refusal(refused), (Kind::Conflict, deletion::USER_HAS_BOOKINGS));
 
         people::remove_member(&app, &people.admin, "u-member").await.unwrap();
         assert_eq!(actor(&app, "u-member").await.org_id, None);
@@ -387,7 +395,8 @@ async fn the_platform_area() {
         let form = AccountForm { email: "admin@two.test", ..Default::default() };
         assert!(admin::add_org_member(&app, "org-one", &form, None).await.unwrap());
         let again = admin::add_org_member(&app, "org-one", &form, None).await.unwrap_err();
-        assert_eq!(refusal(again), (Kind::Conflict, "Das Konto ist bereits Mitglied.".into()));
+        let (kind, message) = refusal(again);
+        assert_eq!((kind, &*message.de), (Kind::Conflict, "Das Konto ist bereits Mitglied."));
         assert_eq!(admin::list_orgs(&app).await.unwrap()[0].member_count, 3);
 
         let me = &people.admin;
@@ -402,7 +411,7 @@ async fn the_platform_area() {
         let made = org::get_organization(&app, &id).await.unwrap().unwrap();
         assert_eq!((made.slug.as_str(), made.kind.as_str()), ("dritte-gmbh", "team"));
         let twice = admin::create_org(&app, me, "Dritte", "dritte-gmbh", seed).await.unwrap_err();
-        assert_eq!(twice.fields, [("slug", "Diese Adresse ist schon vergeben.".to_owned())]);
+        assert_eq!(twice.fields, [("slug", org::SLUG_TAKEN)]);
 
         admin::set_org_uploads(&app, "org-one", Some(false)).await.unwrap();
         let page = admin::org_page(&app, "org-one").await.unwrap();
@@ -442,13 +451,13 @@ async fn me_profile_and_settings() {
             color: "#123456",
             locale: Some(AppLocale::En),
         };
-        profile::update_profile(&app, &people.admin, &input, AppLocale::De).await.unwrap();
+        profile::update_profile(&app, &people.admin, &input).await.unwrap();
         let now = actor(&app, "u-admin").await;
         assert_eq!((now.initials.as_str(), now.color.as_str()), ("ÄA", "#2B6CB0"));
         assert_eq!(now.locale.as_deref(), Some("en"));
         input.last_name = " ";
-        let e = profile::update_profile(&app, &people.admin, &input, AppLocale::De).await.unwrap_err();
-        assert_eq!(refusal(e).1, "Vor- und Nachname sind erforderlich.");
+        let e = profile::update_profile(&app, &people.admin, &input).await.unwrap_err();
+        assert_eq!(refusal(e).1.de, "Vor- und Nachname sind erforderlich.");
 
         let mut general = org::General {
             name: "Neu",
@@ -457,7 +466,7 @@ async fn me_profile_and_settings() {
             screenshots_enabled: true,
         };
         let e = org::update_general(&app, "org-one", &general).await.unwrap_err();
-        assert_eq!(e.fields, [("slug", org::SLUG_TAKEN.to_owned())]);
+        assert_eq!(e.fields, [("slug", org::SLUG_TAKEN)]);
         general.slug = "neu";
         org::update_general(&app, "org-one", &general).await.unwrap();
         assert!(org::update_branding(&app, "org-one", "#12345", "#123456").await.is_err());
@@ -489,7 +498,8 @@ async fn the_sign_in_over_http() {
             let response = service.clone().oneshot(request).await.unwrap();
             let (head, body) = response.into_parts();
             let body = to_bytes(Body::new(body), 1 << 20).await.unwrap();
-            let cookie = head.headers.get(header::SET_COOKIE).map(|c| c.to_str().unwrap().to_owned());
+            let cookies = head.headers.get_all(header::SET_COOKIE).iter().map(|c| c.to_str().unwrap());
+            let cookie = cookies.map(str::to_owned).reduce(|all, one| format!("{all}\n{one}"));
             (head.status, cookie, serde_json::from_slice::<serde_json::Value>(&body).unwrap())
         };
         let form = |password: &str| format!(r#"{{"email":"admin@one.test","password":"{password}"}}"#);
@@ -504,17 +514,61 @@ async fn the_sign_in_over_http() {
             base64::engine::general_purpose::STANDARD_NO_PAD.decode(detail.trim_end_matches('=')).unwrap();
         assert!(detail.windows(8).any(|w| w == b"password"));
 
+        // The browser keeps the language of the account for the pages before the next sign-in.
+        run(&app, "update users set locale = 'en' where id = 'u-admin'").await;
         let (status, cookie, body) = call("SignIn", "", form(PASSWORD)).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["me"]["currentUser"]["role"], "ROLE_ORGADMIN");
         assert_eq!(body["me"]["organization"]["workDays"], serde_json::json!([1, 2, 3, 4, 5]));
         let cookie = cookie.unwrap();
+        let (cookie, language) = cookie.split_once('\n').unwrap();
         assert!(cookie.contains("HttpOnly; SameSite=Lax"), "{cookie}");
+        assert!(language.starts_with("locale=en; Path=/; Max-Age=31536000;"), "{language}");
 
         let (status, ended, _) = call("SignOut", cookie.split(';').next().unwrap(), "{}".into()).await;
         assert_eq!(status, StatusCode::OK);
         assert!(ended.unwrap().contains("Max-Age=0"));
         assert_eq!(sessions(&app, "u-admin").await, 0);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_refusal_in_the_language_of_who_asks() {
+    testdb::with(async |app: App| {
+        let people = seed_people(&app).await;
+        let rpc = ConnectRpcService::new(rpc::register(&app, connectrpc::Router::new(), no_activities));
+        let service = axum::Router::new().fallback_service(rpc).layer(from_fn(language::listen));
+        let calls = std::cell::Cell::new(0);
+        let told = async |actor: Option<Actor>, cookie: &str, accepts: &str| {
+            // Another address each time: the fifth failure of one blocks it.
+            calls.set(calls.get() + 1);
+            let form = format!(r#"{{"email":"nobody{}@one.test","password":"falsch"}}"#, calls.get());
+            let mut request = Request::post("/acta.accounts.v1.SessionService/SignIn")
+                .header(header::CONTENT_TYPE, "application/json")
+                .header(header::COOKIE, cookie)
+                .header(header::ACCEPT_LANGUAGE, accepts)
+                .body(Body::from(form))
+                .unwrap();
+            if let Some(actor) = actor {
+                request.extensions_mut().insert(actor);
+            }
+            let body = to_bytes(service.clone().oneshot(request).await.unwrap().into_body(), 1 << 20).await;
+            let body: serde_json::Value = serde_json::from_slice(&body.unwrap()).unwrap();
+            body["message"].as_str().unwrap().to_owned()
+        };
+        let (de, en) = ("Ungültige Anmeldedaten.", "Invalid credentials.");
+        assert_eq!(told(None, "", "").await, de);
+        assert_eq!(told(None, "", "en-GB,de;q=0.5").await, en);
+        assert_eq!(told(None, "locale=de", "en").await, de);
+        // An account's own language counts before the browser's, the organisation's after it.
+        let of = |own: Option<&str>, org: &str| {
+            let (locale, org_locale) = (own.map(str::to_owned), Some(org.to_owned()));
+            Some(Actor { locale, org_locale, ..people.member.clone() })
+        };
+        assert_eq!(told(of(Some("en"), "de"), "locale=de", "de").await, en);
+        assert_eq!(told(of(None, "en"), "", "").await, en);
+        assert_eq!(told(of(None, "en"), "", "de").await, de);
     })
     .await;
 }

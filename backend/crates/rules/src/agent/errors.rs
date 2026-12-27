@@ -6,6 +6,8 @@ use std::fmt;
 
 use serde_json::{Map, Value};
 
+use crate::i18n::Text;
+
 named! {
     pub enum AgentReason {
         Stale = "stale",
@@ -28,14 +30,14 @@ named! {
 #[derive(Clone, Debug, PartialEq)]
 pub struct AgentRuleError {
     pub reason: AgentReason,
-    pub message: String,
+    pub message: Text,
     /// Extra facts for the refusal, e.g. the overlapping entry.
-    pub detail: Map<String, Value>,
+    pub detail: Box<Map<String, Value>>,
 }
 
 impl AgentRuleError {
-    pub fn new(reason: AgentReason, message: impl Into<String>) -> Self {
-        Self { reason, message: message.into(), detail: Map::new() }
+    pub fn new(reason: AgentReason, message: Text) -> Self {
+        Self { reason, message, detail: Box::default() }
     }
 
     pub fn with(mut self, key: &str, value: impl Into<Value>) -> Self {
@@ -46,7 +48,7 @@ impl AgentRuleError {
 
 impl fmt::Display for AgentRuleError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
+        f.write_str(&self.message.de)
     }
 }
 

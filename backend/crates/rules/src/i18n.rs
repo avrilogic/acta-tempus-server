@@ -1,7 +1,8 @@
 //! The language of a request and the texts the server writes itself
-//! (`webui/src/lib/i18n`): answers of `/mcp`, of a person's report and of the profile
-//! form, and the notifications. Everything else is worded in the interface.
+//! (`webui/src/lib/i18n`): refusals ([`Text`]), answers of `/mcp` and of a person's
+//! report, and the notifications. Everything else is worded in the interface.
 
+use std::borrow::Cow;
 use std::fmt::{Display, Write};
 
 use crate::agent::named;
@@ -52,6 +53,70 @@ pub fn resolve_locale(from: LocaleSources<'_>) -> AppLocale {
         .unwrap_or(DEFAULT_LOCALE)
 }
 
+/// A sentence in both languages, side by side where it is written. Who writes
+/// it does not know who reads it: the language is chosen where the sentence
+/// leaves the server.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Text {
+    pub de: Cow<'static, str>,
+    pub en: Cow<'static, str>,
+}
+
+impl Text {
+    pub const NONE: Self = Self::same("");
+
+    pub const fn new(de: &'static str, en: &'static str) -> Self {
+        Self { de: Cow::Borrowed(de), en: Cow::Borrowed(en) }
+    }
+
+    /// No sentence but a word of the contract or of a protocol.
+    pub const fn same(word: &'static str) -> Self {
+        Self::new(word, word)
+    }
+
+    /// The same for what is made at runtime, or worded in one language already.
+    pub fn fixed(text: impl Into<String>) -> Self {
+        let text = text.into();
+        Self { en: text.clone().into(), de: text.into() }
+    }
+
+    /// The text of [`t`] in both languages.
+    pub fn of(key: &str, params: &[(&str, &dyn Display)]) -> Self {
+        Self::from((t(AppLocale::De, key, params), t(AppLocale::En, key, params)))
+    }
+
+    /// Puts this text into a longer one of the same language.
+    pub fn within(&self, de: impl FnOnce(&str) -> String, en: impl FnOnce(&str) -> String) -> Self {
+        Self::from((de(&self.de), en(&self.en)))
+    }
+
+    pub fn speak(&self, locale: AppLocale) -> &str {
+        match locale {
+            AppLocale::De => &self.de,
+            AppLocale::En => &self.en,
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.de.is_empty()
+    }
+}
+
+impl From<(String, String)> for Text {
+    fn from((de, en): (String, String)) -> Self {
+        Self { de: de.into(), en: en.into() }
+    }
+}
+
+/// A [`Text`](crate::i18n::Text) with values, written as for `format!`:
+/// `text!("Höchstens {limit} Tage.", "{limit} days at most.")`.
+#[macro_export]
+macro_rules! text {
+    ($de:literal, $en:literal $(, $value:expr)* $(,)?) => {
+        $crate::i18n::Text::from((format!($de $(, $value)*), format!($en $(, $value)*)))
+    };
+}
+
 /// The text of `key` with its `{name}`s filled in; one without a value stays
 /// as it is, an unknown key is its own text.
 ///
@@ -91,10 +156,6 @@ fn texts(key: &str) -> Option<(&'static str, &'static str)> {
         "role.solo" => ("Einzelnutzer", "Solo user"),
         "role.orgadmin" => ("Org-Admin", "Org admin"),
         "role.member" => ("Mitglied", "Member"),
-        "profile.requiredNames" => {
-            ("Vor- und Nachname sind erforderlich.", "First and last name are required.")
-        }
-        "errors.notFound" => ("Nicht gefunden", "Not found"),
         "mail.sign-up.subject" => ("{code} ist dein Code für ActaTempus", "{code} is your ActaTempus code"),
         "mail.sign-up.text" => (
             "Hallo,\n\ndein Code für die Registrierung bei ActaTempus:\n\n    {code}\n\n\
@@ -234,44 +295,6 @@ fn texts(key: &str) -> Option<(&'static str, &'static str)> {
             "Dieser API-Schlüssel hat das Recht „Buchen“ nicht.",
             "This API key does not have the right to book.",
         ),
-        "mcp.reason.stale" => (
-            "Der Eintrag wurde inzwischen geändert; lies ihn neu und versuche es mit der neuen Version.",
-            "The entry changed in the meantime; read it again and retry with the new version.",
-        ),
-        "mcp.reason.not_found" => ("Nicht gefunden.", "Not found."),
-        "mcp.reason.window" => (
-            "Der {day} liegt außerhalb des Schreibfensters ({from} bis {to}).",
-            "{day} is outside the write window ({from} to {to}).",
-        ),
-        "mcp.reason.transferred" => (
-            "Der Eintrag ist bereits übertragen und lässt sich nicht mehr ändern.",
-            "The entry has been transferred and can no longer be changed.",
-        ),
-        "mcp.reason.human_text" => (
-            "Die Beschreibung stammt von einer Person; zum Ersetzen replace: true setzen (vorher fragen).",
-            "A person wrote this description; set replace: true to replace it (ask first).",
-        ),
-        "mcp.reason.overlap" => (
-            "Die Zeit überschneidet sich mit einem anderen Eintrag oder dem laufenden Timer.",
-            "The time overlaps another entry or the running timer.",
-        ),
-        "mcp.reason.sum" => (
-            "Die Teile müssen zusammen die Dauer des Eintrags ergeben.",
-            "The parts must add up to the entry's duration.",
-        ),
-        "mcp.reason.invalid" => ("Ungültige Eingabe: {detail}", "Invalid input: {detail}"),
-        "mcp.reason.limit" => (
-            "Schreiblimit erreicht ({limit} je Schlüssel in 24 Stunden).",
-            "Write limit reached ({limit} per key in 24 hours).",
-        ),
-        "mcp.reason.changed_since" => (
-            "Die Einträge wurden seitdem geändert; der Vorgang lässt sich nicht zurücknehmen.",
-            "The entries changed since; the operation cannot be reverted.",
-        ),
-        "mcp.reason.duplicate" => ("„{name}“ gibt es schon.", "\"{name}\" exists already."),
-        "mcp.reason.referenced" => {
-            ("Der Eintrag wird verwendet und bleibt bestehen.", "The row is in use and stays.")
-        }
         "mcp.report.sent" => (
             "Gemeldet als #{number}. Die Entwickler von ActaTempus lesen die Meldung.",
             "Reported as #{number}. The developers of ActaTempus will read it.",
@@ -323,11 +346,17 @@ mod tests {
         assert_eq!(sent(AppLocale::En), "Reported as #42. Thank you!");
         // A value is not read again, a missing one stays visible, an unknown key is its text.
         assert_eq!(
-            t(AppLocale::De, "mcp.reason.duplicate", &[("name", &"{name}")]),
-            "„{name}“ gibt es schon."
+            t(AppLocale::De, "notify.invite.received.title", &[("org", &"{org}")]),
+            "Einladung zu {org}"
         );
-        assert_eq!(t(AppLocale::En, "mcp.reason.invalid", &[]), "Invalid input: {detail}");
+        assert_eq!(t(AppLocale::En, "notify.invite.received.title", &[]), "Invitation to {org}");
         assert_eq!(t(AppLocale::En, "no.such.key", &[]), "no.such.key");
+
+        let text = Text::of("report.sent", &[("number", &42)]);
+        assert_eq!((text.speak(AppLocale::De), text.speak(AppLocale::En)), (&*text.de, &*text.en));
+        assert_eq!(text.en, "Reported as #42. Thank you!");
+        let n = 3;
+        assert_eq!(crate::text!("{n} von {}", "{n} of {}", 5), Text::new("3 von 5", "3 of 5"));
     }
 
     #[test]

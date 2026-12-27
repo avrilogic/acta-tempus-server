@@ -7,6 +7,7 @@ use acta_platform::storage::document_key;
 use acta_platform::zone::Midnight;
 use acta_platform::{Actor, App, Error, Result, now_ms};
 use acta_rules::agent::text::trim;
+use acta_rules::i18n::Text;
 use acta_rules::permissions::Ability;
 use bytes::Bytes;
 
@@ -24,7 +25,12 @@ pub async fn list(
     let (place, id) = match (entry_id, project_id) {
         (Some(id), _) => ("d.entry_id = $4", id),
         (None, Some(id)) => ("d.project_id = $4 and d.entry_id is null", id),
-        (None, None) => return Err(Error::invalid("entryId oder projectId fehlt")),
+        (None, None) => {
+            return Err(Error::invalid(Text::new(
+                "entryId oder projectId fehlt",
+                "entryId or projectId is missing",
+            )));
+        }
     };
     let sql = format!(
         "select {DOCUMENT} from documents d left join time_entries e on e.id = d.entry_id
@@ -153,7 +159,7 @@ pub async fn update_content(app: &App, user: &Actor, id: &str, content: String) 
 pub async fn rename(app: &App, user: &Actor, id: &str, filename: &str) -> Result<()> {
     let filename = trim(filename);
     if filename.is_empty() {
-        return Err(Error::invalid(""));
+        return Err(Error::invalid(Text::NONE));
     }
     document_for(app, id, user, Mode::Write).await?;
     db::query("update documents set filename = $2 where id = $1")

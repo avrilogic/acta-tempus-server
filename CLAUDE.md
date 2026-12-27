@@ -131,7 +131,7 @@ the same name in snake_case. Known oddities taken over from it:
 ## Conventions
 
 - UI text in **German**, route URLs in **English**; code, comments, docs in English
-- **i18n:** `lib/i18n`, `i18n.t('key')`, locales `de`/`en`; the person's locale > cookie > browser > `de`. Messages of the backend are the sentences people see
+- **i18n:** `lib/i18n`, `i18n.t('key')`, locales `de`/`en`; the person's locale > cookie > browser > `de`. Messages of the backend are the sentences people see, in the same language: a refusal carries both, `Text::new("de", "en")` or `text!(…)` (`rules/src/i18n.rs`), and `platform/src/language.rs` picks one where the answer leaves the server; `Text::same` only for codes and protocols
 - Svelte 5 **runes** throughout; attachments (`{@attach}`), not actions; no `{#await}`
 - Never a native `<select>`, always `ui/select`; dates and times never with the browser's `type="date"`, `"time"` or `"datetime-local"`. E2e tests `.fill()` date fields with ISO or German values and read the German display (`19.11.2026`)
 - Password managers stay out of every field (`lib/no-fill.ts`): `Input` sets it, a raw text `<input>` spreads `{...noFill()}` last; only `autocomplete="username"` / `"current-password"` stay fillable

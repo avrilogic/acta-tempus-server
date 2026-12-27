@@ -5,10 +5,11 @@
 
 use acta_agents::api_keys::ApiKeyScope;
 use acta_entries::rule;
+use acta_platform::language::speaking;
 use acta_platform::session::load_actor;
 use acta_platform::{Actor, App, Error, Result};
 use acta_rules::agent::AgentReason;
-use acta_rules::i18n::t;
+use acta_rules::i18n::{AppLocale, Text, t};
 use acta_rules::permissions::Role;
 use axum::Json;
 use axum::extract::{Path, Request, State};
@@ -54,17 +55,21 @@ pub async fn handle(
         admit(&app, caller, &entry_id).await
     };
     match admitted.await {
-        Ok(Ok((user, key_id))) => {
+        Ok(Ok((user, key_id, locale))) => {
             let request = Request::from_parts(head, body);
-            (uploads.store)(app, Upload { user, key_id, entry_id, request }).await
+            speaking(locale, (uploads.store)(app, Upload { user, key_id, entry_id, request })).await
         }
         Ok(Err(answer)) => answer,
         Err(e) => failed(e),
     }
 }
 
-/// The person and their key, when it may change the entry.
-async fn admit(app: &App, caller: Caller, entry_id: &str) -> Result<Result<(Actor, String), Response>> {
+/// The person, their key and their language, when the key may change the entry.
+async fn admit(
+    app: &App,
+    caller: Caller,
+    entry_id: &str,
+) -> Result<Result<(Actor, String, AppLocale), Response>> {
     let p = caller.principal;
     let refuse = |status: StatusCode, reason: &str, message: &str| {
         Ok(Err((status, Json(json!({ "error": reason, "message": message }))).into_response()))
@@ -80,7 +85,8 @@ async fn admit(app: &App, caller: Caller, entry_id: &str) -> Result<Result<(Acto
         let message = refusal(&p, broken, None)["message"].take();
         return refuse(status, broken.reason.as_str(), message.as_str().unwrap_or_default());
     }
-    let account = load_actor(&app.db, p.user_id()).await?.ok_or_else(|| Error::unauthenticated(""))?;
+    let account =
+        load_actor(&app.db, p.user_id()).await?.ok_or_else(|| Error::unauthenticated(Text::NONE))?;
     // The organisation is the key's; an admin's rights never come this way.
     let user = Actor {
         org_id: Some(p.org_id().to_owned()),
@@ -89,5 +95,5 @@ async fn admit(app: &App, caller: Caller, entry_id: &str) -> Result<Result<(Acto
         is_superadmin: false,
         ..account
     };
-    Ok(Ok((user, p.key.id)))
+    Ok(Ok((user, p.key.id, p.locale)))
 }

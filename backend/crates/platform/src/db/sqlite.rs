@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use std::time::Duration;
 
+use acta_rules::i18n::Text;
 use icu_collator::options::CollatorOptions;
 use icu_collator::{Collator, CollatorBorrowed};
 use sqlx::sqlite::{
@@ -27,7 +28,7 @@ pub fn file(url: &str) -> Option<PathBuf> {
 }
 
 fn options(url: &str) -> Result<SqliteConnectOptions> {
-    let file = file(url).ok_or_else(|| Error::invalid("DATABASE_URL sqlite: names no file"))?;
+    let file = file(url).ok_or_else(|| Error::invalid(Text::same("DATABASE_URL sqlite: names no file")))?;
     Ok(SqliteConnectOptions::new()
         .filename(file)
         .create_if_missing(true)

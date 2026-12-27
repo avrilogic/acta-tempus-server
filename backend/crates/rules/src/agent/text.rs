@@ -3,6 +3,8 @@
 //! old backend wrote.
 
 use super::{AgentReason, AgentRuleError};
+use crate::i18n::Text;
+use crate::text;
 
 /// Longest description an agent may write (specs/013 R15).
 pub const MAX_DESCRIPTION: usize = 2000;
@@ -92,13 +94,22 @@ pub fn check_description(text: &str) -> Result<String, AgentRuleError> {
     if length > MAX_DESCRIPTION {
         return Err(AgentRuleError::new(
             AgentReason::Invalid,
-            format!("Die Beschreibung ist länger als {MAX_DESCRIPTION} Zeichen."),
+            text!(
+                "Die Beschreibung ist länger als {MAX_DESCRIPTION} Zeichen.",
+                "The description is longer than {MAX_DESCRIPTION} characters."
+            ),
         )
         .with("max", MAX_DESCRIPTION)
         .with("length", length));
     }
     if has_control(value) {
-        return Err(AgentRuleError::new(AgentReason::Invalid, "Die Beschreibung enthält Steuerzeichen."));
+        return Err(AgentRuleError::new(
+            AgentReason::Invalid,
+            Text::new(
+                "Die Beschreibung enthält Steuerzeichen.",
+                "The description contains control characters.",
+            ),
+        ));
     }
     Ok(value.to_owned())
 }

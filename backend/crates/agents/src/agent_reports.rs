@@ -17,8 +17,9 @@ use acta_rules::agent::report::{
 };
 use acta_rules::agent::text::{trim, utf16_len};
 use acta_rules::agent::{AgentReason, AgentRuleError};
-use acta_rules::i18n::{AppLocale, t};
+use acta_rules::i18n::{AppLocale, Text, t};
 use acta_rules::notifications::NotificationType;
+use acta_rules::text;
 use bytes::Bytes;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -172,7 +173,10 @@ pub async fn send_report(
         .await?;
     let limit = app.config.mcp_reports_per_day;
     if sent >= limit {
-        let message = format!("Höchstens {limit} Meldungen je Schlüssel in 24 Stunden.");
+        let message = text!(
+            "Höchstens {limit} Meldungen je Schlüssel in 24 Stunden.",
+            "{limit} reports per key in 24 hours at most."
+        );
         return Err(AgentRuleError::new(AgentReason::Limit, message).with("limit", limit).into());
     }
 
@@ -348,7 +352,7 @@ pub async fn send_person_report(
         if let Some(s) = &screenshot {
             app.storage.put(&key, s.bytes.clone(), s.r#type.as_str()).await?;
         }
-        let report = match insert_person_report(&app, &user, locale, &id, &r, screenshot.as_ref()).await {
+        let report = match insert_person_report(&app, &user, &id, &r, screenshot.as_ref()).await {
             Ok(report) => report,
             Err(e) => {
                 if screenshot.is_some() {
@@ -373,7 +377,6 @@ pub async fn send_person_report(
 async fn insert_person_report(
     app: &App,
     user: &Actor,
-    locale: AppLocale,
     id: &str,
     r: &CheckedPersonReport,
     screenshot: Option<&Screenshot>,
@@ -389,7 +392,7 @@ async fn insert_person_report(
     .fetch_one(&mut *tx)
     .await?;
     if sent >= PERSON_REPORTS_PER_DAY {
-        let message = t(locale, "report.limit", &[("limit", &PERSON_REPORTS_PER_DAY)]);
+        let message = Text::of("report.limit", &[("limit", &PERSON_REPORTS_PER_DAY)]);
         return Err(AgentRuleError::new(AgentReason::Limit, message)
             .with("limit", PERSON_REPORTS_PER_DAY)
             .into());
@@ -738,7 +741,11 @@ pub async fn set_report_status(
     note: Option<&str>,
 ) -> Result<bool> {
     if note.is_some_and(|n| utf16_len(n) > REPORT_LIMITS.note) {
-        return Err(Error::invalid(format!("Die Notiz ist länger als {} Zeichen.", REPORT_LIMITS.note)));
+        return Err(Error::invalid(text!(
+            "Die Notiz ist länger als {} Zeichen.",
+            "The note is longer than {} characters.",
+            REPORT_LIMITS.note
+        )));
     }
     let note = note.map(trim).filter(|n| !n.is_empty());
     // Closing again keeps the time and, without a new one, the note.

@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use acta_rules::i18n::Text;
 use bytes::{Bytes, BytesMut};
 use futures::stream::BoxStream;
 use futures::{StreamExt, TryStreamExt};
@@ -179,7 +180,9 @@ impl S3 {
         };
         let web = Url::parse(&endpoint).is_ok_and(|u| u.has_host() && matches!(u.scheme(), "http" | "https"));
         if !web {
-            return Err(Error::invalid(format!("S3_ENDPOINT \"{endpoint}\" is not an http(s) address")));
+            return Err(Error::invalid(Text::fixed(format!(
+                "S3_ENDPOINT \"{endpoint}\" is not an http(s) address"
+            ))));
         }
         let base = if config.force_path_style {
             format!("{endpoint}/{}", config.bucket)

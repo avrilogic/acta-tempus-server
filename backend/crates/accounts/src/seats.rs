@@ -5,6 +5,7 @@
 use acta_platform::db::{self, Connection};
 use acta_platform::platform_settings::get_platform_settings;
 use acta_platform::{App, Error, Result, now_ms};
+use acta_rules::i18n::Text;
 
 use crate::invites::{Invite, InviteStatus};
 
@@ -94,7 +95,10 @@ pub(crate) async fn claim_seat(tx: &mut Connection, org_id: &str, platform: i32)
     if has_seat(tx, org_id, platform).await? {
         return Ok(());
     }
-    Err(Error::conflict("Alle Plätze sind belegt. Offene Einladungen zählen mit."))
+    Err(Error::conflict(Text::new(
+        "Alle Plätze sind belegt. Offene Einladungen zählen mit.",
+        "All seats are taken. Open invitations count too.",
+    )))
 }
 
 #[cfg(test)]

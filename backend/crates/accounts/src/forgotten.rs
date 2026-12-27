@@ -2,14 +2,17 @@
 //! code sent to the address of the account.
 
 use acta_platform::{App, Error, Result};
-use acta_rules::i18n::AppLocale;
+use acta_rules::i18n::{AppLocale, Text};
 
 use crate::auth::{clear_login_attempts, set_password};
 use crate::fields::{EMAIL_INVALID, Fields, FormResult, at, is_email, length};
 use crate::mail_codes::{self, Purpose};
 use crate::people::{PASSWORD_MIN, account_of};
 
-const NO_MAIL: &str = "Diese Installation verschickt keine Mails. Bitte wende dich an deine Organisation.";
+const NO_MAIL: Text = Text::new(
+    "Diese Installation verschickt keine Mails. Bitte wende dich an deine Organisation.",
+    "This installation sends no mails. Please ask your organisation.",
+);
 
 fn needs_mail(app: &App) -> Result<()> {
     if app.mail.is_set_up() { Ok(()) } else { Err(Error::conflict(NO_MAIL)) }

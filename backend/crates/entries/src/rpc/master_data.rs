@@ -1,8 +1,10 @@
 use acta_accounts::deletion::PROJECT_HAS_BOOKINGS;
 use acta_platform::db::Json;
+use acta_platform::language::say;
 use acta_platform::rpc::actor;
 use acta_platform::{Error, Kind, Result};
 use acta_rules::agent::AgentReason;
+use acta_rules::i18n::Text;
 use acta_rules::masterdata::{
     ActivityInput, CustomerInput, MasterDataEntity, ProjectInput, ProjectStatus, Snapshot,
 };
@@ -176,7 +178,7 @@ fn field_error(e: Error, fields: &[&str]) -> ConnectError {
     let named = rule.detail.get("field").and_then(Value::as_str);
     let field = named.filter(|f| fields.contains(f)).or(fields.first().copied()).unwrap_or_default();
     let violation = pb::FieldViolation { field: field.to_owned(), ..Default::default() };
-    ConnectError::new(ErrorCode::InvalidArgument, rule.message.clone())
+    ConnectError::new(ErrorCode::InvalidArgument, say(&rule.message))
         .with_detail(ErrorDetail::from_message("acta.entries.v1.FieldViolation", &violation))
 }
 
@@ -193,7 +195,9 @@ fn gone(e: Error) -> Error {
 }
 
 fn org(org_id: Option<&String>) -> Result<&str> {
-    org_id.map(String::as_str).ok_or_else(|| Error::forbidden("Keine Organisation"))
+    org_id
+        .map(String::as_str)
+        .ok_or_else(|| Error::forbidden(Text::new("Keine Organisation", "No organisation")))
 }
 
 impl pb::MasterDataService for Area {
@@ -232,7 +236,7 @@ impl pb::MasterDataService for Area {
             Some(MASTER_DATA_ENTITY_PROJECT) => MasterDataEntity::Project,
             Some(MASTER_DATA_ENTITY_ACTIVITY) => MasterDataEntity::Activity,
             Some(MASTER_DATA_ENTITY_UNSPECIFIED) | None => {
-                return Err(Error::invalid("Invalid entity").into());
+                return Err(Error::invalid(Text::same("Invalid entity")).into());
             }
         };
         let changes = row_history(&self.0.db, org_id, entity, r.id).await?;
@@ -252,10 +256,16 @@ impl pb::MasterDataService for Area {
         let mut tx = self.0.db.begin().await.map_err(Error::from)?;
         let done = revert_master_data_operation(&mut tx, r.operation_id, &Writer::app(&me.id), |rows| {
             if rows.iter().any(|r| r.org_id != org_id) {
-                return Err(Error::not_found("Diese Änderung gibt es nicht."));
+                return Err(Error::not_found(Text::new(
+                    "Diese Änderung gibt es nicht.",
+                    "This change does not exist.",
+                )));
             }
             if !rows.iter().all(|r| me.can(manage(r.entity.0))) {
-                return Err(Error::forbidden("Dafür fehlt dir das Recht."));
+                return Err(Error::forbidden(Text::new(
+                    "Dafür fehlt dir das Recht.",
+                    "You do not have the right to do this.",
+                )));
             }
             Ok(())
         })

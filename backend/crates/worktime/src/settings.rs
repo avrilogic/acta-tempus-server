@@ -4,6 +4,7 @@
 use acta_accounts::memberships::org_members;
 use acta_platform::db::{self, FromRow};
 use acta_platform::{Actor, App, Error, Result};
+use acta_rules::i18n::Text;
 use acta_rules::leave::days::SpecialDayLike;
 use acta_rules::org::parse_work_days;
 use acta_rules::permissions::Ability;
@@ -48,7 +49,7 @@ pub async fn get_settings(app: &App, user: &Actor) -> Result<(OrgWorktime, Optio
         .bind(org_id)
         .fetch_optional(&app.db)
         .await?;
-        org.ok_or_else(|| Error::not_found(""))
+        org.ok_or_else(|| Error::not_found(Text::NONE))
     };
     if !user.can(Ability::HolidaysManage) {
         return Ok((org.await?, None));
@@ -106,9 +107,12 @@ pub async fn update_work_settings(
     weekly_hours_target: f64,
     work_days: &[i32],
 ) -> Result<()> {
-    check(weekly_hours_target >= 1.0, "validation.hoursMin")?;
-    check(HOURS.contains(&weekly_hours_target), "validation.hoursMax")?;
-    check(!work_days.is_empty(), "validation.workDaysMin")?;
+    check(weekly_hours_target >= 1.0, Text::new("Mindestens 1 Stunde", "At least 1 hour"))?;
+    check(HOURS.contains(&weekly_hours_target), Text::new("Maximal 168 Stunden", "Maximum 168 hours"))?;
+    check(
+        !work_days.is_empty(),
+        Text::new("Bitte mindestens einen Arbeitstag wählen", "Please select at least one work day"),
+    )?;
     check(work_days.iter().all(|d| (1..=7).contains(d)), INVALID)?;
     user.require(Ability::SettingsManage)?;
     db::query(
@@ -145,7 +149,10 @@ fn is_deadline(text: &str) -> bool {
 
 /// Leave settings of the organisation (specs/010 FR-016, FR-022).
 pub async fn update_leave_settings(app: &App, user: &Actor, patch: &LeaveSettingsPatch) -> Result<()> {
-    check(patch.leave_carryover_until.as_deref().is_none_or(is_deadline), "Frist als MM-TT")?;
+    check(
+        patch.leave_carryover_until.as_deref().is_none_or(is_deadline),
+        Text::new("Frist als MM-TT", "Deadline as MM-DD"),
+    )?;
     check(patch.default_leave_days.flatten().is_none_or(|d| LEAVE_DAYS.contains(&d)), INVALID)?;
     user.require(Ability::SettingsManage)?;
     db::query(

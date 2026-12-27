@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use acta_platform::config::Config;
 use acta_platform::{Error, Result, db, version};
+use acta_rules::i18n::Text;
 use tokio::runtime::Runtime;
 use tokio::sync::watch;
 use tracing_subscriber::EnvFilter;
@@ -81,9 +82,9 @@ pub fn run(arguments: &[String]) -> Result<()> {
                 "Unbekannter Befehl oder andere Angaben dahinter:",
                 "Unknown command, or not with that behind it:",
             );
-            Err(Error::invalid(format!("{unknown} {command}\n\n{}", help())))
+            Err(Error::invalid(Text::fixed(format!("{unknown} {command}\n\n{}", help()))))
         }
-        (None, _) => Err(Error::invalid(help())),
+        (None, _) => Err(Error::invalid(Text::fixed(help()))),
     }
 }
 

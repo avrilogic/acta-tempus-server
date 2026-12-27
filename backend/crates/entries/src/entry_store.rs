@@ -13,6 +13,7 @@ use acta_platform::ids::new_id;
 use acta_platform::zone::Midnight;
 use acta_platform::{Result, now_ms};
 use acta_rules::agent::AgentReason;
+use acta_rules::i18n::Text;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::broken;
@@ -335,14 +336,17 @@ pub async fn update_entry(
     let operation_id = operation(options.operation_id);
     let before = match options.current {
         Some(row) => row,
-        None => lock_entry(tx, id)
-            .await?
-            .ok_or_else(|| broken(AgentReason::NotFound, "Eintrag nicht gefunden."))?,
+        None => lock_entry(tx, id).await?.ok_or_else(|| {
+            broken(AgentReason::NotFound, Text::new("Eintrag nicht gefunden.", "Entry not found."))
+        })?,
     };
     if options.expected_version.is_some_and(|v| v != before.version) {
-        return Err(broken(AgentReason::Stale, "Der Eintrag wurde inzwischen geändert.")
-            .with("version", before.version)
-            .into());
+        return Err(broken(
+            AgentReason::Stale,
+            Text::new("Der Eintrag wurde inzwischen geändert.", "The entry has changed in the meantime."),
+        )
+        .with("version", before.version)
+        .into());
     }
     let entry: EntryRow = db::query_as(concat!(
         "update time_entries as t set

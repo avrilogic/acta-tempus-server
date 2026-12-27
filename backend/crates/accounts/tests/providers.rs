@@ -12,7 +12,6 @@ use acta_platform::db;
 use acta_platform::session::{Session, validate_session};
 use acta_platform::testdb::{self, People, seed_people};
 use acta_platform::{Actor, App, Kind};
-use acta_rules::i18n::AppLocale;
 use acta_rules::permissions::Role;
 use idp_kit::testing::{Switches, TestProvider};
 use serde_json::json;
@@ -197,7 +196,7 @@ async fn the_provider_of_an_organisation_opens_that_one() {
             color: "",
             locale: None,
         };
-        let change = async || profile::update_profile(&app, &me, &new, AppLocale::De).await;
+        let change = async || profile::update_profile(&app, &me, &new).await;
         assert_eq!(change().await.unwrap_err().kind(), Some(Kind::Forbidden));
 
         // Of the same person's whole session it opens the door of org one only.

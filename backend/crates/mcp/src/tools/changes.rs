@@ -8,6 +8,7 @@ use acta_platform::db::{self, FromRow};
 use acta_rules::agent::AgentRuleError;
 use acta_rules::agent::text::trim;
 use acta_rules::agent::time_input::{day_key_of, format_instant};
+use acta_rules::text;
 use jiff::civil::Date;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -29,9 +30,12 @@ fn parse_cursor(cursor: &str) -> Result<i64, AgentRuleError> {
     let digits = trim(cursor)
         .strip_prefix('c')
         .filter(|d| (1..=18).contains(&d.len()) && d.bytes().all(|b| b.is_ascii_digit()));
-    digits
-        .and_then(|digits| digits.parse().ok())
-        .ok_or_else(|| invalid(format!("\"{cursor}\" ist keine Position von list_changes.")))
+    digits.and_then(|digits| digits.parse().ok()).ok_or_else(|| {
+        invalid(text!(
+            "\"{cursor}\" ist keine Position von list_changes.",
+            "\"{cursor}\" is no position of list_changes."
+        ))
+    })
 }
 
 impl Call<'_> {
@@ -115,7 +119,7 @@ mod tests {
         assert_eq!(parse_cursor(" c12 ").unwrap(), 12);
         for other in ["12", "c", "c+1", "c1x", "c1234567890123456789"] {
             assert_eq!(
-                parse_cursor(other).unwrap_err().message,
+                parse_cursor(other).unwrap_err().message.de,
                 format!("\"{other}\" ist keine Position von list_changes.")
             );
         }

@@ -8,6 +8,7 @@ use acta_platform::ids::new_id;
 use acta_platform::notifications::{NotifyOptions, mark_read_by_key, notify, org_admin_ids};
 use acta_platform::platform_settings::get_platform_settings;
 use acta_platform::{Actor, App, Error, Result, now_ms};
+use acta_rules::i18n::Text;
 use acta_rules::notifications::NotificationType;
 use acta_rules::permissions::Role;
 use base64::Engine;
@@ -20,7 +21,10 @@ use crate::seats::{claim_seat, has_seat, seat_for};
 
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 pub const EMAIL_INVITE_TTL_MS: i64 = 14 * DAY_MS;
-pub const ALREADY_MEMBER: &str = "Diese Person ist bereits Mitglied der Organisation.";
+pub const ALREADY_MEMBER: Text = Text::new(
+    "Diese Person ist bereits Mitglied der Organisation.",
+    "This person is a member of the organisation already.",
+);
 
 #[derive(Clone, Debug, FromRow)]
 pub struct Invite {

@@ -6,6 +6,7 @@ use std::fmt;
 
 use super::intervals::total_ms;
 use crate::agent::named;
+use crate::i18n::Text;
 
 /// `[startMs, endMs]`, also as JSON in `active_timers.segments` and `.undo`.
 pub type Segment = (i64, i64);
@@ -37,12 +38,12 @@ impl TimerLike<'_> {
 /// A request the timer cannot follow; the call answers 400 with the message.
 /// Deliberately no `std::error::Error`: `?` would turn it into a fault (500)
 /// instead of `Error::invalid(e.0)`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TimerRuleError(pub &'static str);
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TimerRuleError(pub Text);
 
 impl fmt::Display for TimerRuleError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.0)
+        f.write_str(&self.0.de)
     }
 }
 
@@ -102,7 +103,10 @@ fn shift_without_segments(t: &TimerLike, new_start: i64, now: i64) -> Result<Shi
     let running = t.running_since();
     let total = t.accumulated_ms + running.map_or(0, |start| now - start) + delta;
     if total < 0 {
-        return Err(TimerRuleError("Die Startzeit liegt nach der bisher erfassten Zeit."));
+        return Err(TimerRuleError(Text::new(
+            "Die Startzeit liegt nach der bisher erfassten Zeit.",
+            "The start time is after the time recorded so far.",
+        )));
     }
     let (segment_started_at, accumulated_ms) = match running {
         Some(start) if start - delta <= now => (Some(start - delta), t.accumulated_ms),
@@ -121,7 +125,10 @@ pub fn shift_segments(t: &TimerLike, new_start: i64, now: i64) -> Result<Shifted
         return shift_without_segments(t, new_start, now);
     };
     if new_start >= first_end {
-        return Err(TimerRuleError("Die Startzeit liegt nach der ersten Pause."));
+        return Err(TimerRuleError(Text::new(
+            "Die Startzeit liegt nach der ersten Pause.",
+            "The start time is after the first break.",
+        )));
     }
     let mut segments = t.segments.to_vec();
     segments[0].0 = new_start;

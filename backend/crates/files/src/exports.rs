@@ -4,6 +4,7 @@ use acta_accounts::memberships::org_people;
 use acta_platform::db::{self, FromRow};
 use acta_platform::zone::{Midnight, Zone};
 use acta_platform::{Actor, App, Error, Result};
+use acta_rules::i18n::Text;
 use acta_rules::permissions::Ability;
 use jiff::ToSpan;
 use jiff::civil::Date;
@@ -42,10 +43,13 @@ fn parse_date_param(value: Option<&str>) -> Option<Date> {
 /// The first and the last day, both included.
 fn period(from: Option<&str>, to: Option<&str>) -> Result<(Date, Date)> {
     let (Some(from), Some(to)) = (parse_date_param(from), parse_date_param(to)) else {
-        return Err(Error::invalid("from und to müssen im Format YYYY-MM-DD sein"));
+        return Err(Error::invalid(Text::new(
+            "from und to müssen im Format YYYY-MM-DD sein",
+            "from and to must have the format YYYY-MM-DD",
+        )));
     };
     if from > to {
-        return Err(Error::invalid("from darf nicht nach to liegen"));
+        return Err(Error::invalid(Text::new("from darf nicht nach to liegen", "from cannot be after to")));
     }
     Ok((from, to))
 }
@@ -101,13 +105,15 @@ pub async fn timesheet(
     from: Option<&str>,
     to: Option<&str>,
 ) -> Result<ExportFile> {
-    let forbidden = || Error::forbidden("Forbidden");
-    let user_id = user_id.filter(|id| !id.is_empty()).ok_or_else(|| Error::invalid("userId fehlt"))?;
+    let forbidden = || Error::forbidden(Text::same("Forbidden"));
+    let user_id = user_id
+        .filter(|id| !id.is_empty())
+        .ok_or_else(|| Error::invalid(Text::new("userId fehlt", "userId is missing")))?;
     let days = period(from, to)?;
     let known: Option<(i32,)> =
         db::query_as("select 1 from users where id = $1").bind(user_id).fetch_optional(&app.db).await?;
     if known.is_none() {
-        return Err(Error::not_found("Nutzer nicht gefunden"));
+        return Err(Error::not_found(Text::new("Nutzer nicht gefunden", "User not found")));
     }
     let org_id = user.org_id.as_deref().ok_or_else(forbidden)?;
     // Members and former members with bookings here (plan E4).
@@ -149,10 +155,11 @@ pub async fn kostenkontrolle(
     to: Option<&str>,
 ) -> Result<ExportFile> {
     if !user.can(Ability::ExportKostenkontrolle) {
-        return Err(Error::forbidden("Forbidden"));
+        return Err(Error::forbidden(Text::same("Forbidden")));
     }
-    let project_id =
-        project_id.filter(|id| !id.is_empty()).ok_or_else(|| Error::invalid("projectId fehlt"))?;
+    let project_id = project_id
+        .filter(|id| !id.is_empty())
+        .ok_or_else(|| Error::invalid(Text::new("projectId fehlt", "projectId is missing")))?;
     let days = period(from, to)?;
     let org_id = user.org()?;
     let project: Option<(String, Option<String>)> = db::query_as(
@@ -163,7 +170,8 @@ pub async fn kostenkontrolle(
     .bind(org_id)
     .fetch_optional(&app.db)
     .await?;
-    let (title, customer) = project.ok_or_else(|| Error::not_found("Projekt nicht gefunden"))?;
+    let (title, customer) =
+        project.ok_or_else(|| Error::not_found(Text::new("Projekt nicht gefunden", "Project not found")))?;
 
     let entries = load_entries(app, org_id, (None, Some(project_id)), days);
     let (entries, people) = tokio::join!(entries, org_people(app, org_id));

@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 
 use acta_platform::{Error, Kind};
+use acta_rules::i18n::Text;
 use axum::extract::multipart::{Multipart, MultipartError};
 use axum::extract::{FromRequest, Request};
 use bytes::{Bytes, BytesMut};
@@ -52,7 +53,7 @@ impl From<MultipartError> for FormError {
 impl From<FormError> for Error {
     fn from(e: FormError) -> Self {
         match e {
-            FormError::TooLarge => Error::new(Kind::TooLarge, "Payload Too Large"),
+            FormError::TooLarge => Error::new(Kind::TooLarge, Text::same("Payload Too Large")),
             FormError::Unreadable(why) => Error::fault(format!("unreadable form: {why}")),
         }
     }

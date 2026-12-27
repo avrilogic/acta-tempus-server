@@ -8,6 +8,7 @@ use acta_platform::events::{UserEvent, UserEvents};
 use acta_platform::rpc::{actor, session};
 use acta_platform::session::session_exists;
 use acta_platform::{Actor, App, Error, Result, now_ms};
+use acta_rules::i18n::Text;
 use connectrpc::{ConnectError, RequestContext, Response, ServiceRequest, ServiceResult, ServiceStream};
 use futures::stream;
 use tokio::sync::watch;
@@ -112,7 +113,7 @@ impl Live {
         if session_exists(&self.app.db, &self.session_id).await? {
             return Ok(());
         }
-        Err(Error::unauthenticated("Unauthorized"))
+        Err(Error::unauthenticated(Text::same("Unauthorized")))
     }
 }
 

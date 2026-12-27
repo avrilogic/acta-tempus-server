@@ -8,6 +8,7 @@ use acta_platform::notifications::{NotifyOptions, notify};
 use acta_platform::storage::document_key;
 use acta_platform::{Actor, App, Error, Kind, Result, now_ms};
 use acta_rules::agent::AgentReason;
+use acta_rules::i18n::Text;
 use acta_rules::notifications::NotificationType;
 use acta_rules::permissions::Ability;
 use futures::future::join_all;
@@ -32,11 +33,11 @@ use crate::rule;
 const MAX_RANGE_MS: i64 = 43 * 24 * 60 * 60 * 1000;
 
 fn forbidden() -> Error {
-    Error::forbidden("Forbidden")
+    Error::forbidden(Text::same("Forbidden"))
 }
 
 fn not_found() -> Error {
-    Error::not_found("Not found")
+    Error::not_found(Text::same("Not found"))
 }
 
 /// No organisation, no projects: platform admins without one are refused too.
@@ -61,11 +62,16 @@ pub async fn assert_activity_in_org(
         .bind(&me.org_id)
         .fetch_optional(db)
         .await?;
-    row.map(|_| ()).ok_or_else(|| Error::forbidden("Diese Tätigkeit gibt es in dieser Organisation nicht."))
+    row.map(|_| ()).ok_or_else(|| {
+        Error::forbidden(Text::new(
+            "Diese Tätigkeit gibt es in dieser Organisation nicht.",
+            "This activity does not exist in this organisation.",
+        ))
+    })
 }
 
 fn negative_duration() -> Error {
-    Error::invalid("Die Dauer darf nicht negativ sein.")
+    Error::invalid(Text::new("Die Dauer darf nicht negativ sein.", "The duration cannot be negative."))
 }
 
 /// What the checks around a change need of an entry.
@@ -115,7 +121,7 @@ async fn notify_owner(app: &App, entry: &Owned, me: &Actor, r#type: Notification
 /// month (specs/009), today on the dashboard.
 pub async fn list(app: &App, me: &Actor, from: i64, to: i64) -> Result<Vec<ListedEntry>> {
     if to <= from || to.saturating_sub(from) > MAX_RANGE_MS {
-        return Err(Error::invalid("Invalid range"));
+        return Err(Error::invalid(Text::same("Invalid range")));
     }
     let filter = EntryFilter { from: Some(from), to: Some(to), mine: true, ..EntryFilter::default() };
     load_org_entries(&app.db, me, filter, None).await
@@ -136,7 +142,7 @@ pub async fn of_project(app: &App, me: &Actor, id: &str, limit: Option<i64>) -> 
         return Err(forbidden());
     }
     assert_project_in_org(&app.db, id, me).await.map_err(|e| match e.kind() {
-        Some(Kind::Forbidden) => Error::not_found("Projekt nicht gefunden"),
+        Some(Kind::Forbidden) => Error::not_found(Text::new("Projekt nicht gefunden", "Project not found")),
         _ => e,
     })?;
     let filter = EntryFilter { project_id: Some(id), ..EntryFilter::default() };
@@ -202,7 +208,7 @@ pub async fn create(app: &App, me: &Actor, new: Booking) -> Result<String> {
                 .fetch_optional(&app.db)
                 .await?;
             if owner.is_none_or(|(owner,)| owner != me.id) {
-                return Err(Error::conflict("Entry ID already in use"));
+                return Err(Error::conflict(Text::same("Entry ID already in use")));
             }
             id
         }
@@ -308,7 +314,7 @@ fn refusal_of_revert(r: &acta_rules::agent::AgentRuleError) -> Error {
         AgentReason::ChangedSince => {
             let ids = r.detail.get("entries").and_then(|v| v.as_array()).into_iter().flatten();
             let ids: Vec<&str> = ids.filter_map(|v| v.as_str()).collect();
-            Error::new(Kind::Conflict, format!("changed_since:{}", ids.join(",")))
+            Error::new(Kind::Conflict, Text::fixed(format!("changed_since:{}", ids.join(","))))
         }
         _ => Error::conflict(r.message.clone()),
     }

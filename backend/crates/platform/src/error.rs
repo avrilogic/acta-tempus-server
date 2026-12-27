@@ -1,8 +1,12 @@
-//! One error for all areas. A refusal is meant for the person and keeps its
-//! (German) text; a fault is logged and answered without details.
+//! One error for all areas. A refusal is meant for the person and says so
+//! in both languages, see [`crate::language`]; a fault is logged and answered
+//! without details.
+
+use std::fmt;
+
+use acta_rules::i18n::Text;
 
 use crate::db;
-use std::fmt;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -41,7 +45,7 @@ impl Kind {
 
 #[derive(Debug)]
 pub enum Error {
-    Refusal { kind: Kind, message: String },
+    Refusal { kind: Kind, message: Text },
     Fault(Box<dyn std::error::Error + Send + Sync>),
 }
 
@@ -50,7 +54,7 @@ pub type Result<T, E = Error> = std::result::Result<T, E>;
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Error::Refusal { message, .. } => f.write_str(message),
+            Error::Refusal { message, .. } => f.write_str(&message.de),
             Error::Fault(e) => write!(f, "{e}"),
         }
     }
@@ -65,22 +69,22 @@ impl<E: std::error::Error + Send + Sync + 'static> From<E> for Error {
 }
 
 impl Error {
-    pub fn new(kind: Kind, message: impl Into<String>) -> Self {
-        Error::Refusal { kind, message: message.into() }
+    pub fn new(kind: Kind, message: Text) -> Self {
+        Error::Refusal { kind, message }
     }
-    pub fn invalid(message: impl Into<String>) -> Self {
+    pub fn invalid(message: Text) -> Self {
         Self::new(Kind::Invalid, message)
     }
-    pub fn unauthenticated(message: impl Into<String>) -> Self {
+    pub fn unauthenticated(message: Text) -> Self {
         Self::new(Kind::Unauthenticated, message)
     }
-    pub fn forbidden(message: impl Into<String>) -> Self {
+    pub fn forbidden(message: Text) -> Self {
         Self::new(Kind::Forbidden, message)
     }
-    pub fn not_found(message: impl Into<String>) -> Self {
+    pub fn not_found(message: Text) -> Self {
         Self::new(Kind::NotFound, message)
     }
-    pub fn conflict(message: impl Into<String>) -> Self {
+    pub fn conflict(message: Text) -> Self {
         Self::new(Kind::Conflict, message)
     }
     /// A broken assumption that is no error value of a library.

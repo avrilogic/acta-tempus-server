@@ -1,6 +1,7 @@
 use acta_platform::events::UserEvent;
 use acta_platform::rpc::{actor, timestamp};
 use acta_platform::{Actor, Error};
+use acta_rules::i18n::Text;
 use acta_rules::permissions::Role;
 use buffa::EnumValue;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
@@ -119,7 +120,7 @@ impl pb::InvitesService for Accounts {
         r: ServiceRequest<'_, pb::AcceptRequest>,
     ) -> ServiceResult<pb::AcceptResponse> {
         let accepted = invites::accept_invite(&self.app, r.token, actor(&ctx)?).await?;
-        let accepted = accepted.map_err(|reason| Error::conflict(reason.as_str()))?;
+        let accepted = accepted.map_err(|reason| Error::conflict(Text::same(reason.as_str())))?;
         Response::ok(pb::AcceptResponse { org_id: accepted.org_id, ..Default::default() })
     }
 

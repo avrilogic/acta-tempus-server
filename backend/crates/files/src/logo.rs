@@ -3,6 +3,7 @@
 use acta_platform::db;
 use acta_platform::storage::{Object, logo_key, logo_key_from_path};
 use acta_platform::{Actor, App, Error, Result};
+use acta_rules::i18n::Text;
 use bytes::Bytes;
 
 /// Media type and the ending of the stored file.
@@ -11,7 +12,7 @@ const ALLOWED_TYPES: [(&str, &str); 3] =
 pub(crate) const MAX_BYTES: usize = 2 * 1024 * 1024;
 
 fn org(user: &Actor) -> Result<&str> {
-    user.org_id.as_deref().ok_or_else(|| Error::forbidden("No organization"))
+    user.org_id.as_deref().ok_or_else(|| Error::forbidden(Text::same("No organization")))
 }
 
 async fn logo_path(app: &App, org_id: &str) -> Result<Option<String>> {
@@ -49,9 +50,9 @@ pub async fn at_door(app: &App, slug: &str) -> Result<(Object, &'static str)> {
 }
 
 async fn picture(app: &App, path: Option<String>) -> Result<(Object, &'static str)> {
-    let path = path.ok_or_else(|| Error::not_found("No logo"))?;
+    let path = path.ok_or_else(|| Error::not_found(Text::same("No logo")))?;
     let object = app.storage.get(&logo_key_from_path(&path)).await?;
-    let object = object.ok_or_else(|| Error::not_found("Logo file not found"))?;
+    let object = object.ok_or_else(|| Error::not_found(Text::same("Logo file not found")))?;
     let path = path.to_lowercase();
     let mime =
         ALLOWED_TYPES.iter().find(|(_, ext)| path.ends_with(ext)).map_or("image/png", |(mime, _)| mime);
@@ -63,10 +64,13 @@ pub async fn replace(app: &App, user: &Actor, mime_type: &str, size: usize, data
     let org_id = org(user)?;
     let mime_type = mime_type.to_lowercase();
     let Some((mime_type, ext)) = ALLOWED_TYPES.iter().find(|(mime, _)| *mime == mime_type) else {
-        return Err(Error::invalid("Nur PNG, JPG und WEBP erlaubt"));
+        return Err(Error::invalid(Text::new(
+            "Nur PNG, JPG und WEBP erlaubt",
+            "Only PNG, JPG and WEBP are allowed",
+        )));
     };
     if size > MAX_BYTES {
-        return Err(Error::invalid("Datei zu groß (max. 2 MB)"));
+        return Err(Error::invalid(Text::new("Datei zu groß (max. 2 MB)", "File too large (max. 2 MB)")));
     }
     let old = logo_path(app, org_id).await?.map(|path| logo_key_from_path(&path));
     let key = logo_key(org_id, ext);

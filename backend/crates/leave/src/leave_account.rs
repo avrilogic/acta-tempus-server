@@ -8,11 +8,13 @@ use acta_accounts::memberships::get_membership;
 use acta_platform::db::{self, Executor};
 use acta_platform::ids::new_id;
 use acta_platform::{Actor, App, Error, Result, now_ms};
+use acta_rules::i18n::Text;
 use acta_rules::leave::balance::{AdjustmentKind, AdjustmentLike, YearBalance};
 use acta_rules::leave::dates::{add_days, key_of, round2, year_of};
 use acta_rules::leave::days::{CostedDay, cost_days};
 use acta_rules::leave::entitlement::{PreviousEmployerGrant, compute_entitlement};
 use acta_rules::permissions::Ability;
+use acta_rules::text;
 use futures::try_join;
 use jiff::civil::Date;
 
@@ -47,13 +49,16 @@ pub async fn manageable_for<'a>(
     if actor.can(Ability::LeaveManageAll) {
         is_member(app, target, org_id).await?;
     } else if !(actor.can(Ability::LeaveManageOwn) && target == actor.id) {
-        return Err(Error::forbidden("Urlaubskonten pflegt die Verwaltung der Organisation."));
+        return Err(Error::forbidden(Text::new(
+            "Urlaubskonten pflegt die Verwaltung der Organisation.",
+            "Leave accounts are kept by the admins of the organisation.",
+        )));
     }
     Ok((org_id, target))
 }
 
 async fn is_member(app: &App, user_id: &str, org_id: &str) -> Result<()> {
-    get_membership(app, user_id, org_id).await?.map(|_| ()).ok_or_else(|| Error::forbidden(""))
+    get_membership(app, user_id, org_id).await?.map(|_| ()).ok_or_else(|| Error::forbidden(Text::NONE))
 }
 
 /// Costed days of one person, at most 400 at a time (`leave.days`, D12).
@@ -67,10 +72,16 @@ pub async fn person_days(
     const MAX_DAYS: i64 = 400;
     let (org_id, user_id) = readable_for(app, actor, user_id).await?;
     if to < from {
-        return Err(Error::invalid("Das Ende liegt vor dem Beginn."));
+        return Err(Error::invalid(Text::new(
+            "Das Ende liegt vor dem Beginn.",
+            "The end is before the start.",
+        )));
     }
     if app.zone.start_of(to) - app.zone.start_of(from) >= MAX_DAYS * 86_400_000 {
-        return Err(Error::invalid(format!("Höchstens {MAX_DAYS} Tage auf einmal.")));
+        return Err(Error::invalid(text!(
+            "Höchstens {MAX_DAYS} Tage auf einmal.",
+            "{MAX_DAYS} days at a time at most."
+        )));
     }
     let person = load_day_context(&app.db, &app.zone, user_id, org_id, from, to).await?;
     Ok(cost_days(from, to, &person.ctx))
@@ -147,7 +158,10 @@ pub async fn add_adjustment(
 ) -> Result<String> {
     let (org_id, user_id) = manageable_for(app, actor, Some(user_id)).await?;
     if new.date.is_some_and(|day| year_of(day) != new.year) {
-        return Err(Error::invalid("Das Datum liegt nicht im Urlaubsjahr."));
+        return Err(Error::invalid(Text::new(
+            "Das Datum liegt nicht im Urlaubsjahr.",
+            "The date is not in the leave year.",
+        )));
     }
     insert_adjustment(&app.db, app, org_id, user_id, &actor.id, new).await
 }
@@ -188,7 +202,7 @@ pub async fn delete_adjustment(app: &App, actor: &Actor, id: &str) -> Result<()>
             .bind(actor.org()?)
             .fetch_optional(&app.db)
             .await?;
-    let user_id = user_id.ok_or_else(|| Error::not_found(""))?;
+    let user_id = user_id.ok_or_else(|| Error::not_found(Text::NONE))?;
     manageable_for(app, actor, Some(&user_id)).await?;
     db::query("delete from leave_adjustments where id = $1").bind(id).execute(&app.db).await?;
     Ok(())

@@ -1,6 +1,7 @@
 //! The signed-in person. The cookie carries a token, `sessions.id` its SHA-256
 //! (migration 0013): nobody signs in with a copy of the database.
 
+use acta_rules::i18n::Text;
 use acta_rules::permissions::{self, Ability, Role, Standing};
 use sha2::{Digest, Sha256};
 
@@ -11,8 +12,10 @@ pub const SESSION_COOKIE: &str = "session_token";
 pub const SESSION_DURATION_MS: i64 = 30 * 24 * 60 * 60 * 1000;
 /// So long an organisation stays open after a visit to its provider (specs/020 FR-006).
 pub const PROVIDER_MS: i64 = 12 * 60 * 60 * 1000;
-const ONLY_THIS_ORG: &str =
-    "Du bist über deine Organisation angemeldet. Dafür melde dich bitte mit deinem eigenen Passwort an.";
+const ONLY_THIS_ORG: Text = Text::new(
+    "Du bist über deine Organisation angemeldet. Dafür melde dich bitte mit deinem eigenen Passwort an.",
+    "You are signed in through your organisation. For this, please sign in with your own password.",
+);
 /// Renewed when less than this is left.
 const SESSION_REFRESH_MS: i64 = 15 * 24 * 60 * 60 * 1000;
 
@@ -36,6 +39,8 @@ pub struct Actor {
     pub color: String,
     pub job_title: String,
     pub locale: Option<String>,
+    /// What the active organisation speaks to those who chose no language.
+    pub org_locale: Option<String>,
     /// The provider of this organisation opened the session: it opens nothing
     /// else of the account (specs/020 D2).
     pub only_org: Option<String>,
@@ -71,12 +76,12 @@ impl Actor {
 
     /// Refuses with an empty message, as `error(403)` does.
     pub fn require(&self, ability: Ability) -> Result<()> {
-        if self.can(ability) { Ok(()) } else { Err(Error::forbidden("")) }
+        if self.can(ability) { Ok(()) } else { Err(Error::forbidden(Text::NONE)) }
     }
 
     /// The active organisation; what needs one is refused without.
     pub fn org(&self) -> Result<&str> {
-        self.org_id.as_deref().ok_or_else(|| Error::forbidden(""))
+        self.org_id.as_deref().ok_or_else(|| Error::forbidden(Text::NONE))
     }
 }
 
@@ -103,6 +108,7 @@ struct ActorRow {
     color: String,
     job_title: String,
     locale: Option<String>,
+    org_locale: Option<String>,
     member_role: Option<String>,
     org_kind: Option<String>,
 }
@@ -114,6 +120,7 @@ impl From<ActorRow> for Actor {
             solo: r.org_kind.as_deref() == Some("personal"),
             org_id: r.member_role.is_some().then_some(r.org_id).flatten(),
             locale: r.locale.filter(|l| l == "de" || l == "en"),
+            org_locale: r.org_locale,
             id: r.id,
             email: r.email,
             username: r.username,
@@ -130,7 +137,8 @@ impl From<ActorRow> for Actor {
 }
 
 const ACTOR: &str = "u.id, u.email, u.username, u.first_name, u.last_name, u.is_superadmin, m.org_id,
-    u.initials, u.color, u.job_title, u.locale, m.role as member_role, o.kind as org_kind";
+    u.initials, u.color, u.job_title, u.locale, m.role as member_role, o.kind as org_kind,
+    o.default_locale as org_locale";
 const ACTIVE_MEMBERSHIP: &str = "left join memberships m on m.user_id = u.id and m.org_id = u.org_id
     left join organizations o on o.id = m.org_id";
 /// The same for a session: one of a provider has its organisation, whatever is

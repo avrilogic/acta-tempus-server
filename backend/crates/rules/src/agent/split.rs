@@ -1,6 +1,8 @@
 //! One entry into several that follow each other (specs/013 US3).
 
 use super::{AgentReason, AgentRuleError};
+use crate::i18n::Text;
+use crate::text;
 
 pub const MIN_PART_SEC: i64 = 60;
 pub const MAX_PARTS: usize = 12;
@@ -18,20 +20,27 @@ pub fn split_intervals(entry: PartInterval, parts: &[i64]) -> Result<Vec<PartInt
     if !(2..=MAX_PARTS).contains(&parts.len()) {
         return Err(AgentRuleError::new(
             AgentReason::Invalid,
-            format!("Aufteilen braucht 2 bis {MAX_PARTS} Teile."),
+            text!("Aufteilen braucht 2 bis {MAX_PARTS} Teile.", "A split needs 2 to {MAX_PARTS} parts."),
         ));
     }
     if parts.iter().any(|sec| *sec < MIN_PART_SEC) {
         return Err(AgentRuleError::new(
             AgentReason::Invalid,
-            "Jeder Teil muss mindestens eine Minute lang sein.",
+            Text::new(
+                "Jeder Teil muss mindestens eine Minute lang sein.",
+                "Every part must last at least one minute.",
+            ),
         ));
     }
     let sum = parts.iter().fold(0_i64, |total, sec| total.saturating_add(*sec));
     if sum != entry.duration_sec {
         return Err(AgentRuleError::new(
             AgentReason::Sum,
-            format!("Die Teile ergeben {sum} s, der Eintrag dauert {} s.", entry.duration_sec),
+            text!(
+                "Die Teile ergeben {sum} s, der Eintrag dauert {} s.",
+                "The parts add up to {sum} s, the entry lasts {} s.",
+                entry.duration_sec
+            ),
         )
         .with("sum", sum)
         .with("durationSec", entry.duration_sec));

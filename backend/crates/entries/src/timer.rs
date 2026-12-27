@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 use acta_platform::db;
 use acta_platform::events::UserEvent;
 use acta_platform::{Actor, App, Error, Result, now_ms};
+use acta_rules::i18n::Text;
 use acta_rules::worktime::segments::{RunState, shift_segments, switch_instant};
 
 use crate::budget_alerts::check_budget;
@@ -27,23 +28,32 @@ const CLOCK_SKEW_MS: i64 = 60 * 1000;
 pub const UNDO_WINDOW_MS: i64 = 120 * 1000;
 
 fn stale() -> Error {
-    Error::conflict("Der Timer wurde inzwischen auf einem anderen Gerät geändert.")
+    Error::conflict(Text::new(
+        "Der Timer wurde inzwischen auf einem anderen Gerät geändert.",
+        "The timer has been changed on another device in the meantime.",
+    ))
 }
 
 /// Checks a requested start against the server clock; returns it, clamped to
 /// now.
 fn check_start(started_at: i64, now: i64) -> Result<i64> {
     if started_at > now + CLOCK_SKEW_MS {
-        return Err(Error::invalid("Die Startzeit liegt in der Zukunft."));
+        return Err(Error::invalid(Text::new(
+            "Die Startzeit liegt in der Zukunft.",
+            "The start time is in the future.",
+        )));
     }
     if started_at < now - MAX_BACKDATE_MS {
-        return Err(Error::invalid("Die Startzeit darf höchstens 24 Stunden zurückliegen."));
+        return Err(Error::invalid(Text::new(
+            "Die Startzeit darf höchstens 24 Stunden zurückliegen.",
+            "The start time can be 24 hours ago at most.",
+        )));
     }
     Ok(started_at.min(now))
 }
 
 fn org_of(me: &Actor) -> Result<&str> {
-    me.org_id.as_deref().ok_or_else(|| Error::forbidden("Kein Org-Kontext"))
+    me.org_id.as_deref().ok_or_else(|| Error::forbidden(Text::new("Kein Org-Kontext", "No organisation")))
 }
 
 /// The person's timer of this version, whatever organisation it books for; a
@@ -98,9 +108,9 @@ pub async fn start(app: &App, me: &Actor, task: Task, started_at: Option<i64>) -
     assert_activity_in_org(&app.db, task.activity_id.as_deref(), me).await?;
     let now = now_ms();
     let start = started_at.map_or(Ok(now), |at| check_start(at, now))?;
-    let row = put_timer(&app.db, &me.id, org_id, &task.running_since(start), None, false)
-        .await?
-        .ok_or_else(|| Error::conflict("Es läuft bereits ein Timer."))?;
+    let row = put_timer(&app.db, &me.id, org_id, &task.running_since(start), None, false).await?.ok_or_else(
+        || Error::conflict(Text::new("Es läuft bereits ein Timer.", "A timer is running already.")),
+    )?;
     app.events.publish(&me.id, UserEvent::Timer).await;
     Ok(row)
 }
@@ -206,7 +216,8 @@ pub async fn switch(app: &App, me: &Actor, version: i32, task: Task) -> Result<(
 /// restores the previous timer, as long as neither the timer nor those entries
 /// changed since and the window is open.
 pub async fn undo_switch(app: &App, me: &Actor, version: i32) -> Result<TimerRow> {
-    let gone = || Error::conflict("Rückgängig ist nicht mehr möglich.");
+    let gone =
+        || Error::conflict(Text::new("Rückgängig ist nicht mehr möglich.", "Undo is no longer possible."));
     let now = now_ms();
     let mut tx = app.db.begin().await?;
     let current = of(me, version).lock(&mut tx).await?.ok_or_else(gone)?;

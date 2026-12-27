@@ -13,6 +13,7 @@ pub mod events;
 pub mod holiday_regions;
 pub mod host;
 pub mod ids;
+pub mod language;
 pub mod mail;
 pub mod notifications;
 pub mod platform_settings;

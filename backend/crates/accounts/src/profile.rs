@@ -4,7 +4,7 @@ use acta_platform::db;
 use acta_platform::session::Session;
 use acta_platform::{Actor, App, Error, Result, now_ms};
 use acta_rules::agent::text::cut;
-use acta_rules::i18n::{AppLocale, t};
+use acta_rules::i18n::{AppLocale, Text};
 use acta_rules::user_colors::USER_PROFILE_COLORS;
 
 use crate::auth::{confirm_again, set_password, verify_password};
@@ -22,12 +22,14 @@ pub struct Profile<'a> {
     pub locale: Option<AppLocale>,
 }
 
-/// `speak`: the language of a refusal.
-pub async fn update_profile(app: &App, user: &Actor, input: &Profile<'_>, speak: AppLocale) -> Result<()> {
+pub async fn update_profile(app: &App, user: &Actor, input: &Profile<'_>) -> Result<()> {
     may_change_account(app, user).await?;
     let (first_name, last_name) = (input.first_name.trim(), input.last_name.trim());
     if first_name.is_empty() || last_name.is_empty() {
-        return Err(Error::invalid(t(speak, "profile.requiredNames", &[])));
+        return Err(Error::invalid(Text::new(
+            "Vor- und Nachname sind erforderlich.",
+            "First and last name are required.",
+        )));
     }
     let initials = input.initials.trim().to_uppercase();
     let initials = match cut(&initials, 3) {
@@ -55,7 +57,7 @@ pub async fn update_profile(app: &App, user: &Actor, input: &Profile<'_>, speak:
     .execute(&app.db)
     .await?;
     if done == 0 {
-        return Err(Error::not_found(t(speak, "errors.notFound", &[])));
+        return Err(Error::not_found(Text::new("Nicht gefunden", "Not found")));
     }
     Ok(())
 }
@@ -74,22 +76,36 @@ pub async fn change_password(
         .bind(&user.id)
         .fetch_optional(&app.db)
         .await?;
-    let hash = hash.ok_or_else(|| Error::not_found("Benutzer nicht gefunden."))?;
+    let hash =
+        hash.ok_or_else(|| Error::not_found(Text::new("Benutzer nicht gefunden.", "User not found.")))?;
     if (current.is_empty() && !hash.is_empty()) || new.is_empty() || confirm.is_empty() {
-        return Err(Error::invalid("Alle Passwortfelder ausfüllen.").into());
+        return Err(Error::invalid(Text::new(
+            "Alle Passwortfelder ausfüllen.",
+            "Fill in all password fields.",
+        ))
+        .into());
     }
     if length(new) < 8 {
-        let message = "Neues Passwort muss mindestens 8 Zeichen haben.";
+        let message = Text::new(
+            "Neues Passwort muss mindestens 8 Zeichen haben.",
+            "The new password must have at least 8 characters.",
+        );
         return Err(at("newPassword", Error::invalid(message)));
     }
     if new != confirm {
-        let message = "Neues Passwort und Bestätigung stimmen nicht überein.";
+        let message = Text::new(
+            "Neues Passwort und Bestätigung stimmen nicht überein.",
+            "New password and confirmation do not match.",
+        );
         return Err(at("confirmPassword", Error::invalid(message)));
     }
     if hash.is_empty() {
         confirm_again(app, user, session, "").await?;
     } else if !verify_password(&hash, current).await? {
-        return Err(at("currentPassword", Error::invalid("Aktuelles Passwort ist falsch.")));
+        return Err(at(
+            "currentPassword",
+            Error::invalid(Text::new("Aktuelles Passwort ist falsch.", "The current password is wrong.")),
+        ));
     }
     Ok(set_password(app, &user.id, new, Some(&session.id)).await?)
 }

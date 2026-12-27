@@ -12,7 +12,9 @@ use acta_platform::events::UserEvent;
 use acta_platform::ids::new_id;
 use acta_platform::zone::{Midnight, Zone};
 use acta_platform::{Actor, App, Error, Result, now_ms};
+use acta_rules::i18n::Text;
 use acta_rules::permissions::Ability;
+use acta_rules::text;
 use acta_rules::worktime::contract_defaults::{
     ContractDefaults, ModelDefaultsLike, OrgDefaults, contract_defaults as compute_defaults,
 };
@@ -27,7 +29,7 @@ use crate::worktime::{DayMode, Recording, RecordingModeRow, load_recording, mode
 use crate::{INVALID, check};
 
 fn org_of(user: &Actor) -> Result<&str> {
-    user.org_id.as_deref().ok_or_else(|| Error::forbidden("Kein Org-Kontext"))
+    user.org_id.as_deref().ok_or_else(|| Error::forbidden(Text::new("Kein Org-Kontext", "No organisation")))
 }
 
 /// The organisation's default: admins, or the owner of a personal organisation.
@@ -38,7 +40,10 @@ fn may_manage_default(user: &Actor) -> bool {
 fn assert_models(user: &Actor) -> Result<&str> {
     let org_id = org_of(user)?;
     if !user.can(Ability::SettingsManage) || user.solo {
-        return Err(Error::forbidden("Arbeitszeitmodelle gibt es nur in Team-Organisationen."));
+        return Err(Error::forbidden(Text::new(
+            "Arbeitszeitmodelle gibt es nur in Team-Organisationen.",
+            "Only team organisations have work-time models.",
+        )));
     }
     Ok(org_id)
 }
@@ -55,7 +60,7 @@ async fn person_of<'a>(
     if user_id != user.id
         && (!user.can(Ability::AttendanceReadAll) || get_membership(app, user_id, org_id).await?.is_none())
     {
-        return Err(Error::forbidden(""));
+        return Err(Error::forbidden(Text::NONE));
     }
     Ok(user_id)
 }
@@ -78,7 +83,7 @@ async fn assert_model_of(app: &App, org_id: &str, id: &str) -> Result<()> {
             .bind(org_id)
             .fetch_one(&app.db)
             .await?;
-    if found { Ok(()) } else { Err(Error::not_found("Modell nicht gefunden")) }
+    if found { Ok(()) } else { Err(Error::not_found(Text::new("Modell nicht gefunden", "Model not found"))) }
 }
 
 /// People assigned to the model on any day.
@@ -168,7 +173,7 @@ pub async fn get(app: &App, user: &Actor, user_id: Option<&str>) -> Result<Perso
 pub async fn set_default(app: &App, user: &Actor, valid_from: Date, mode: RecordingMode) -> Result<String> {
     let org_id = org_of(user)?;
     if !may_manage_default(user) {
-        return Err(Error::forbidden(""));
+        return Err(Error::forbidden(Text::NONE));
     }
     let id = upsert_mode_row(app, org_id, None, valid_from, mode, &user.id).await?;
     notify_members(app, org_id).await?;
@@ -178,7 +183,7 @@ pub async fn set_default(app: &App, user: &Actor, valid_from: Date, mode: Record
 pub async fn delete_default(app: &App, user: &Actor, id: &str) -> Result<()> {
     let org_id = org_of(user)?;
     if !may_manage_default(user) {
-        return Err(Error::forbidden(""));
+        return Err(Error::forbidden(Text::NONE));
     }
     db::query("delete from recording_modes where id = $1 and org_id = $2 and model_id is null")
         .bind(id)
@@ -202,10 +207,13 @@ pub struct PersonSetting<'a> {
 pub async fn set_person(app: &App, user: &Actor, s: PersonSetting<'_>) -> Result<String> {
     let org_id = org_of(user)?;
     if !may_manage_contract(user, s.user_id) {
-        return Err(Error::forbidden("Die Erfassung pflegt die Verwaltung der Organisation."));
+        return Err(Error::forbidden(Text::new(
+            "Die Erfassung pflegt die Verwaltung der Organisation.",
+            "Recording is managed by the admins of the organisation.",
+        )));
     }
     if s.user_id != user.id && get_membership(app, s.user_id, org_id).await?.is_none() {
-        return Err(Error::forbidden(""));
+        return Err(Error::forbidden(Text::NONE));
     }
     if let Some(model) = s.model_id {
         assert_model_of(app, org_id, model).await?;
@@ -257,7 +265,10 @@ pub async fn set_person(app: &App, user: &Actor, s: PersonSetting<'_>) -> Result
     let done = write.await;
     let id = done.map_err(Error::from).map_err(|e| {
         if e.is_unique_violation() {
-            return Error::conflict("Für diesen Tag gibt es schon eine Zeile.");
+            return Error::conflict(Text::new(
+                "Für diesen Tag gibt es schon eine Zeile.",
+                "There is a row for this day already.",
+            ));
         }
         e
     })?;
@@ -286,9 +297,9 @@ pub async fn delete_person(app: &App, user: &Actor, id: &str) -> Result<()> {
             .bind(org_id)
             .fetch_optional(&app.db)
             .await?;
-    let person = person.ok_or_else(|| Error::not_found(""))?;
+    let person = person.ok_or_else(|| Error::not_found(Text::NONE))?;
     if !may_manage_contract(user, &person) {
-        return Err(Error::forbidden(""));
+        return Err(Error::forbidden(Text::NONE));
     }
     db::query("delete from work_assignments where id = $1").bind(id).execute(&app.db).await?;
     app.events.publish(&person, UserEvent::Attendance).await;
@@ -375,7 +386,14 @@ fn model_name(name: &str) -> Result<&str> {
 }
 
 fn duplicate(e: Error) -> Error {
-    if e.is_unique_violation() { Error::conflict("Ein Modell mit diesem Namen gibt es schon.") } else { e }
+    if e.is_unique_violation() {
+        Error::conflict(Text::new(
+            "Ein Modell mit diesem Namen gibt es schon.",
+            "There is a model with this name already.",
+        ))
+    } else {
+        e
+    }
 }
 
 pub async fn create_model(
@@ -460,7 +478,7 @@ pub async fn update_model(
     .await
     .map_err(|e| duplicate(e.into()))?;
     if done == 0 {
-        return Err(Error::not_found("Modell nicht gefunden"));
+        return Err(Error::not_found(Text::new("Modell nicht gefunden", "Model not found")));
     }
     Ok(())
 }
@@ -490,9 +508,12 @@ pub async fn delete_model_mode(app: &App, user: &Actor, id: &str) -> Result<()> 
     .bind(org_id)
     .fetch_optional(&app.db)
     .await?;
-    let (model_id, rows) = found.ok_or_else(|| Error::not_found(""))?;
+    let (model_id, rows) = found.ok_or_else(|| Error::not_found(Text::NONE))?;
     if rows <= 1 {
-        return Err(Error::conflict("Ein Modell braucht mindestens eine Zeile."));
+        return Err(Error::conflict(Text::new(
+            "Ein Modell braucht mindestens eine Zeile.",
+            "A model needs at least one row.",
+        )));
     }
     db::query("delete from recording_modes where id = $1").bind(id).execute(&app.db).await?;
     let people = people_of_model(app, org_id, &model_id).await?;
@@ -505,7 +526,10 @@ pub async fn delete_model(app: &App, user: &Actor, id: &str) -> Result<()> {
     assert_model_of(app, org_id, id).await?;
     let people = people_of_model(app, org_id, id).await?.len();
     if people > 0 {
-        return Err(Error::conflict(format!("Noch {people} Personen sind diesem Modell zugeordnet.")));
+        return Err(Error::conflict(text!(
+            "Noch {people} Personen sind diesem Modell zugeordnet.",
+            "{people} people are still assigned to this model."
+        )));
     }
     db::query("delete from work_models where id = $1").bind(id).execute(&app.db).await?;
     Ok(())
@@ -520,7 +544,7 @@ async fn defaults_for(app: &App, org_id: &str, user_id: &str, valid_from: Date) 
                 .bind(org_id)
                 .fetch_optional(&app.db)
                 .await?;
-        org.ok_or_else(|| Error::not_found(""))
+        org.ok_or_else(|| Error::not_found(Text::NONE))
     };
     let person = [user_id.to_owned()];
     let (org, rec, contracts) = tokio::try_join!(

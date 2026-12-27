@@ -7,6 +7,8 @@
 //! backend: a few rows cost less than the round trip, and a switch turned off
 //! counts on every replica from the next call on.
 
+use acta_rules::i18n::Text;
+use acta_rules::text;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -130,23 +132,36 @@ impl UploadPolicy {
     }
 }
 
-/// Why an upload of `size` bytes is refused, or `None`. The message is German,
-/// like the other server messages shown in the interface.
-pub fn upload_refusal(policy: &UploadPolicy, size: i64) -> Option<String> {
+/// Why an upload of `size` bytes is refused, or `None`.
+pub fn upload_refusal(policy: &UploadPolicy, size: i64) -> Option<Text> {
     match policy.blocked_by {
         Some(BlockedBy::Organization) => {
-            return Some("Datei-Uploads sind für diese Organisation deaktiviert.".into());
+            return Some(Text::new(
+                "Datei-Uploads sind für diese Organisation deaktiviert.",
+                "File uploads are turned off for this organisation.",
+            ));
         }
         Some(BlockedBy::Platform) => {
-            return Some("Datei-Uploads sind auf dieser Plattform deaktiviert.".into());
+            return Some(Text::new(
+                "Datei-Uploads sind auf dieser Plattform deaktiviert.",
+                "File uploads are turned off on this platform.",
+            ));
         }
         None => {}
     }
     if size > policy.max_file_bytes {
-        return Some(format!("Datei zu groß (max. {} MB).", policy.max_file_bytes / MB));
+        return Some(text!(
+            "Datei zu groß (max. {} MB).",
+            "File too large (max. {} MB).",
+            policy.max_file_bytes / MB
+        ));
     }
     if policy.quota_bytes > 0 && policy.used_bytes + size > policy.quota_bytes {
-        return Some(format!("Speicherplatz der Organisation erschöpft ({} MB).", policy.quota_bytes / MB));
+        return Some(text!(
+            "Speicherplatz der Organisation erschöpft ({} MB).",
+            "The storage of the organisation is used up ({} MB).",
+            policy.quota_bytes / MB
+        ));
     }
     None
 }
@@ -206,7 +221,8 @@ mod tests {
             quota_bytes: 12 * MB,
             used_bytes: 5 * MB,
         };
-        let refusal = |policy, size| upload_refusal(&policy, size).unwrap_or_default();
+        let refusal =
+            |policy, size| upload_refusal(&policy, size).map_or(String::new(), |text| text.de.into_owned());
         assert_eq!(refusal(policy, 7 * MB), "");
         assert_eq!(refusal(policy, 7 * MB + 1), "Speicherplatz der Organisation erschöpft (12 MB).");
         assert_eq!(refusal(policy, 10 * MB + 1), "Datei zu groß (max. 10 MB).");

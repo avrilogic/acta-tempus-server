@@ -9,6 +9,7 @@ use acta_platform::rpc::{actor, timestamp};
 use acta_platform::{App, Error};
 use acta_rules::agent::postgate::UpdateKind;
 use acta_rules::agent::report::{ReportKind, ReportSource};
+use acta_rules::i18n::Text;
 use acta_rules::permissions::Ability;
 use buffa::{EnumValue, MessageField, ProtoBox};
 use buffa_types::google::protobuf::Timestamp;
@@ -44,7 +45,7 @@ fn instant<P: ProtoBox<Timestamp>>(ms: Option<i64>) -> MessageField<Timestamp, P
 
 /// A word the contract does not know, or none where one is needed.
 fn unknown() -> Error {
-    Error::invalid("Ungültige Eingabe.")
+    Error::invalid(Text::new("Ungültige Eingabe.", "Invalid input."))
 }
 
 // ── API keys ────────────────────────────────────────────────────────────────
@@ -436,7 +437,7 @@ fn to_mine(m: agent_reports::MyReport) -> Result<pb::MyReport, Error> {
 }
 
 fn no_report() -> Error {
-    Error::not_found("Meldung nicht gefunden.")
+    Error::not_found(Text::new("Meldung nicht gefunden.", "Report not found."))
 }
 
 impl pb::AgentReportsService for AgentReports {

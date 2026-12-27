@@ -9,6 +9,7 @@ use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use acta_platform::config::{Config, Secret};
 use acta_platform::db::{self, FromRow};
 use acta_platform::{Actor, App, Error, Kind, Result, now_ms, seal, session::Session};
+use acta_rules::i18n::Text;
 use idp_kit::{Provider as Kit, Settings};
 use sha2::{Digest, Sha256};
 
@@ -23,10 +24,17 @@ pub const CALLBACK: &str = "/api/auth/callback";
 /// Providers whose description is kept; one more, and all are read anew.
 const KEPT: usize = 200;
 
-const NOT_AVAILABLE: &str = "Diese Installation ist nicht für eigene Anmeldedienste eingerichtet.";
-const NONE: &str = "Es ist kein Anmeldedienst eingerichtet.";
-const NOT_TESTED: &str = "Probiere den Anmeldedienst zuerst aus.";
-const NOT_PROVEN: &str = "Probiere den Anmeldedienst zuerst selbst noch einmal aus.";
+const NOT_AVAILABLE: Text = Text::new(
+    "Diese Installation ist nicht für eigene Anmeldedienste eingerichtet.",
+    "This installation is not set up for sign-in providers of organisations.",
+);
+const NONE: Text = Text::new("Es ist kein Anmeldedienst eingerichtet.", "No sign-in provider is set up.");
+const NOT_TESTED: Text =
+    Text::new("Probiere den Anmeldedienst zuerst aus.", "Try the sign-in provider first.");
+const NOT_PROVEN: Text = Text::new(
+    "Probiere den Anmeldedienst zuerst selbst noch einmal aus.",
+    "Try the sign-in provider once more yourself first.",
+);
 
 pub struct Provider {
     /// `None`: that of the installation.
@@ -60,7 +68,7 @@ fn kit(settings: Settings, strangers: bool) -> Result<Arc<Kit>> {
     }
     // An org admin names the address: it must not lead into the operator's network.
     let made = if strangers { Kit::public(settings) } else { Kit::new(settings) };
-    let made = Arc::new(made.map_err(|e| Error::invalid(e.to_string()))?);
+    let made = Arc::new(made.map_err(|e| Error::invalid(Text::fixed(e.to_string())))?);
     if known.len() >= KEPT {
         known.clear();
     }
@@ -153,7 +161,7 @@ async fn may_change(app: &App, me: &Actor, session: &Session, password: &str) ->
     me.whole()?;
     let org_id = me.org()?;
     if is_personal_org(app, org_id).await? {
-        return Err(Error::forbidden("").into());
+        return Err(Error::forbidden(Text::NONE).into());
     }
     confirm_again(app, me, session, password).await?;
     Ok(org_id.to_owned())
@@ -175,20 +183,34 @@ pub async fn save(
     let same_client = before.as_ref().filter(|b| b.issuer == issuer && b.client_id == client_id);
 
     let mut fields = Fields::default();
-    fields.check((1..=40).contains(&length(label)), "label", "1 bis 40 Zeichen");
-    fields.check((1..=200).contains(&length(client_id)), "clientId", "1 bis 200 Zeichen");
+    fields.check(
+        (1..=40).contains(&length(label)),
+        "label",
+        Text::new("1 bis 40 Zeichen", "1 to 40 characters"),
+    );
+    fields.check(
+        (1..=200).contains(&length(client_id)),
+        "clientId",
+        Text::new("1 bis 200 Zeichen", "1 to 200 characters"),
+    );
     // It would go to whoever is named next.
     fields.check(
         !secret.is_empty() || same_client.is_some(),
         "clientSecret",
-        "Zu einer neuen Adresse oder Client-ID gehört ein neues Secret",
+        Text::new(
+            "Zu einer neuen Adresse oder Client-ID gehört ein neues Secret",
+            "A new address or client ID needs a new secret",
+        ),
     );
     let settings =
         Settings { issuer: issuer.to_owned(), client_id: "x".into(), client_secret: "x".into(), redirect };
     fields.check(
         length(issuer) <= 300 && Kit::public(settings).is_ok(),
         "issuer",
-        "Eine öffentliche Adresse mit https, zum Beispiel https://login.example.com",
+        Text::new(
+            "Eine öffentliche Adresse mit https, zum Beispiel https://login.example.com",
+            "A public address with https, for example https://login.example.com",
+        ),
     );
     fields.finish()?;
     let org_id = &may_change(app, me, session, password).await?;
@@ -372,7 +394,10 @@ pub async fn disconnect(
             .fetch_one(&mut *tx)
             .await?;
     if !has_password && !another {
-        let message = "Lege zuerst ein Passwort fest, sonst kommst du nicht mehr in dein Konto.";
+        let message = Text::new(
+            "Lege zuerst ein Passwort fest, sonst kommst du nicht mehr in dein Konto.",
+            "Set a password first, otherwise you cannot get back into your account.",
+        );
         return Err(Error::conflict(message).into());
     }
     tx.commit().await?;
@@ -389,7 +414,10 @@ pub(crate) async fn connect(
 ) -> Result<()> {
     let taken = |e: Error| {
         if e.is_unique_violation() {
-            Error::conflict("Dieses Konto des Anmeldedienstes ist schon mit einem anderen Konto verbunden.")
+            Error::conflict(Text::new(
+                "Dieses Konto des Anmeldedienstes ist schon mit einem anderen Konto verbunden.",
+                "This account of the sign-in provider is connected to another account already.",
+            ))
         } else {
             e
         }
@@ -439,6 +467,9 @@ pub(crate) fn kind_of(refusal: &idp_kit::Refusal) -> &'static str {
 pub(crate) fn unavailable() -> Error {
     Error::new(
         Kind::Unavailable,
-        "Der Anmeldedienst antwortet gerade nicht. Bitte versuche es später noch einmal.",
+        Text::new(
+            "Der Anmeldedienst antwortet gerade nicht. Bitte versuche es später noch einmal.",
+            "The sign-in provider does not answer right now. Please try again later.",
+        ),
     )
 }

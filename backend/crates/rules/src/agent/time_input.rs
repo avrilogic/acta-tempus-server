@@ -7,6 +7,7 @@ use jiff::{Timestamp, ZonedDateTime};
 
 use super::text::trim;
 use super::{AgentReason, AgentRuleError};
+use crate::text;
 
 /// Milliseconds outside jiff's range (±9999 years) end at its limits.
 pub(super) fn zoned(ms: i64, zone: &TimeZone) -> ZonedDateTime {
@@ -144,11 +145,18 @@ pub fn parse_day(input: &str) -> Result<Date, AgentRuleError> {
     let Some((year, month, day)) = s.day().filter(|_| s.0.is_empty()) else {
         return Err(AgentRuleError::new(
             AgentReason::Invalid,
-            format!("\"{input}\" ist kein Tag im Format YYYY-MM-DD."),
+            text!(
+                "\"{input}\" ist kein Tag im Format YYYY-MM-DD.",
+                "\"{input}\" is no day in the format YYYY-MM-DD."
+            ),
         ));
     };
-    Date::new(year, month, day)
-        .map_err(|_| AgentRuleError::new(AgentReason::Invalid, format!("\"{input}\" ist kein gültiger Tag.")))
+    Date::new(year, month, day).map_err(|_| {
+        AgentRuleError::new(
+            AgentReason::Invalid,
+            text!("\"{input}\" ist kein gültiger Tag.", "\"{input}\" is not a valid day."),
+        )
+    })
 }
 
 /// ISO with offset (or `Z`), or local time in `zone`. Fractions of a second
@@ -158,7 +166,10 @@ pub fn parse_instant(input: &str, zone: &TimeZone) -> Result<i64, AgentRuleError
     else {
         return Err(AgentRuleError::new(
             AgentReason::Invalid,
-            format!("\"{input}\" ist keine Zeit im Format YYYY-MM-DDTHH:MM[:SS][±HH:MM]."),
+            text!(
+                "\"{input}\" ist keine Zeit im Format YYYY-MM-DDTHH:MM[:SS][±HH:MM].",
+                "\"{input}\" is no time in the format YYYY-MM-DDTHH:MM[:SS][±HH:MM]."
+            ),
         ));
     };
     let on_the_clock = (1..=31).contains(&day) && hour <= 23 && minute <= 59 && second <= 59;
@@ -169,7 +180,10 @@ pub fn parse_instant(input: &str, zone: &TimeZone) -> Result<i64, AgentRuleError
             None => local_to_instant(wall, zone),
         })
         .ok_or_else(|| {
-            AgentRuleError::new(AgentReason::Invalid, format!("\"{input}\" ist keine gültige Zeit."))
+            AgentRuleError::new(
+                AgentReason::Invalid,
+                text!("\"{input}\" ist keine gültige Zeit.", "\"{input}\" is not a valid time."),
+            )
         })
 }
 

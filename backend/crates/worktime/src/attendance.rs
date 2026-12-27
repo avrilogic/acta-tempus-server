@@ -11,6 +11,7 @@ use acta_platform::ids::new_id;
 use acta_platform::zone::Midnight;
 use acta_platform::{Actor, App, Error, Result, now_ms};
 use acta_rules::agent::{AgentReason, AgentRuleError};
+use acta_rules::i18n::Text;
 use acta_rules::leave::days::AbsenceType;
 use acta_rules::leave::requests::LeaveRange;
 use acta_rules::org::Ids;
@@ -30,7 +31,7 @@ async fn day_owner<'a>(app: &App, user: &'a Actor, user_id: Option<&'a str>) -> 
     if user_id != user.id {
         user.require(Ability::AttendanceReadAll)?;
         if get_membership(app, user_id, org_id).await?.is_none() {
-            return Err(Error::forbidden(""));
+            return Err(Error::forbidden(Text::NONE));
         }
     }
     Ok(Some(Ids { org_id, user_id }))
@@ -85,10 +86,16 @@ impl RecordType {
 
 /// Returns the new record's id and its instant.
 pub async fn clock_in(app: &App, user: &Actor, r#type: RecordType, note: &str) -> Result<(String, i64)> {
-    let org_id = user.org_id.as_deref().ok_or_else(|| Error::forbidden("Kein Org-Kontext"))?;
+    let org_id = user
+        .org_id
+        .as_deref()
+        .ok_or_else(|| Error::forbidden(Text::new("Kein Org-Kontext", "No organisation")))?;
     // What the UI hides, the server refuses (specs/012 R10).
     if mode_today(app, &user.id, org_id).await?.mode == RecordingMode::Entries {
-        return Err(Error::conflict("Die Arbeitszeit wird aus Zeiteinträgen erfasst."));
+        return Err(Error::conflict(Text::new(
+            "Die Arbeitszeit wird aus Zeiteinträgen erfasst.",
+            "Working time is recorded from time entries.",
+        )));
     }
     let (id, now) = (new_id("att"), now_ms());
     // The partial unique index attendance_one_open_per_day lets one open record
@@ -109,7 +116,7 @@ pub async fn clock_in(app: &App, user: &Actor, r#type: RecordType, note: &str) -
     .execute(&app.db)
     .await?;
     if done == 0 {
-        return Err(Error::conflict("Bereits eingestempelt"));
+        return Err(Error::conflict(Text::new("Bereits eingestempelt", "Clocked in already")));
     }
     app.events.publish(&user.id, UserEvent::Attendance).await;
     Ok((id, now))
@@ -129,11 +136,12 @@ pub async fn clock_out(
             .bind(id)
             .fetch_optional(&app.db)
             .await?;
-    let (user_id, org_id, open) = found.ok_or_else(|| Error::not_found("Record nicht gefunden"))?;
+    let (user_id, org_id, open) =
+        found.ok_or_else(|| Error::not_found(Text::new("Record nicht gefunden", "Record not found")))?;
     if user_id != user.id || user.org_id.as_ref() != Some(&org_id) {
-        return Err(Error::forbidden("Forbidden"));
+        return Err(Error::forbidden(Text::same("Forbidden")));
     }
-    let already = || Error::conflict("Bereits ausgestempelt");
+    let already = || Error::conflict(Text::new("Bereits ausgestempelt", "Clocked out already"));
     if !open {
         return Err(already());
     }
@@ -187,9 +195,9 @@ pub async fn resolve_unresolved(app: &App, user: &Actor, id: &str, how: Resoluti
             .bind(id)
             .fetch_optional(&app.db)
             .await?;
-    let (user_id, org_id) = found.ok_or_else(|| Error::not_found(""))?;
+    let (user_id, org_id) = found.ok_or_else(|| Error::not_found(Text::NONE))?;
     if user_id != user.id || user.org_id.as_ref() != Some(&org_id) {
-        return Err(Error::forbidden(""));
+        return Err(Error::forbidden(Text::NONE));
     }
     let now = now_ms();
     let (clocked_out, r#type) = match how {
@@ -242,7 +250,11 @@ pub async fn stamp_in(tx: &mut Connection, ids: Ids<'_>, date: Midnight, at: i64
     .execute(tx)
     .await?;
     match done {
-        0 => Err(AgentRuleError::new(AgentReason::Invalid, "Bereits eingestempelt.").into()),
+        0 => Err(AgentRuleError::new(
+            AgentReason::Invalid,
+            Text::new("Bereits eingestempelt.", "Clocked in already."),
+        )
+        .into()),
         _ => Ok(()),
     }
 }
@@ -266,10 +278,15 @@ pub async fn stamp_out(
     .fetch_optional(&mut *tx)
     .await?;
     let Some((id, clocked_in)) = open else {
-        return Err(AgentRuleError::new(AgentReason::NotFound, "Nicht eingestempelt.").into());
+        return Err(AgentRuleError::new(
+            AgentReason::NotFound,
+            Text::new("Nicht eingestempelt.", "Not clocked in."),
+        )
+        .into());
     };
     if at <= clocked_in {
-        let message = "Das Ausstempeln liegt vor dem Einstempeln.";
+        let message =
+            Text::new("Das Ausstempeln liegt vor dem Einstempeln.", "Clocking out is before clocking in.");
         return Err(AgentRuleError::new(AgentReason::Invalid, message).into());
     }
     refuse_second_presence(tx, ids, date, clocked_in, at).await?;
@@ -313,7 +330,10 @@ async fn refuse_second_presence(
     .await?;
     match other {
         Some(_) => {
-            let message = "In dieser Zeit ist schon eine Anwesenheit erfasst.";
+            let message = Text::new(
+                "In dieser Zeit ist schon eine Anwesenheit erfasst.",
+                "Attendance is recorded for this time already.",
+            );
             Err(AgentRuleError::new(AgentReason::Overlap, message).into())
         }
         None => Ok(()),
@@ -330,7 +350,7 @@ pub async fn correct_record(app: &App, user: &Actor, id: &str, patch: &RecordPat
         user.org_id == Some(org_id) && (user_id == user.id || user.can(Ability::AttendanceManageAll))
     });
     if !allowed {
-        return Err(Error::forbidden("Forbidden"));
+        return Err(Error::forbidden(Text::same("Forbidden")));
     }
     db::query(
         "update attendance_records set clocked_in = coalesce($2, clocked_in),
@@ -404,9 +424,9 @@ pub async fn delete_absence(app: &App, user: &Actor, id: &str) -> Result<()> {
     .bind(id)
     .fetch_all(&app.db)
     .await?;
-    let Some((org_id, user_id, _)) = rows.first() else { return Err(Error::not_found("")) };
+    let Some((org_id, user_id, _)) = rows.first() else { return Err(Error::not_found(Text::NONE)) };
     if user.org_id.as_ref() != Some(org_id) {
-        return Err(Error::forbidden(""));
+        return Err(Error::forbidden(Text::NONE));
     }
     if user_id.as_ref() != Some(&user.id) {
         user.require(Ability::AbsencesManageAll)?;

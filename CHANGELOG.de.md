@@ -45,6 +45,8 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
   Dezimalkommas. Sie folgen jetzt der gewählten Sprache. Das gilt auch für Texte, die immer deutsch
   waren: die Einrichtung nach der Registrierung, die Hinweise der Schnellsuche, die
   Bildschirmaufnahme, Wochenstunden und Arbeitstage und einige Meldungen.
+- **Fehlermeldungen auf Englisch:** Was der Server ablehnt, etwa ein falsches Passwort oder Urlaub,
+  der sich überschneidet, kam immer auf Deutsch. Auch das folgt jetzt deiner Sprache.
 - **Dezimalkomma auf Deutsch:** Auswertung, Projekte und die Budgets der Kunden schrieben Stunden
   mit Punkt.
 

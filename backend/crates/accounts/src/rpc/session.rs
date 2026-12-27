@@ -1,15 +1,18 @@
 use acta_platform::config::Config;
-use acta_platform::rpc::{actor, session, spoken};
+use acta_platform::language::spoken;
+use acta_platform::rpc::{actor, session};
 use acta_platform::session::{SESSION_COOKIE, reload_actor, validate_session};
 use acta_platform::{Error, client, cookies, host};
-use acta_rules::i18n::{LOCALE_COOKIE, LocaleSources, resolve_locale};
+use acta_rules::i18n::{LOCALE_COOKIE, Text};
 use connectrpc::{ConnectError, RequestContext, Response, ServiceRequest, ServiceResult};
-use http::header::{ACCEPT_LANGUAGE, SET_COOKIE};
+use http::header::SET_COOKIE;
 
 use super::{Accounts, from_locale};
 use crate::me::{Me, load_me};
 use crate::pb;
 use crate::{auth, forgotten, org, profile};
+
+const YEAR_SEC: i64 = 365 * 24 * 3600;
 
 impl pb::Me {
     fn new(me: Me, ctx: &RequestContext, config: &Config) -> Self {
@@ -34,6 +37,21 @@ impl pb::Me {
     }
 }
 
+/// The pages before the sign-in go on in the language of the account: the web app
+/// remembers it by itself, the server by this cookie.
+fn remember_language<T>(
+    response: Response<T>,
+    config: &Config,
+    ctx: &RequestContext,
+    own: Option<&str>,
+) -> Response<T> {
+    let new = own.filter(|own| cookies::get(ctx.headers(), LOCALE_COOKIE) != Some(own));
+    match new.and_then(|own| cookies::set(config, LOCALE_COOKIE, own, YEAR_SEC)) {
+        Some(cookie) => response.with_header(SET_COOKIE, cookie),
+        None => response,
+    }
+}
+
 impl pb::SessionService for Accounts {
     async fn sign_in(
         &self,
@@ -43,13 +61,14 @@ impl pb::SessionService for Accounts {
         let (_, session) = auth::sign_in(&self.app, r.email, r.password).await?;
         // Locked or deleted since the line above.
         let user = validate_session(&self.app.db, &session.token).await?;
-        let (user, _) = user.ok_or_else(|| Error::unauthenticated(""))?;
+        let (user, _) = user.ok_or_else(|| Error::unauthenticated(Text::NONE))?;
         let me = load_me(&self.app, &user).await?;
         let cookie = cookies::keep_session(&self.app.config, &session.token, session.expires_at)
             .ok_or_else(|| ConnectError::internal("internal error"))?;
         let me = pb::Me::new(me, &ctx, &self.app.config);
         let body = pb::SignInResponse { me: me.into(), ..Default::default() };
-        Ok(Response::new(body).with_header(SET_COOKIE, cookie))
+        let response = Response::new(body).with_header(SET_COOKIE, cookie);
+        Ok(remember_language(response, &self.app.config, &ctx, user.locale.as_deref()))
     }
 
     async fn sign_out(
@@ -72,9 +91,11 @@ impl pb::SessionService for Accounts {
         ctx: RequestContext,
         _: ServiceRequest<'_, pb::MeRequest>,
     ) -> ServiceResult<pb::MeResponse> {
-        let me = load_me(&self.app, actor(&ctx)?).await?;
+        let user = actor(&ctx)?;
+        let me = load_me(&self.app, user).await?;
         let me = pb::Me::new(me, &ctx, &self.app.config);
-        Response::ok(pb::MeResponse { me: me.into(), ..Default::default() })
+        let response = Response::new(pb::MeResponse { me: me.into(), ..Default::default() });
+        Ok(remember_language(response, &self.app.config, &ctx, user.locale.as_deref()))
     }
 
     async fn request_password_code(
@@ -82,8 +103,8 @@ impl pb::SessionService for Accounts {
         ctx: RequestContext,
         r: ServiceRequest<'_, pb::RequestPasswordCodeRequest>,
     ) -> ServiceResult<pb::RequestPasswordCodeResponse> {
-        let (client, locale) = (client::known(&self.app.config, &ctx), spoken(&ctx));
-        forgotten::request(&self.app, r.email, client.as_deref(), locale).await?;
+        let client = client::known(&self.app.config, &ctx);
+        forgotten::request(&self.app, r.email, client.as_deref(), spoken()).await?;
         Response::ok(pb::RequestPasswordCodeResponse::default())
     }
 
@@ -120,12 +141,6 @@ impl pb::ProfileService for Accounts {
         r: ServiceRequest<'_, pb::UpdateProfileRequest>,
     ) -> ServiceResult<pb::UpdateProfileResponse> {
         let user = actor(&ctx)?;
-        let speak = resolve_locale(LocaleSources {
-            user: user.locale.as_deref(),
-            cookie: cookies::get(ctx.headers(), LOCALE_COOKIE),
-            accept_language: ctx.header(ACCEPT_LANGUAGE).and_then(|v| v.to_str().ok()),
-            org_default: None,
-        });
         let input = profile::Profile {
             first_name: r.first_name,
             last_name: r.last_name,
@@ -134,21 +149,14 @@ impl pb::ProfileService for Accounts {
             color: r.color,
             locale: from_locale(r.locale),
         };
-        profile::update_profile(&self.app, user, &input, speak).await?;
+        profile::update_profile(&self.app, user, &input).await?;
         let user = reload_actor(&self.app.db, user).await?;
-        let user = user.ok_or_else(|| Error::unauthenticated(""))?;
+        let user = user.ok_or_else(|| Error::unauthenticated(Text::NONE))?;
         let body = pb::UpdateProfileResponse {
             current_user: pb::CurrentUser::from(&user).into(),
             ..Default::default()
         };
-        // The pages before the sign-in speak this language too.
-        let Some(locale) = input.locale else { return Response::ok(body) };
-        let secure = if self.app.config.cookie_secure { "; Secure" } else { "" };
-        let cookie = format!(
-            "{LOCALE_COOKIE}={}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax{secure}",
-            locale.as_str()
-        );
-        Ok(Response::new(body).with_header(SET_COOKIE, cookie))
+        Ok(remember_language(Response::new(body), &self.app.config, &ctx, user.locale.as_deref()))
     }
 
     async fn change_password(

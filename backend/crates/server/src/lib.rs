@@ -18,6 +18,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use acta_platform::{App, Error, Result, config::Config, db, events::Events, zone::Zone};
+use acta_rules::i18n::Text;
 use futures::future::try_join_all;
 use tokio::net::TcpListener;
 use tokio::sync::watch;
@@ -106,7 +107,7 @@ pub async fn serve(
 /// two as well on Windows, where a socket of IPv6 takes no IPv4.
 async fn listen(host: &str, port: u16) -> Result<Vec<TcpListener>> {
     let taken = |e: std::io::Error| match e.kind() {
-        ErrorKind::AddrInUse => Error::invalid(port_taken(port)),
+        ErrorKind::AddrInUse => Error::invalid(Text::fixed(port_taken(port))),
         _ => Error::from(e),
     };
     let (v4, v6) = match host {

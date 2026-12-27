@@ -19,7 +19,8 @@ use acta_platform::{App, Error, Result, now_ms};
 use acta_rules::agent::time_input::day_key_of;
 use acta_rules::agent::window::{DayRange, assert_writable_day};
 use acta_rules::agent::{AgentReason, AgentRuleError};
-use acta_rules::i18n::t;
+use acta_rules::i18n::{Text, t};
+use acta_rules::text;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer};
 use serde_json::{Value, json};
@@ -141,9 +142,13 @@ impl Call<'_> {
             .bind(self.p.org_id())
             .fetch_optional(tx)
             .await?;
-        known
-            .map(|_| ())
-            .ok_or_else(|| invalid(format!("Tätigkeit {id} gibt es in dieser Organisation nicht.")).into())
+        known.map(|_| ()).ok_or_else(|| {
+            invalid(text!(
+                "Tätigkeit {id} gibt es in dieser Organisation nicht.",
+                "Activity {id} does not exist in this organisation."
+            ))
+            .into()
+        })
     }
 
     /// The entry under lock when it is the person's and the organisation's.
@@ -158,9 +163,12 @@ impl Call<'_> {
             own = own.filter(|_| here.is_some());
         }
         own.ok_or_else(|| {
-            AgentRuleError::new(AgentReason::NotFound, format!("Eintrag {id} nicht gefunden."))
-                .with("id", id)
-                .into()
+            AgentRuleError::new(
+                AgentReason::NotFound,
+                text!("Eintrag {id} nicht gefunden.", "Entry {id} not found."),
+            )
+            .with("id", id)
+            .into()
         })
     }
 
@@ -175,9 +183,15 @@ impl Call<'_> {
         let row = self.own(tx, id).await?;
         if i64::from(row.version) != version {
             let current = shape_entry(&self.app.zone, self.p, &row, tx).await?;
-            return Err(AgentRuleError::new(AgentReason::Stale, "Der Eintrag wurde inzwischen geändert.")
-                .with("current", current)
-                .into());
+            return Err(AgentRuleError::new(
+                AgentReason::Stale,
+                Text::new(
+                    "Der Eintrag wurde inzwischen geändert.",
+                    "The entry has changed in the meantime; read it again and retry with the new version.",
+                ),
+            )
+            .with("current", current)
+            .into());
         }
         self.assert_writable_entry(&row)?;
         Ok(row)
@@ -186,7 +200,10 @@ impl Call<'_> {
     /// Refuses an entry the key may not change: transferred, or outside the window.
     fn assert_writable_entry(&self, row: &EntryRow) -> Result<(), AgentRuleError> {
         if row.transferred {
-            return Err(AgentRuleError::new(AgentReason::Transferred, "Der Eintrag ist bereits übertragen."));
+            return Err(AgentRuleError::new(
+                AgentReason::Transferred,
+                Text::new("Der Eintrag ist bereits übertragen.", "The entry is transferred already."),
+            ));
         }
         self.assert_writable(row.started_at)
     }
@@ -196,7 +213,10 @@ impl Call<'_> {
 fn human_text(row: &EntryRow) -> AgentRuleError {
     AgentRuleError::new(
         AgentReason::HumanText,
-        "Die Beschreibung stammt von einer Person; zum Ersetzen replace: true setzen.",
+        Text::new(
+            "Die Beschreibung stammt von einer Person; zum Ersetzen replace: true setzen.",
+            "A person wrote the description; set replace: true to replace it (ask first).",
+        ),
     )
     .with("text", row.description.as_str())
 }

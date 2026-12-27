@@ -4,6 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
+use acta_rules::i18n::Text;
+
 use crate::{Error, Result, db, settings_file};
 
 /// Characters of a key that somebody makes up: nobody guesses 32 random ones.
@@ -358,7 +360,10 @@ impl Config {
         if problems.is_empty() {
             Ok(config)
         } else {
-            Err(Error::invalid(format!("Invalid configuration:\n  - {}", problems.join("\n  - "))))
+            Err(Error::invalid(Text::fixed(format!(
+                "Invalid configuration:\n  - {}",
+                problems.join("\n  - ")
+            ))))
         }
     }
 }

@@ -10,6 +10,7 @@ use acta_platform::db::Connection;
 use acta_platform::events::UserEvent;
 use acta_rules::agent::text::{check_description, trim};
 use acta_rules::agent::{AgentReason, AgentRuleError};
+use acta_rules::i18n::Text;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -47,7 +48,10 @@ pub struct Timer {
 }
 
 fn nothing_given() -> AgentRuleError {
-    invalid("Weder Beschreibung noch Tätigkeit angegeben.")
+    invalid(Text::new(
+        "Weder Beschreibung noch Tätigkeit angegeben.",
+        "Neither description nor activity given.",
+    ))
 }
 
 impl Call<'_> {
@@ -125,9 +129,21 @@ impl Call<'_> {
             return Ok(json!({ "ok": true, "timer": timer.json }));
         }
         Err(match timer.started_at {
-            None => AgentRuleError::new(AgentReason::NotFound, "In dieser Organisation läuft kein Timer."),
-            Some(_) => AgentRuleError::new(AgentReason::Stale, "Der Timer wurde inzwischen geändert.")
-                .with("current", timer.json),
+            None => AgentRuleError::new(
+                AgentReason::NotFound,
+                Text::new(
+                    "In dieser Organisation läuft kein Timer.",
+                    "No timer is running in this organisation.",
+                ),
+            ),
+            Some(_) => AgentRuleError::new(
+                AgentReason::Stale,
+                Text::new(
+                    "Der Timer wurde inzwischen geändert.",
+                    "The timer has been changed in the meantime.",
+                ),
+            )
+            .with("current", timer.json),
         }
         .into())
     }

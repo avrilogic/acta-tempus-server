@@ -7,7 +7,9 @@ use acta_platform::zone::Zone;
 use acta_platform::{Result, now_ms};
 use acta_rules::agent::time_input::{format_instant, parse_day};
 use acta_rules::agent::window::is_writable_day;
+use acta_rules::i18n::Text;
 use acta_rules::org::Ids;
+use acta_rules::text;
 use acta_worktime::worktime::attendance_days;
 use jiff::ToSpan;
 use jiff::civil::Date;
@@ -175,10 +177,13 @@ impl Call<'_> {
     pub async fn list_entries(&self, args: Period) -> Result<Value> {
         let (from, to) = (parse_day(&args.from)?, parse_day(&args.to)?);
         if to < from {
-            return Err(invalid("\"to\" liegt vor \"from\".").into());
+            return Err(invalid(Text::new("\"to\" liegt vor \"from\".", "\"to\" is before \"from\".")).into());
         }
         if from.checked_add((MAX_SPAN_DAYS - 1).days()).is_ok_and(|last| to > last) {
-            let message = format!("Höchstens {MAX_SPAN_DAYS} Tage auf einmal; teile den Zeitraum auf.");
+            let message = text!(
+                "Höchstens {MAX_SPAN_DAYS} Tage auf einmal; teile den Zeitraum auf.",
+                "{MAX_SPAN_DAYS} days at a time at most; split the period."
+            );
             return Err(invalid(message).into());
         }
         let after = args.cursor.as_deref().filter(|c| !c.is_empty()).map(decode_cursor).transpose()?;

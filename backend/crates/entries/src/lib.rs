@@ -27,6 +27,7 @@ mod tests;
 
 use acta_platform::Error;
 use acta_rules::agent::{AgentReason, AgentRuleError};
+use acta_rules::i18n::Text;
 
 pub use column::Named;
 pub use entry_store::Writer;
@@ -53,6 +54,6 @@ pub fn rule(e: &Error) -> Option<&AgentRuleError> {
     }
 }
 
-fn broken(reason: AgentReason, message: impl Into<String>) -> AgentRuleError {
+fn broken(reason: AgentReason, message: Text) -> AgentRuleError {
     AgentRuleError::new(reason, message)
 }

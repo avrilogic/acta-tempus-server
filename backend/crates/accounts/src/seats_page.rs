@@ -7,6 +7,7 @@ use std::time::Duration;
 use acta_platform::db::{self, FromRow};
 use acta_platform::platform_settings::get_platform_settings;
 use acta_platform::{Actor, App, Error, Result, tickets};
+use acta_rules::i18n::Text;
 use acta_rules::permissions::Ability;
 use serde::{Deserialize, Serialize};
 use url::Url;
@@ -61,7 +62,7 @@ pub struct Visit {
 pub async fn open(app: &App, user: &Actor) -> Result<String> {
     user.require(Ability::UsersManage)?;
     let org_id = user.org()?;
-    let address = seats_address(app, org_id).await?.ok_or_else(|| Error::not_found(""))?;
+    let address = seats_address(app, org_id).await?.ok_or_else(|| Error::not_found(Text::NONE))?;
     if app.config.seats_key.is_none() {
         return Ok(address);
     }
@@ -110,7 +111,7 @@ pub async fn set(app: &App, org_id: &str, number: Option<i32>) -> Result<Option<
         return Ok(None);
     }
     if number == Some(0) {
-        return Err(Error::invalid("seats: 1 to 100000, or null for the number of the platform"));
+        return Err(Error::invalid(Text::same("seats: 1 to 100000, or null for the number of the platform")));
     }
     set_org_seats(app, org_id, number).await.map_err(|e| e.error)?;
     tracing::info!(org_id, seats = number, "seats set by the page of the operator");

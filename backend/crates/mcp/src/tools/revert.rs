@@ -11,6 +11,7 @@ use acta_platform::Result;
 use acta_platform::db::{self, Connection};
 use acta_platform::events::UserEvent;
 use acta_rules::agent::{AgentReason, AgentRuleError};
+use acta_rules::i18n::Text;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -26,8 +27,11 @@ pub struct Revert {
 }
 
 fn unknown(operation_id: &str) -> AgentRuleError {
-    AgentRuleError::new(AgentReason::NotFound, "Diese Änderung gibt es nicht.")
-        .with("operationId", operation_id)
+    AgentRuleError::new(
+        AgentReason::NotFound,
+        Text::new("Diese Änderung gibt es nicht.", "This change does not exist."),
+    )
+    .with("operationId", operation_id)
 }
 
 impl Call<'_> {

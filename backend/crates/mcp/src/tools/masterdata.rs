@@ -10,6 +10,7 @@ use acta_platform::db::{self, Connection, Executor, FromRow};
 use acta_platform::{Error, Result};
 use acta_rules::agent::text::{cut, utf16_len};
 use acta_rules::agent::{AgentReason, AgentRuleError};
+use acta_rules::i18n::Text;
 use acta_rules::masterdata::{ActivityInput, CustomerInput, MasterDataEntity, ProjectInput};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -171,9 +172,12 @@ impl Call<'_> {
     pub async fn project_view(&self, db: impl Executor<'_>, id: &str) -> Result<Value> {
         let view = self.project_views(db, Which { id: Some(id), ..Default::default() }).await?.pop();
         view.ok_or_else(|| {
-            AgentRuleError::new(AgentReason::NotFound, "Dieses Projekt gibt es nicht.")
-                .with("projectId", id)
-                .into()
+            AgentRuleError::new(
+                AgentReason::NotFound,
+                Text::new("Dieses Projekt gibt es nicht.", "This project does not exist."),
+            )
+            .with("projectId", id)
+            .into()
         })
     }
 

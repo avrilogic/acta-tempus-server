@@ -17,6 +17,7 @@ pub mod worktime;
 mod tests;
 
 use acta_platform::{Error, Result};
+use acta_rules::i18n::Text;
 
 /// Generated from proto/acta/worktime/v1; nothing here is written by hand.
 #[allow(
@@ -32,9 +33,9 @@ mod generated {
 }
 pub use generated::acta::worktime::v1 as pb;
 
-const INVALID: &str = "Ungültige Eingabe.";
+const INVALID: Text = Text::new("Ungültige Eingabe.", "Invalid input.");
 
 /// A field of a request out of its range.
-fn check(ok: bool, message: &str) -> Result<()> {
+fn check(ok: bool, message: Text) -> Result<()> {
     if ok { Ok(()) } else { Err(Error::invalid(message)) }
 }

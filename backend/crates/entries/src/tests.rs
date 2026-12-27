@@ -11,6 +11,7 @@ use acta_platform::testdb::{People, seed_people, with};
 use acta_platform::zone::Zone;
 use acta_platform::{Actor, App, Kind, Result, now_ms};
 use acta_rules::agent::AgentReason;
+use acta_rules::i18n::Text;
 use acta_rules::masterdata::{ActivityInput, CustomerInput, MasterDataEntity, ProjectInput};
 use acta_rules::worktime::segments::RunState;
 use jiff::civil::date;
@@ -803,7 +804,7 @@ async fn an_undo_that_is_not_allowed_leaves_everything() {
         let mut tx = app.db.begin().await.unwrap();
         let guard = |_: &EntryRow, before: Option<&crate::entry_store::EntrySnapshot>| {
             assert!(before.is_none());
-            Err(crate::broken(AgentReason::Window, "Zu alt.").into())
+            Err(crate::broken(AgentReason::Window, Text::same("Zu alt.")).into())
         };
         let done = revert_operation(&mut tx, &op, &agent(&p.member), |_, _| Ok(()), guard).await;
         assert_eq!(broken(done), AgentReason::Window);

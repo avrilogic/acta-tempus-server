@@ -4,6 +4,8 @@ use jiff::ToSpan;
 use jiff::civil::{Date, date};
 
 use super::{AgentReason, AgentRuleError};
+use crate::i18n::Text;
+use crate::text;
 
 pub const MAX_WINDOW_DAYS: i32 = 90;
 /// Device and server clocks drift; an end this far ahead still counts as now.
@@ -40,9 +42,12 @@ pub fn assert_writable_day(day: Date, range: DayRange) -> Result<(), AgentRuleEr
     let DayRange { from, to } = range;
     let unlimited = from == UNLIMITED_FROM;
     let message = if unlimited {
-        format!("Der {day} liegt in der Zukunft.")
+        text!("Der {day} liegt in der Zukunft.", "{day} is in the future.")
     } else {
-        format!("Der {day} liegt außerhalb des Schreibfensters ({from} bis {to}).")
+        text!(
+            "Der {day} liegt außerhalb des Schreibfensters ({from} bis {to}).",
+            "{day} is outside the write window ({from} to {to})."
+        )
     };
     Err(AgentRuleError::new(AgentReason::Window, message)
         .with("day", day.to_string())
@@ -53,7 +58,10 @@ pub fn assert_writable_day(day: Date, range: DayRange) -> Result<(), AgentRuleEr
 /// Refuses an interval that ends after now.
 pub fn assert_not_future(started_at: i64, duration_sec: i64, now: i64) -> Result<(), AgentRuleError> {
     if started_at + duration_sec * 1000 > now + CLOCK_SKEW_MS {
-        return Err(AgentRuleError::new(AgentReason::Invalid, "Der Eintrag würde in der Zukunft enden."));
+        return Err(AgentRuleError::new(
+            AgentReason::Invalid,
+            Text::new("Der Eintrag würde in der Zukunft enden.", "The entry would end in the future."),
+        ));
     }
     Ok(())
 }
@@ -78,7 +86,7 @@ mod tests {
         let refused = assert_writable_day(date(2026, 11, 20), range).unwrap_err();
         assert_eq!(refused.reason, AgentReason::Window);
         assert_eq!(
-            refused.message,
+            refused.message.de,
             "Der 2026-11-20 liegt außerhalb des Schreibfensters (2026-11-24 bis 2026-12-08)."
         );
         assert!(assert_writable_day(date(2026, 12, 1), range).is_ok());
@@ -101,8 +109,8 @@ mod tests {
         assert!(!is_writable_day(date(2026, 12, 12), range));
         let refused = assert_writable_day(date(2026, 12, 12), range).unwrap_err();
         assert_eq!(
-            (refused.message.as_str(), &refused.detail["from"]),
-            ("Der 2026-12-12 liegt in der Zukunft.", &"—".into())
+            (refused.message, &refused.detail["from"]),
+            (Text::new("Der 2026-12-12 liegt in der Zukunft.", "2026-12-12 is in the future."), &"—".into())
         );
         // A number keeps its ceiling of 90.
         assert_eq!(window_range(today, Some(500)).from, window_range(today, Some(90)).from);

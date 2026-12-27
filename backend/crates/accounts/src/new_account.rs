@@ -4,9 +4,11 @@
 use acta_platform::db::{self, Connection};
 use acta_platform::ids::new_id;
 use acta_platform::{Error, Result, now_ms};
+use acta_rules::i18n::Text;
 
-pub const EMAIL_OR_USERNAME_TAKEN: &str = "E-Mail oder Benutzername bereits vergeben.";
-pub const FIELDS_MISSING: &str = "Alle Pflichtfelder ausfüllen.";
+pub const EMAIL_OR_USERNAME_TAKEN: Text =
+    Text::new("E-Mail oder Benutzername bereits vergeben.", "E-mail or username is taken already.");
+pub const FIELDS_MISSING: Text = Text::new("Alle Pflichtfelder ausfüllen.", "Fill in all required fields.");
 
 const COLORS: [&str; 8] =
     ["#2B6CB0", "#3D5A73", "#A8312E", "#2E7D5B", "#C58A12", "#C0266B", "#44546A", "#5B7C92"];

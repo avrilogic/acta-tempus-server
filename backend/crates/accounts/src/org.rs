@@ -4,13 +4,16 @@ use acta_platform::db::{self, Connection, FromRow};
 use acta_platform::ids::new_id;
 use acta_platform::{App, Error, Result, now_ms};
 use acta_rules::address::{is_reserved, is_slug, to_slug};
-use acta_rules::i18n::AppLocale;
+use acta_rules::i18n::{AppLocale, Text};
 
 use crate::fields::{Fields, FormError, FormResult, INVALID_VALUES, NAME_REQUIRED, TOO_LONG, at, length};
 
-pub const SLUG_TAKEN: &str = "Diese Adresse ist schon vergeben.";
-const SLUG_INVALID: &str = "Nur Kleinbuchstaben, Ziffern und Bindestriche (2–48 Zeichen)";
-const HEX_COLOR: &str = "Hex-Farbe im Format #RRGGBB";
+pub const SLUG_TAKEN: Text = Text::new("Diese Adresse ist schon vergeben.", "This address is taken already.");
+const SLUG_INVALID: Text = Text::new(
+    "Nur Kleinbuchstaben, Ziffern und Bindestriche (2–48 Zeichen)",
+    "Lower-case letters, digits and hyphens only (2–48 characters)",
+);
+const HEX_COLOR: Text = Text::new("Hex-Farbe im Format #RRGGBB", "Hex colour in the format #RRGGBB");
 
 /// A row of `organizations`.
 #[derive(Clone, Debug, FromRow)]
@@ -96,7 +99,7 @@ pub fn slugify(value: &str) -> String {
 }
 
 /// What keeps `slug` from being an organisation's address.
-pub fn slug_problem(slug: &str) -> Option<&'static str> {
+pub fn slug_problem(slug: &str) -> Option<Text> {
     if is_reserved(slug) { Some(SLUG_TAKEN) } else { (!is_slug(slug)).then_some(SLUG_INVALID) }
 }
 

@@ -1,15 +1,14 @@
 //! What every Connect service shares: errors as codes, the signed-in person of
 //! a call, instants.
 
-use acta_rules::i18n::{AppLocale, LOCALE_COOKIE, LocaleSources, resolve_locale};
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{ConnectError, ErrorCode, RequestContext};
-use http::header::ACCEPT_LANGUAGE;
 
+use crate::language::say;
 use crate::session::{Actor, Session};
-use crate::{Error, Kind, cookies};
+use crate::{Error, Kind};
 
-/// A refusal keeps its text; a fault is logged and answered without details.
+/// A refusal says its text in the language of the call; a fault is logged and answered without details.
 pub fn to_connect(e: Error) -> ConnectError {
     let (kind, message) = match e {
         Error::Refusal { kind, message } => (kind, message),
@@ -27,7 +26,7 @@ pub fn to_connect(e: Error) -> ConnectError {
         Kind::TooLarge | Kind::TooMany => ErrorCode::ResourceExhausted,
         Kind::Unavailable => ErrorCode::Unavailable,
     };
-    ConnectError::new(code, message)
+    ConnectError::new(code, say(&message))
 }
 
 impl From<Error> for ConnectError {
@@ -49,15 +48,6 @@ pub fn session(ctx: &RequestContext) -> Result<&Session, ConnectError> {
     ctx.extensions().get::<Session>().ok_or_else(|| {
         tracing::error!(path = ctx.path(), "call without a session");
         ConnectError::internal("internal error")
-    })
-}
-
-/// The language of a page before the sign-in.
-pub fn spoken(ctx: &RequestContext) -> AppLocale {
-    resolve_locale(LocaleSources {
-        cookie: cookies::get(ctx.headers(), LOCALE_COOKIE),
-        accept_language: ctx.header(ACCEPT_LANGUAGE).and_then(|v| v.to_str().ok()),
-        ..Default::default()
     })
 }
 

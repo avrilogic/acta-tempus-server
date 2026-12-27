@@ -1,6 +1,7 @@
 use acta_platform::rpc::{actor, session, timestamp};
 use acta_platform::session::Session;
 use acta_platform::{Actor, Error, cookies};
+use acta_rules::i18n::Text;
 use buffa::EnumValue;
 use connectrpc::{ConnectError, RequestContext, Response, ServiceRequest, ServiceResult};
 use http::HeaderValue;
@@ -183,7 +184,7 @@ impl pb::ProvidersService for Accounts {
         r: ServiceRequest<'_, pb::LiftRequirementRequest>,
     ) -> ServiceResult<pb::LiftRequirementResponse> {
         if r.org_id.is_empty() {
-            return Err(Error::invalid("org_id").into());
+            return Err(Error::invalid(Text::same("org_id")).into());
         }
         providers::lift_requirement(&self.app, actor(&ctx)?, r.org_id).await?;
         Response::ok(pb::LiftRequirementResponse::default())

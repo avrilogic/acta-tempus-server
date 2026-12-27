@@ -5,10 +5,12 @@ use std::sync::Arc;
 
 use acta_platform::access::{Access, Need};
 use acta_platform::holiday_regions::{self, load_holiday_regions};
+use acta_platform::language::say;
 use acta_platform::rpc::{actor, timestamp};
 use acta_platform::zone::parse_date;
 use acta_platform::{App, Error, Result};
 use acta_rules::agent::text::utf16_len;
+use acta_rules::i18n::Text;
 use acta_rules::leave::balance::{AdjustmentKind, AdjustmentLike, YearBalance};
 use acta_rules::leave::dates::year_of;
 use acta_rules::leave::days::{
@@ -19,6 +21,7 @@ use acta_rules::leave::entitlement::{
 };
 use acta_rules::leave::requests::{LeavePreview, LeaveRange, LeaveRow, PreviewDay, PreviewReason};
 use acta_rules::permissions::Ability;
+use acta_rules::text;
 use buffa::{EnumValue, Inline, MessageField};
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, Router, ServiceRequest, ServiceResult};
@@ -68,7 +71,7 @@ pub fn register(app: &App, router: Router) -> Router {
 // ── Requests ─────────────────────────────────────────────────────────────────
 
 fn invalid() -> Error {
-    Error::invalid("Ungültige Eingabe.")
+    Error::invalid(Text::new("Ungültige Eingabe.", "Invalid input."))
 }
 
 fn year(year: i32) -> Result<i32> {
@@ -824,10 +827,20 @@ impl pb::HolidaysService for Holidays {
         _: ServiceRequest<'_, pb::HolidaysServiceRefreshRegionsRequest>,
     ) -> ServiceResult<pb::HolidaysServiceRefreshRegionsResponse> {
         let (success, message) = match holidays::refresh_regions(&self.0).await {
-            Ok((added, updated)) => (true, format!("{added} Regionen hinzugefügt, {updated} aktualisiert.")),
-            Err(e) => (false, format!("Fehler: {e}")),
+            Ok((added, updated)) => (
+                true,
+                text!(
+                    "{added} Regionen hinzugefügt, {updated} aktualisiert.",
+                    "{added} regions added, {updated} updated."
+                ),
+            ),
+            Err(e) => (false, text!("Fehler: {e}", "Error: {e}")),
         };
-        Response::ok(pb::HolidaysServiceRefreshRegionsResponse { success, message, ..Default::default() })
+        Response::ok(pb::HolidaysServiceRefreshRegionsResponse {
+            success,
+            message: say(&message),
+            ..Default::default()
+        })
     }
 
     async fn regions(
@@ -860,7 +873,9 @@ impl pb::HolidaysService for Holidays {
         r: ServiceRequest<'_, pb::HolidaysServiceSetSubscriptionRequest>,
     ) -> ServiceResult<pb::HolidaysServiceSetSubscriptionResponse> {
         let org_id = actor(&ctx)?.org_id.as_deref();
-        let org_id = org_id.ok_or_else(|| Error::invalid("Keine Organisation zugeordnet"))?;
+        let org_id = org_id.ok_or_else(|| {
+            Error::invalid(Text::new("Keine Organisation zugeordnet", "No organisation assigned"))
+        })?;
         holidays::set_subscription(&self.0, org_id, r.region_id, r.subscribed).await?;
         Response::ok(pb::HolidaysServiceSetSubscriptionResponse::default())
     }
