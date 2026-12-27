@@ -1,44 +1,71 @@
-# ActaTempus
+<p align="center"><img src="webui/static/logo.svg" width="96" alt=""></p>
 
-Time tracking for agencies and teams: one program in Rust with a SvelteKit app
-inside. Alone on a computer it keeps its data in a file; with PostgreSQL it runs as one
-or several stateless instances (Docker or Kubernetes).
+<h1 align="center">ActaTempus</h1>
 
-## Features
+<p align="center">
+  Time tracking, working time and leave for agencies and teams.<br>
+  One program, on your own computer or your own server.
+</p>
 
-- **Time tracking** — manual entries and a timer per project; the running timer
-  follows on every device (start on the desktop, stop on the phone)
-- **Working time** — from the time entries or a Stempeluhr, target hours and balance
-- **Leave and holidays** — requests, leave account, team calendar, holiday import
-- **Projects and customers** — budgets, documents, status
-- **Reports** — time accounts, cost exports
-- **Several organisations** — separate data, one account in many of them, roles
-  `orgadmin`, `member`, `solo` and platform admins
-- **Agents** — an MCP service lets Claude Code and others read and describe a
-  person's entries ([docu/agent-bridge.md](docu/agent-bridge.md))
+<p align="center">
+  <a href="https://github.com/avrilogic/acta-tempus-server/releases/latest"><b>Download</b></a> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="docu/README.md">Documentation</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
-The UI is German by default, English is available.
+![The week in the calendar: entries by project, the small robot marks what an agent described](docu/img/calendar.webp)
 
-## Quick start
+Start the timer, or write down afterwards what you did. ActaTempus turns it into your
+week, your team's hours per project and customer, your working time and what is left of
+your leave. The data stays with you: in a file on one computer, or in your PostgreSQL.
 
-**On Windows,** without Docker: take the zip from the
-[releases](https://github.com/avrilogic/acta-tempus-server/releases), unpack it,
-double-click, or install it as a service
-([docu/deploy/windows.md](docu/deploy/windows.md)).
+|                                                                                                                                                                        |                                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Today: the running timer, hours of the day, the week and the month](docu/img/today.webp) **Today.** The timer runs on: start on the desktop, stop on the phone.      | ![Team calendar with leave, public holidays and an open request](docu/img/leave.webp) **Leave.** Who is away when, and what is waiting for an answer.         |
+| ![Reports: hours, billable share and entries per person](docu/img/reports.webp) **Reports.** Hours per person, project, customer and activity, with exports for Excel. | ![Projects by customer with spent hours and budget](docu/img/projects.webp) **Projects.** Budget and spent hours at a glance, documents and customers beside. |
 
-**Operate:** step-by-step guides for [Docker Compose](docu/deploy/docker.md) (one
-host, HTTPS with Caddy) and [k3s](docu/deploy/k3s.md) (Helm chart with two pods).
-Image, registry and all settings: [docu/docker.md](docu/docker.md).
+<sub>People, customers and projects in the pictures are invented.</sub>
 
-**Try it locally** (needs Docker):
+## What it does
 
-```bash
-make docker          # builds the image → http://localhost:3000
-```
+- **Time tracking:** a timer per project, or entries by hand. In the calendar you drag
+  them to where they belong.
+- **Working time:** from the time entries or with a time clock, with target hours, balance and
+  hints on breaks after the German Working Hours Act (ArbZG).
+- **Leave and holidays:** requests and approvals, leave account with carry-over, team calendar,
+  import of public holidays.
+- **Projects and customers:** budgets, status, documents.
+- **Reports:** by person, project, customer and activity; timesheets and project costs as Excel
+  files.
+- **Several organisations:** separate data, one account in many of them, a role in each.
+- **Agents:** over MCP, Claude Code and others read a person's day, describe entries and, if
+  allowed, book what is missing. Every entry they change is marked, and the change can be
+  undone ([docu/agent-bridge.md](docu/agent-bridge.md)).
+- **German and English:** everybody chooses their own language.
 
-An installation in production mode starts empty: create an account on `/register`.
+For Windows there is also a client,
+[ActaTempus Desktop](https://github.com/avrilogic/acta-tempus-desktop): the timer in the
+notification area, also offline, and a recorder that turns your day into blocks of time.
 
-**Develop** (needs Docker, Rust and Node):
+## Get started
+
+| Where                    | How                                                                                                                                                                                            |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Windows**              | [Download the zip](https://github.com/avrilogic/acta-tempus-server/releases/latest), unpack it, double-click `acta-tempus.exe`. No Docker, no database server. [Guide](docu/deploy/windows.md) |
+| **A server with Docker** | Compose with PostgreSQL, and HTTPS with Caddy. [Guide](docu/deploy/docker.md)                                                                                                                  |
+| **Kubernetes**           | Helm chart for k3s, two pods side by side. [Guide](docu/deploy/k3s.md)                                                                                                                         |
+
+A new installation is empty: create an account on `/register`. All settings:
+[docu/docker.md](docu/docker.md).
+
+To try it from the source (needs Docker): `make docker` builds the image and starts it on
+<http://localhost:3000>.
+
+## Develop
+
+A Rust program (axum, Connect RPC, sqlx) with a static SvelteKit app inside; data in PostgreSQL
+or SQLite. Needs Docker, Rust and Node:
 
 ```bash
 make run             # .env, packages, PostgreSQL, migrations, backend and web app → :5173
