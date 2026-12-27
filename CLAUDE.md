@@ -143,6 +143,6 @@ the same name in snake_case. Known oddities taken over from it:
 - One statement for both databases (specs/021, `docu/architecture.md#the-database`): PostgreSQL's words, without what SQLite lacks (`now()`, writing in `with`, `distinct on`, `lateral`, arrays as columns). `server/tests/statements.rs` shows what does not fit. Nothing in a transaction waits for a network
 - Errors: `platform::Error` (`invalid`, `forbidden`, `not_found`, `conflict`, `fault`); a fault is logged and never shown. No `unwrap`/`expect` outside tests, no `unsafe`
 - New row IDs via `new_id("prefix")` (`platform/src/ids.rs`)
-- Migrations: a new file `platform/migrations/NNNN_name.sql` and its twin in `platform/migrations-sqlite/`; one in `main` never changes again and must work with the previous release's code (rolling updates: expand → contract)
+- Migrations: a new file `platform/migrations/NNNN_name.sql` and its twin in `platform/migrations-sqlite/`; one in `main` never changes again and must work with the previous release's code (rolling updates: expand → contract). The tests need it as well: a row for a new table in `platform/src/db/transfer/rows.sql`, and in the test of `platform/src/db/postgres.rs` what takes the change back plus the number of files (that one runs on PostgreSQL only)
 - Deletes follow the foreign keys: owned rows cascade, bookings (`time_entries`) never do; use `accounts/src/deletion.rs`
 - Seed passwords: members use `password123`, superadmin uses `superadmin`
