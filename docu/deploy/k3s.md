@@ -147,7 +147,7 @@ Keep it next to your other infrastructure config (it holds no secrets):
 ```yaml
 # values.prod.yaml
 image:
-  tag: "0.5.0"
+  tag: "1.0.0"
 # imagePullSecrets: [{ name: registry }]   # private registry (step 2)
 
 # Exactly the URL users open. Calls from pages of any other origin are refused.
