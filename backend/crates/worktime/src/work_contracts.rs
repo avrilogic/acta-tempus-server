@@ -9,6 +9,7 @@ use acta_platform::db::{self, Executor};
 use acta_platform::ids::new_id;
 use acta_platform::zone::Zone;
 use acta_platform::{Actor, App, Error, Result, now_ms};
+use acta_rules::i18n::Text;
 use acta_rules::permissions::Ability;
 use jiff::civil::Date;
 
@@ -19,7 +20,10 @@ pub(crate) const HOURS: RangeInclusive<f64> = 0.0..=168.0;
 /// Per year.
 pub(crate) const LEAVE_DAYS: RangeInclusive<f64> = 0.0..=366.0;
 
-const NOT_YOURS: &str = "Verträge pflegt die Verwaltung der Organisation.";
+const NOT_YOURS: Text = Text::new(
+    "Verträge pflegt die Verwaltung der Organisation.",
+    "Contracts are managed by the admins of the organisation.",
+);
 
 /// The same rule decides who sets a person's recording mode (specs/012 R11).
 pub fn may_manage_contract(user: &Actor, target_user_id: &str) -> bool {
@@ -185,7 +189,7 @@ pub async fn upsert_contract(app: &App, user: &Actor, c: NewContract<'_>) -> Res
         return Err(Error::forbidden(NOT_YOURS));
     }
     if user_id != user.id && get_membership(app, user_id, org_id).await?.is_none() {
-        return Err(Error::forbidden(""));
+        return Err(Error::forbidden(Text::NONE));
     }
     let row = ContractRow {
         user_id,
@@ -206,9 +210,9 @@ pub async fn delete_contract(app: &App, user: &Actor, id: &str) -> Result<()> {
             .bind(id)
             .fetch_optional(&app.db)
             .await?;
-    let (user_id, org_id) = found.ok_or_else(|| Error::not_found(""))?;
+    let (user_id, org_id) = found.ok_or_else(|| Error::not_found(Text::NONE))?;
     if user.org_id.as_ref() != Some(&org_id) {
-        return Err(Error::forbidden(""));
+        return Err(Error::forbidden(Text::NONE));
     }
     if !may_manage_contract(user, &user_id) {
         return Err(Error::forbidden(NOT_YOURS));

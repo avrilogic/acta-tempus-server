@@ -7,6 +7,7 @@ use acta_platform::notifications::{NotifyOptions, notify, org_admin_ids};
 use acta_platform::platform_settings::get_platform_settings;
 use acta_platform::{Actor, App, Error, Result};
 use acta_rules::agent::text::cut;
+use acta_rules::i18n::Text;
 use acta_rules::notifications::NotificationType;
 use acta_rules::permissions::Role;
 use serde_json::json;
@@ -22,14 +23,25 @@ use crate::new_account::{FIELDS_MISSING, NewAccount, insert_account, taken};
 use crate::org::{is_personal_org, org_name};
 use crate::seats::{Seats, claim_seat, seats};
 
-const NOT_CHANGEABLE: &str =
-    "Dieses Konto kannst du hier nicht ändern — Superadmin-Konten ändert nur ein Superadmin.";
-const PERSONAL: &str = "Personal-Workspaces können keine weiteren Mitglieder aufnehmen.";
-const OWN_PROVIDER: &str = "Diese Person meldet sich mit dem Anmeldedienst dieser Installation an und legt ihr Passwort selbst fest.";
-const SHARED_ACCOUNT: &str =
-    "Das Konto gehört auch zu anderen Organisationen — das Passwort kann nur die Person selbst ändern.";
-pub(crate) const PASSWORD_MIN: &str = "Passwort muss mindestens 8 Zeichen haben.";
-pub(crate) const USER_ID_MISSING: &str = "User-ID fehlt.";
+const NOT_CHANGEABLE: Text = Text::new(
+    "Dieses Konto kannst du hier nicht ändern — Superadmin-Konten ändert nur ein Superadmin.",
+    "You cannot change this account here — only a superadmin changes superadmin accounts.",
+);
+const PERSONAL: Text = Text::new(
+    "Personal-Workspaces können keine weiteren Mitglieder aufnehmen.",
+    "Personal workspaces cannot take in further members.",
+);
+const OWN_PROVIDER: Text = Text::new(
+    "Diese Person meldet sich mit dem Anmeldedienst dieser Installation an und legt ihr Passwort selbst fest.",
+    "This person signs in with the provider of this installation and sets their password themselves.",
+);
+const SHARED_ACCOUNT: Text = Text::new(
+    "Das Konto gehört auch zu anderen Organisationen — das Passwort kann nur die Person selbst ändern.",
+    "The account belongs to other organisations too — only the person can change the password.",
+);
+pub(crate) const PASSWORD_MIN: Text =
+    Text::new("Passwort muss mindestens 8 Zeichen haben.", "The password must have at least 8 characters.");
+pub(crate) const USER_ID_MISSING: Text = Text::new("User-ID fehlt.", "User ID missing.");
 
 pub struct Members {
     /// With whether the account belongs to another organisation too: password
@@ -176,7 +188,10 @@ pub async fn create_member(
         return Err(at("password", Error::invalid(PASSWORD_MIN)));
     }
     if account_of(app, &email).await?.is_some() {
-        let message = "Zu dieser E-Mail gibt es schon ein Konto — lade die Person stattdessen ein.";
+        let message = Text::new(
+            "Zu dieser E-Mail gibt es schon ein Konto — lade die Person stattdessen ein.",
+            "There is an account with this e-mail already — invite the person instead.",
+        );
         return Err(at("email", Error::invalid(message)));
     }
     let seats = get_platform_settings(app).await?.org_seats;
@@ -199,7 +214,13 @@ pub async fn invite_member(app: &App, actor: &Actor, email: &str, role: Option<R
     }
     let email = email.trim().to_lowercase();
     if !looks_like_email(&email) {
-        return Err(at("email", Error::invalid("Bitte eine gültige E-Mail-Adresse angeben.")));
+        return Err(at(
+            "email",
+            Error::invalid(Text::new(
+                "Bitte eine gültige E-Mail-Adresse angeben.",
+                "Please enter a valid e-mail address.",
+            )),
+        ));
     }
     Ok(create_email_invite(app, org_id, &email, role, actor).await?)
 }
@@ -233,7 +254,7 @@ pub async fn revoke_invite(app: &App, actor: &Actor, id: &str) -> Result<()> {
     if crate::invites::revoke_invite(app, actor.org()?, id).await? {
         Ok(())
     } else {
-        Err(Error::not_found("Einladung nicht gefunden."))
+        Err(Error::not_found(Text::new("Einladung nicht gefunden.", "Invitation not found.")))
     }
 }
 
@@ -248,7 +269,7 @@ pub async fn reset_password(
 ) -> FormResult<()> {
     actor.whole()?;
     if user_id.is_empty() || password.is_empty() {
-        return Err(Error::invalid("Fehlende Felder.").into());
+        return Err(Error::invalid(Text::new("Fehlende Felder.", "Fields missing.")).into());
     }
     if length(password) < 8 {
         return Err(at("password", Error::invalid(PASSWORD_MIN)));
@@ -298,11 +319,14 @@ pub async fn remove_member(app: &App, actor: &Actor, user_id: &str) -> Result<()
         return Err(Error::invalid(USER_ID_MISSING));
     }
     if user_id == actor.id {
-        return Err(Error::invalid("Dich selbst entfernst du unter „Mein Konto → Organisationen“."));
+        return Err(Error::invalid(Text::new(
+            "Dich selbst entfernst du unter „Mein Konto → Organisationen“.",
+            "You remove yourself under “My account → Organisations”.",
+        )));
     }
     changeable_member(app, user_id, actor).await?;
     match remove_membership(app, org_id, user_id).await? {
-        Change::NotMember => return Err(Error::not_found("Kein Mitglied.")),
+        Change::NotMember => return Err(Error::not_found(Text::new("Kein Mitglied.", "Not a member."))),
         Change::LastAdmin => return Err(Error::conflict(LAST_ORGADMIN)),
         Change::Done => {}
     }
@@ -316,7 +340,10 @@ pub async fn remove_member(app: &App, actor: &Actor, user_id: &str) -> Result<()
 /// Leaves an organisation oneself (`account.leaveOrg`).
 pub async fn leave_org(app: &App, actor: &Actor, org_id: &str) -> Result<()> {
     if is_personal_org(app, org_id).await? {
-        return Err(Error::invalid("Den persönlichen Arbeitsbereich kannst du nicht verlassen."));
+        return Err(Error::invalid(Text::new(
+            "Den persönlichen Arbeitsbereich kannst du nicht verlassen.",
+            "You cannot leave the personal workspace.",
+        )));
     }
     match remove_membership(app, org_id, &actor.id).await? {
         Change::NotMember => return Err(Error::not_found(NOT_MEMBER)),

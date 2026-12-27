@@ -3,15 +3,24 @@
 
 use acta_platform::db::{self, Connection, FromRow};
 use acta_platform::{Actor, App, Error, Result, now_ms};
+use acta_rules::i18n::Text;
 use acta_rules::permissions::Role;
 use serde::Deserialize;
 
-pub const LAST_ORGADMIN: &str = "Die Organisation braucht mindestens einen Org-Admin.";
-pub const NOT_MEMBER: &str = "Kein Mitglied dieser Organisation.";
-pub const SWITCH_BLOCKED_TIMER: &str =
-    "Die Stoppuhr läuft noch in der aktuellen Organisation. Stoppe sie, bevor du wechselst.";
-pub const SWITCH_BLOCKED_ATTENDANCE: &str =
-    "Du bist in der aktuellen Organisation noch eingestempelt. Stempel aus, bevor du wechselst.";
+pub const LAST_ORGADMIN: Text = Text::new(
+    "Die Organisation braucht mindestens einen Org-Admin.",
+    "The organisation needs at least one org admin.",
+);
+pub const NOT_MEMBER: Text =
+    Text::new("Kein Mitglied dieser Organisation.", "Not a member of this organisation.");
+pub const SWITCH_BLOCKED_TIMER: Text = Text::new(
+    "Die Stoppuhr läuft noch in der aktuellen Organisation. Stoppe sie, bevor du wechselst.",
+    "The timer is still running in the current organisation. Stop it before you switch.",
+);
+pub const SWITCH_BLOCKED_ATTENDANCE: Text = Text::new(
+    "Du bist in der aktuellen Organisation noch eingestempelt. Stempel aus, bevor du wechselst.",
+    "You are still clocked in in the current organisation. Clock out before you switch.",
+);
 
 /// The role a team organisation hands out: org admin only when asked for.
 pub fn team_role(role: Option<Role>) -> Role {

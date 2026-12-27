@@ -4,7 +4,7 @@
 
 use acta_platform::db;
 use acta_platform::{App, Error, Kind, Result, counters, now_ms};
-use acta_rules::i18n::{AppLocale, t};
+use acta_rules::i18n::{AppLocale, Text, t};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
@@ -18,9 +18,16 @@ const PER_ADDRESS: i32 = 10;
 /// An office signs up from one address of the internet.
 const PER_CLIENT: i32 = 100;
 
-const NOT_SENT: &str = "Die Mail konnte nicht verschickt werden. Bitte versuche es später noch einmal.";
-const TOO_MANY: &str = "Heute wurden schon viele Codes verschickt. Bitte versuche es morgen noch einmal.";
-const WRONG: &str = "Der Code stimmt nicht oder ist abgelaufen.";
+const NOT_SENT: Text = Text::new(
+    "Die Mail konnte nicht verschickt werden. Bitte versuche es später noch einmal.",
+    "The mail could not be sent. Please try again later.",
+);
+const TOO_MANY: Text = Text::new(
+    "Heute wurden schon viele Codes verschickt. Bitte versuche es morgen noch einmal.",
+    "Many codes have been sent today already. Please try again tomorrow.",
+);
+const WRONG: Text =
+    Text::new("Der Code stimmt nicht oder ist abgelaufen.", "The code is wrong or has expired.");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Purpose {

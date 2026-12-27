@@ -7,14 +7,19 @@ use acta_platform::db;
 use acta_platform::events::UserEvent;
 use acta_platform::storage::{document_key, logo_key_from_path, screenshot_key};
 use acta_platform::{App, Error, Result};
+use acta_rules::i18n::Text;
 use futures::{StreamExt, stream};
 
 use crate::memberships::reassign_active_org;
 
-pub const USER_HAS_BOOKINGS: &str =
-    "Das Konto hat Buchungen und kann nicht gelöscht werden — sie gehören in die Auswertungen.";
-pub const PROJECT_HAS_BOOKINGS: &str =
-    "Das Projekt hat Buchungen und kann nicht gelöscht werden. Setze es stattdessen auf „Abgeschlossen“.";
+pub const USER_HAS_BOOKINGS: Text = Text::new(
+    "Das Konto hat Buchungen und kann nicht gelöscht werden — sie gehören in die Auswertungen.",
+    "The account has time entries and cannot be deleted — they belong in the reports.",
+);
+pub const PROJECT_HAS_BOOKINGS: Text = Text::new(
+    "Das Projekt hat Buchungen und kann nicht gelöscht werden. Setze es stattdessen auf „Abgeschlossen“.",
+    "The project has time entries and cannot be deleted. Set it to “Completed” instead.",
+);
 
 /// False when the user still has bookings; nothing is deleted then.
 pub async fn delete_user(app: &App, user_id: &str) -> Result<bool> {

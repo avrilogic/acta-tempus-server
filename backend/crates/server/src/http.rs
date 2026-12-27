@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use acta_platform::access::Access;
 use acta_platform::db;
-use acta_platform::{App, host};
+use acta_platform::{App, host, language};
 use axum::extract::{Request, State};
 use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::middleware::{self, Next};
@@ -53,6 +53,7 @@ pub fn router(app: &App) -> Router {
     let signed_in = acta_files::http::routes(app)
         .merge(acta_accounts::http::routes(app))
         .fallback_service(rpc)
+        .layer(middleware::from_fn(language::listen))
         .layer(middleware::from_fn_with_state(app.clone(), sign_in))
         .layer(middleware::from_fn_with_state(app.clone(), same_origin));
 

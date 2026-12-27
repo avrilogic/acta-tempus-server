@@ -5,6 +5,7 @@
 use acta_platform::db::{self, Connection, Executor, FromRow, Json};
 use acta_platform::{Error, Result};
 use acta_rules::agent::AgentReason;
+use acta_rules::i18n::Text;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -57,7 +58,7 @@ pub async fn timer_op_of(db: impl Executor<'_>, op_id: &str) -> Result<Option<Ag
 /// Puts the timer back as it was before `op`. Call before the person's entry lock.
 pub async fn restore_timer(tx: &mut Connection, op: &AgentTimerOp) -> Result<()> {
     let changed =
-        |message: &str| broken(AgentReason::ChangedSince, message).with("entries", Value::Array(vec![]));
+        |message: Text| broken(AgentReason::ChangedSince, message).with("entries", Value::Array(vec![]));
     let current: Option<(i32,)> =
         db::query_as("select version from active_timers where user_id = $1 for update")
             .bind(&op.user_id)
@@ -65,16 +66,20 @@ pub async fn restore_timer(tx: &mut Connection, op: &AgentTimerOp) -> Result<()>
             .await?;
     let stopped = op.kind.0 == TimerOpKind::Stop;
     if !stopped && (current.is_none() || current.map(|c| c.0) != op.after_version) {
-        return Err(changed("Die Uhr wurde seitdem geändert.").into());
+        return Err(changed(Text::new(
+            "Die Uhr wurde seitdem geändert.",
+            "The timer has changed since then.",
+        ))
+        .into());
     }
     if op.kind.0 == TimerOpKind::Start {
         db::query("delete from active_timers where user_id = $1").bind(&op.user_id).execute(&mut *tx).await?;
     } else {
         let previous =
             op.previous.as_ref().ok_or_else(|| Error::fault("a stop or switch without a timer"))?;
-        put_timer(&mut *tx, &op.user_id, &op.org_id, previous, None, !stopped)
-            .await?
-            .ok_or_else(|| changed("Inzwischen läuft eine andere Uhr."))?;
+        put_timer(&mut *tx, &op.user_id, &op.org_id, previous, None, !stopped).await?.ok_or_else(|| {
+            changed(Text::new("Inzwischen läuft eine andere Uhr.", "Another timer is running by now."))
+        })?;
     }
     db::query("delete from agent_timer_ops where op_id = $1").bind(&op.op_id).execute(tx).await?;
     Ok(())

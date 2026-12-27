@@ -5,6 +5,7 @@
 use acta_platform::db::{self, AssertSqlSafe, FromRow};
 use acta_platform::{Actor, App, Error, Result};
 use acta_rules::agent::text::{cut, trim};
+use acta_rules::i18n::Text;
 use acta_rules::permissions::Ability;
 use http::{HeaderMap, HeaderValue, header};
 use serde::Serialize;
@@ -54,7 +55,7 @@ pub struct Screenshot {
 }
 
 fn refused() -> Error {
-    Error::forbidden("")
+    Error::forbidden(Text::NONE)
 }
 
 pub async fn document_for(app: &App, id: &str, user: &Actor, mode: Mode) -> Result<Document> {
@@ -69,7 +70,7 @@ pub async fn document_for(app: &App, id: &str, user: &Actor, mode: Mode) -> Resu
          from documents d left join time_entries e on e.id = d.entry_id where d.id = $1"
     );
     let row: Option<Row> = db::query_as(AssertSqlSafe(sql)).bind(id).fetch_optional(&app.db).await?;
-    let Row { doc, entry_user_id } = row.ok_or_else(|| Error::not_found(""))?;
+    let Row { doc, entry_user_id } = row.ok_or_else(|| Error::not_found(Text::NONE))?;
     if user.org_id.as_ref() != Some(&doc.org_id) {
         return Err(refused());
     }
@@ -100,9 +101,9 @@ pub async fn document_target(
     entry_id: Option<&str>,
     project_id: Option<&str>,
 ) -> Result<Target> {
-    let forbidden = || Error::forbidden("Forbidden");
+    let forbidden = || Error::forbidden(Text::same("Forbidden"));
     // The page shows this text also for what is not there.
-    let missing = || Error::not_found("Forbidden");
+    let missing = || Error::not_found(Text::same("Forbidden"));
     let org_id = user.org_id.as_deref().ok_or_else(forbidden)?;
     if let Some(entry_id) = entry_id {
         let row: Option<(String, String, String)> = db::query_as(
@@ -118,7 +119,9 @@ pub async fn document_target(
         }
         return Ok(Target { entry_id: Some(entry_id.to_owned()), project_id });
     }
-    let project_id = project_id.ok_or_else(|| Error::invalid("entryId oder projectId fehlt"))?;
+    let project_id = project_id.ok_or_else(|| {
+        Error::invalid(Text::new("entryId oder projectId fehlt", "entryId or projectId is missing"))
+    })?;
     let row: Option<(String,)> = db::query_as("select org_id from projects where id = $1")
         .bind(project_id)
         .fetch_optional(&app.db)
@@ -221,7 +224,7 @@ pub async fn require_screenshots(app: &App, org_id: &str) -> Result<()> {
         .await?;
     match row {
         Some((true,)) => Ok(()),
-        _ => Err(Error::forbidden("Screenshots disabled")),
+        _ => Err(Error::forbidden(Text::same("Screenshots disabled"))),
     }
 }
 
@@ -233,7 +236,7 @@ pub async fn screenshot_for(app: &App, id: &str, user: &Actor, mode: Mode) -> Re
     .bind(id)
     .fetch_optional(&app.db)
     .await?;
-    let row = row.ok_or_else(|| Error::not_found(""))?;
+    let row = row.ok_or_else(|| Error::not_found(Text::NONE))?;
     let others = match mode {
         Mode::Read => Ability::EntriesReadAll,
         Mode::Write => Ability::EntriesDeleteAny,

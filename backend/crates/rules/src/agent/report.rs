@@ -9,6 +9,7 @@ use serde_json::Value;
 use super::text::{collapse_spaces, cut, has_control, is_space, number, trim, utf16_len};
 use super::time_input::zoned;
 use super::{AgentReason, AgentRuleError};
+use crate::i18n::Text;
 
 named! {
     pub enum ReportKind {
@@ -302,19 +303,24 @@ pub struct CheckedReport {
     pub result: Option<String>,
 }
 
-fn invalid(message: impl Into<String>) -> AgentRuleError {
+fn invalid(message: Text) -> AgentRuleError {
     AgentRuleError::new(AgentReason::Invalid, message)
 }
 
-fn limited(value: String, max: usize, what: &str) -> Result<String, AgentRuleError> {
+fn limited(value: String, max: usize, what: &Text) -> Result<String, AgentRuleError> {
     let length = utf16_len(&value);
     if length > max {
-        return Err(invalid(format!("{what} ist länger als {max} Zeichen."))
-            .with("max", max)
-            .with("length", length));
+        let message = what.within(
+            |what| format!("{what} ist länger als {max} Zeichen."),
+            |what| format!("{what} is longer than {max} characters."),
+        );
+        return Err(invalid(message).with("max", max).with("length", length));
     }
     if has_control(&value) {
-        return Err(invalid(format!("{what} enthält Steuerzeichen.")));
+        return Err(invalid(what.within(
+            |what| format!("{what} enthält Steuerzeichen."),
+            |what| format!("{what} contains control characters."),
+        )));
     }
     Ok(value)
 }
@@ -323,31 +329,38 @@ fn limited(value: String, max: usize, what: &str) -> Result<String, AgentRuleErr
 pub fn check_report(input: &ReportInput<'_>) -> Result<CheckedReport, AgentRuleError> {
     let kind = ReportKind::parse(input.kind).ok_or_else(|| {
         let kinds: Vec<&str> = ReportKind::ALL.iter().map(|k| k.as_str()).collect();
-        invalid("Die Art muss bug, idea oder note sein.").with("kinds", kinds.join(", "))
+        invalid(Text::new("Die Art muss bug, idea oder note sein.", "The kind must be bug, idea or note."))
+            .with("kinds", kinds.join(", "))
     })?;
     let title = mask_secrets(trim(input.title));
     if title.is_empty() {
-        return Err(invalid("Der Titel fehlt."));
+        return Err(invalid(Text::new("Der Titel fehlt.", "The title is missing.")));
     }
     if title.contains(['\r', '\n']) {
-        return Err(invalid("Der Titel muss eine Zeile sein."));
+        return Err(invalid(Text::new("Der Titel muss eine Zeile sein.", "The title must be one line.")));
     }
-    let title = limited(title, REPORT_LIMITS.title, "Der Titel")?;
+    let title = limited(title, REPORT_LIMITS.title, &Text::new("Der Titel", "The title"))?;
 
     let text = mask_secrets(trim(input.text));
     if text.is_empty() {
-        return Err(invalid("Der Text fehlt."));
+        return Err(invalid(Text::new("Der Text fehlt.", "The text is missing.")));
     }
-    let text = limited(text, REPORT_LIMITS.text, "Der Text")?;
+    let text = limited(text, REPORT_LIMITS.text, &Text::new("Der Text", "The text"))?;
 
     let tool = input
         .tool
         .map(trim)
         .filter(|t| !t.is_empty())
-        .map(|t| limited(mask_secrets(t), REPORT_LIMITS.tool, "Der Name des Tools"))
+        .map(|t| {
+            limited(
+                mask_secrets(t),
+                REPORT_LIMITS.tool,
+                &Text::new("Der Name des Tools", "The name of the tool"),
+            )
+        })
         .transpose()?;
 
-    let context = |value: Option<&Value>, what: &str| {
+    let context = |value: Option<&Value>, what: &Text| {
         value
             .and_then(context_text)
             .map(|raw| limited(mask_secrets(&raw), REPORT_LIMITS.context, what))
@@ -359,8 +372,8 @@ pub fn check_report(input: &ReportInput<'_>) -> Result<CheckedReport, AgentRuleE
         title,
         text,
         tool,
-        arguments: context(input.arguments, "Die Argumente")?,
-        result: context(input.result, "Die Antwort")?,
+        arguments: context(input.arguments, &Text::new("Die Argumente", "The arguments"))?,
+        result: context(input.result, &Text::new("Die Antwort", "The answer"))?,
     })
 }
 
@@ -592,7 +605,7 @@ mod tests {
     fn detail(input: ReportInput<'_>) -> Value {
         let e = check_report(&input).unwrap_err();
         assert_eq!(e.reason, AgentReason::Invalid);
-        Value::Object(e.detail)
+        Value::Object(*e.detail)
     }
 
     fn berlin() -> TimeZone {

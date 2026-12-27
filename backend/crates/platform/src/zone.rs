@@ -3,6 +3,7 @@
 //! replicas have the same one. The rules (`acta-rules`) get [`Date`]s and never
 //! ask for the zone or the clock.
 
+use acta_rules::i18n::Text;
 use jiff::civil::{Date, DateTime};
 use jiff::tz::TimeZone;
 use jiff::{Timestamp, ToSpan, ZonedDateTime};
@@ -21,7 +22,7 @@ impl Zone {
     pub fn new(name: &str) -> Result<Self> {
         TimeZone::get(name)
             .map(Self)
-            .map_err(|_| Error::invalid(format!("TZ \"{name}\" is not a valid IANA time zone")))
+            .map_err(|_| Error::invalid(Text::fixed(format!("TZ \"{name}\" is not a valid IANA time zone"))))
     }
 
     pub fn tz(&self) -> &TimeZone {
@@ -75,7 +76,10 @@ impl Zone {
 /// ISO day `YYYY-MM-DD` of a request.
 pub fn parse_date(s: &str) -> Result<Date> {
     let iso = s.len() == 10 && s.as_bytes()[4] == b'-' && s.as_bytes()[7] == b'-';
-    s.parse::<Date>().ok().filter(|_| iso).ok_or_else(|| Error::invalid("Ungültiges Datum."))
+    s.parse::<Date>()
+        .ok()
+        .filter(|_| iso)
+        .ok_or_else(|| Error::invalid(Text::new("Ungültiges Datum.", "Invalid date.")))
 }
 
 #[cfg(test)]

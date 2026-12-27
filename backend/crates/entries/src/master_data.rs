@@ -12,10 +12,12 @@ use acta_platform::ids::new_id;
 use acta_platform::storage::document_key;
 use acta_platform::{App, Error, Result, now_ms};
 use acta_rules::agent::{AgentReason, AgentRuleError};
+use acta_rules::i18n::Text;
 use acta_rules::masterdata::{
     ActivityFields, ActivityInput, CustomerFields, CustomerInput, MasterDataEntity, ProjectFields,
     ProjectInput, ProjectStatus, Snapshot, activity_fields, customer_fields, project_fields,
 };
+use acta_rules::text;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -62,7 +64,7 @@ pub struct ActivityRow {
 pub(crate) trait Row: Fetched {
     const ENTITY: MasterDataEntity;
     /// "Diesen Kunden", for "… gibt es in dieser Organisation nicht."
-    const WHAT: &'static str;
+    const WHAT: Text;
     /// The field of a refusal that names the row.
     const ID_FIELD: &'static str;
     type Fields: Serialize + DeserializeOwned + Send + Sync;
@@ -79,7 +81,7 @@ pub(crate) trait Row: Fetched {
 
 impl Row for CustomerRow {
     const ENTITY: MasterDataEntity = MasterDataEntity::Customer;
-    const WHAT: &'static str = "Diesen Kunden";
+    const WHAT: Text = Text::new("Diesen Kunden", "This customer");
     const ID_FIELD: &'static str = "customerId";
     type Fields = CustomerFields;
     async fn store(
@@ -106,7 +108,7 @@ impl Row for CustomerRow {
 
 impl Row for ProjectRow {
     const ENTITY: MasterDataEntity = MasterDataEntity::Project;
-    const WHAT: &'static str = "Dieses Projekt";
+    const WHAT: Text = Text::new("Dieses Projekt", "This project");
     const ID_FIELD: &'static str = "projectId";
     type Fields = ProjectFields;
     async fn store(
@@ -135,7 +137,7 @@ impl Row for ProjectRow {
 
 impl Row for ActivityRow {
     const ENTITY: MasterDataEntity = MasterDataEntity::Activity;
-    const WHAT: &'static str = "Diese Tätigkeit";
+    const WHAT: Text = Text::new("Diese Tätigkeit", "This activity");
     const ID_FIELD: &'static str = "activityId";
     type Fields = ActivityFields;
     async fn store(
@@ -227,10 +229,12 @@ pub(crate) async fn log(
     Ok(())
 }
 
-fn not_found(what: &str, field: &str, id: &str) -> AgentRuleError {
-    broken(AgentReason::NotFound, format!("{what} gibt es in dieser Organisation nicht."))
-        .with("field", field)
-        .with("id", id)
+fn not_found(what: &Text, field: &str, id: &str) -> AgentRuleError {
+    let message = what.within(
+        |what| format!("{what} gibt es in dieser Organisation nicht."),
+        |what| format!("{what} does not exist in this organisation."),
+    );
+    broken(AgentReason::NotFound, message).with("field", field).with("id", id)
 }
 
 /// The customer must belong to the organisation (FR-023). `FOR KEY SHARE`
@@ -245,7 +249,7 @@ async fn assert_customer(w: &mut MdWrite<'_>, customer_id: Option<&str>) -> Resu
             .bind(w.org_id)
             .fetch_optional(&mut *w.tx)
             .await?;
-    row.map(|_| ()).ok_or_else(|| not_found(CustomerRow::WHAT, CustomerRow::ID_FIELD, id).into())
+    row.map(|_| ()).ok_or_else(|| not_found(&CustomerRow::WHAT, CustomerRow::ID_FIELD, id).into())
 }
 
 /// The lead must be a member of the organisation (FR-023).
@@ -256,7 +260,7 @@ async fn assert_lead(w: &mut MdWrite<'_>, lead: Option<&str>) -> Result<()> {
         .bind(w.org_id)
         .fetch_optional(&mut *w.tx)
         .await?;
-    row.map(|_| ()).ok_or_else(|| not_found("Diese Person", "lead", id).into())
+    row.map(|_| ()).ok_or_else(|| not_found(&Text::new("Diese Person", "This person"), "lead", id).into())
 }
 
 /// An agent's create is refused when a row of the same name exists (R6);
@@ -311,11 +315,13 @@ pub async fn assert_no_duplicate(
     }
     let existing: Option<(String, String)> = query.fetch_optional(&mut *w.tx).await?;
     match existing {
-        Some((id, name)) => Err(broken(AgentReason::Duplicate, format!("„{name}“ gibt es schon."))
-            .with("entity", entity.as_str())
-            .with("id", id)
-            .with("name", name)
-            .into()),
+        Some((id, name)) => {
+            Err(broken(AgentReason::Duplicate, text!("„{name}“ gibt es schon.", "“{name}” exists already."))
+                .with("entity", entity.as_str())
+                .with("id", id)
+                .with("name", name)
+                .into())
+        }
         None => Ok(()),
     }
 }
@@ -335,7 +341,7 @@ pub(crate) async fn find<R: Row>(
 
 async fn lock<R: Row>(w: &mut MdWrite<'_>, id: &str) -> Result<R> {
     let row = find(w.tx, w.org_id, id, true).await?;
-    row.ok_or_else(|| not_found(R::WHAT, R::ID_FIELD, id).into())
+    row.ok_or_else(|| not_found(&R::WHAT, R::ID_FIELD, id).into())
 }
 
 /// Logs what `store` wrote in place of `current`.

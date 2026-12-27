@@ -17,16 +17,19 @@ use acta_platform::notifications::{NotifyOptions, notify, org_admin_ids};
 use acta_platform::zone::{Midnight, Zone};
 use acta_platform::{Actor, App, Error, Result, now_ms};
 use acta_rules::agent::text::trim;
+use acta_rules::i18n::{AppLocale, Text};
 use acta_rules::leave::dates::{add_days, days_between, round2, year_of};
 use acta_rules::leave::days::{
     AbsenceType, CostedDay, DayContext, DayReason, HolidaySource, LeaveLike, LeaveStatus, cost_days,
 };
+use acta_rules::leave::format::format_day_month;
 use acta_rules::leave::requests::{
     Colleague, LeavePreview, LeaveRange, LeaveRow, Overlap, PreviewClosure, PreviewDay, PreviewReason,
     PreviewYear,
 };
 use acta_rules::notifications::NotificationType;
 use acta_rules::permissions::Ability;
+use acta_rules::text;
 use futures::try_join;
 use jiff::civil::Date;
 use serde_json::json;
@@ -34,8 +37,14 @@ use serde_json::json;
 use crate::leave::{LeaveSwap, leave_status, load_day_context, load_day_contexts, load_leave_accounts};
 
 const MAX_SPAN: i32 = 400;
-const PAST: &str = "Urlaub in der Vergangenheit ändert die Verwaltung deiner Organisation.";
-const STALE: &str = "Der Urlaub wurde inzwischen geändert. Bitte neu laden.";
+const PAST: Text = Text::new(
+    "Urlaub in der Vergangenheit ändert die Verwaltung deiner Organisation.",
+    "Leave in the past is changed by the admins of your organisation.",
+);
+const STALE: Text = Text::new(
+    "Der Urlaub wurde inzwischen geändert. Bitte neu laden.",
+    "The leave has been changed in the meantime. Please reload.",
+);
 
 /// A row of `leaves`.
 #[derive(FromRow)]
@@ -77,10 +86,16 @@ fn map_leave(zone: &Zone, row: Row) -> Result<LeaveRow> {
 /// choice for a single day.
 pub fn normalize_range(range: LeaveRange) -> Result<LeaveRange> {
     if range.to < range.from {
-        return Err(Error::invalid("Das Ende liegt vor dem Beginn."));
+        return Err(Error::invalid(Text::new(
+            "Das Ende liegt vor dem Beginn.",
+            "The end is before the start.",
+        )));
     }
     if days_between(range.from, range.to) > MAX_SPAN {
-        return Err(Error::invalid(format!("Höchstens {MAX_SPAN} Tage auf einmal.")));
+        return Err(Error::invalid(text!(
+            "Höchstens {MAX_SPAN} Tage auf einmal.",
+            "{MAX_SPAN} days at a time at most."
+        )));
     }
     Ok(LeaveRange { half_end: range.half_end && range.from != range.to, ..range })
 }
@@ -111,7 +126,10 @@ pub async fn leave_owner<'a>(
     if target != actor.id
         && !(actor.can(Ability::LeaveManageAll) && get_membership(app, target, org_id).await?.is_some())
     {
-        return Err(Error::forbidden("Urlaub anderer trägt die Verwaltung ein."));
+        return Err(Error::forbidden(Text::new(
+            "Urlaub anderer trägt die Verwaltung ein.",
+            "Leave of others is entered by the admins.",
+        )));
     }
     Ok((org_id, target))
 }
@@ -122,7 +140,9 @@ async fn load_row(app: &App, actor: &Actor, id: &str) -> Result<LeaveRow> {
         .bind(actor.org()?)
         .fetch_optional(&app.db)
         .await?;
-    let row = row.ok_or_else(|| Error::not_found("Den Urlaub gibt es nicht mehr."))?;
+    let row = row.ok_or_else(|| {
+        Error::not_found(Text::new("Den Urlaub gibt es nicht mehr.", "The leave does not exist any more."))
+    })?;
     if row.user_id != actor.id {
         actor.require(Ability::LeaveManageAll)?;
     }
@@ -130,10 +150,6 @@ async fn load_row(app: &App, actor: &Actor, id: &str) -> Result<LeaveRow> {
 }
 
 /// 24.12.
-fn short_date(day: Date) -> String {
-    format!("{:02}.{:02}.", day.day(), day.month())
-}
-
 /// Active leave on any day of the range, except `except`, then single days an
 /// old release wrote without a copy in `leaves` (D11). `ctx` covers the range.
 fn overlapping(ctx: &DayContext, range: LeaveRange, except: Option<&str>) -> Vec<Overlap> {
@@ -379,16 +395,21 @@ async fn lock_person(tx: &mut Connection, user_id: &str) -> Result<()> {
 /// take. `ctx` was read after [`lock_person`].
 fn check_range(ctx: &DayContext, range: LeaveRange, except: Option<&str>) -> Result<f64> {
     if let Some(o) = overlapping(ctx, range, except).first() {
-        let when = if o.from == o.to {
-            short_date(o.from)
-        } else {
-            format!("{}–{}", short_date(o.from), short_date(o.to))
+        let when = |locale| match (format_day_month(o.from, locale), format_day_month(o.to, locale)) {
+            (from, to) if from == to => from,
+            (from, to) => format!("{from}–{to}"),
         };
-        return Err(Error::conflict(format!("Für diese Tage ist schon Urlaub eingetragen ({when}).")));
+        return Err(Error::conflict(Text::from((
+            format!("Für diese Tage ist schon Urlaub eingetragen ({}).", when(AppLocale::De)),
+            format!("There is leave on these days already ({}).", when(AppLocale::En)),
+        ))));
     }
     let cost = range_cost(ctx, range, except);
     if cost <= 0.0 {
-        return Err(Error::invalid("Im Zeitraum liegt kein Urlaubstag."));
+        return Err(Error::invalid(Text::new(
+            "Im Zeitraum liegt kein Urlaubstag.",
+            "There is no leave day in this period.",
+        )));
     }
     Ok(cost)
 }
@@ -495,7 +516,7 @@ async fn write_range(
     let org_id = actor.org()?;
     let user_id = old.user_id.as_str();
     if !matches!(old.status, LeaveStatus::Approved | LeaveStatus::Requested) {
-        return Err(Error::conflict("Der Urlaub ist zurückgezogen."));
+        return Err(Error::conflict(Text::new("Der Urlaub ist zurückgezogen.", "The leave is withdrawn.")));
     }
     // Both parts together.
     let whole = split.map_or(range, |s| LeaveRange { to: s.to, half_end: s.half_end, ..range });
@@ -582,7 +603,10 @@ pub async fn set_half_day(
     let old = load_row(app, actor, id).await?;
     let range = old.range;
     if day < range.from || day > range.to {
-        return Err(Error::invalid("Der Tag liegt nicht im Urlaub."));
+        return Err(Error::invalid(Text::new(
+            "Der Tag liegt nicht im Urlaub.",
+            "The day is not within the leave.",
+        )));
     }
     let (first, second) = if day == range.from {
         (LeaveRange { half_start: half, ..range }, None)
@@ -608,9 +632,10 @@ pub async fn withdraw_leave(app: &App, actor: &Actor, id: &str, version: Option<
         return Ok(());
     }
     if !may_change_past(actor, &old.user_id) && past_part(old.range, app.zone.today()).is_some() {
-        return Err(Error::forbidden(
+        return Err(Error::forbidden(Text::new(
             "Urlaub, der schon begonnen hat, ändert die Verwaltung deiner Organisation.",
-        ));
+            "Leave that has begun is changed by the admins of your organisation.",
+        )));
     }
     let updated = db::query(
         "update leaves set status = 'withdrawn', updated_at = $3, version = version + 1
@@ -667,12 +692,26 @@ pub async fn decide_leave(
         .bind(org_id)
         .fetch_optional(&app.db)
         .await?;
-    let leave = map_leave(&app.zone, row.ok_or_else(|| Error::not_found("Den Antrag gibt es nicht mehr."))?)?;
+    let leave = map_leave(
+        &app.zone,
+        row.ok_or_else(|| {
+            Error::not_found(Text::new(
+                "Den Antrag gibt es nicht mehr.",
+                "The request does not exist any more.",
+            ))
+        })?,
+    )?;
     if leave.user_id == actor.id {
-        return Err(Error::forbidden("Den eigenen Antrag entscheidet eine andere Person der Verwaltung."));
+        return Err(Error::forbidden(Text::new(
+            "Den eigenen Antrag entscheidet eine andere Person der Verwaltung.",
+            "Your own request is decided by another admin.",
+        )));
     }
     if leave.status != LeaveStatus::Requested {
-        return Err(Error::conflict("Der Antrag ist schon entschieden oder zurückgezogen."));
+        return Err(Error::conflict(Text::new(
+            "Der Antrag ist schon entschieden oder zurückgezogen.",
+            "The request has been decided or withdrawn already.",
+        )));
     }
     let note = trim(note);
     let decision = if approve { LeaveStatus::Approved } else { LeaveStatus::Declined };
@@ -690,7 +729,10 @@ pub async fn decide_leave(
     .execute(&app.db)
     .await?;
     if updated == 0 {
-        return Err(Error::conflict("Der Antrag wurde inzwischen geändert. Bitte neu laden."));
+        return Err(Error::conflict(Text::new(
+            "Der Antrag wurde inzwischen geändert. Bitte neu laden.",
+            "The request has been changed in the meantime. Please reload.",
+        )));
     }
     close_request_notices(app, &leave.id).await?;
     let data = json!({
@@ -838,16 +880,23 @@ fn team_day(day: CostedDay, see_reasons: bool) -> Option<TeamDay> {
 /// holidays and closures above, a count per day. Members see "abwesend"
 /// instead of sick or other (US5 scenario 3) and no notes of others.
 pub async fn team_leave(app: &App, actor: &Actor, from: Date, to: Date) -> Result<TeamLeave> {
-    let org_id = actor
-        .org_id
-        .as_deref()
-        .filter(|_| !actor.solo)
-        .ok_or_else(|| Error::forbidden("Die Teamansicht gibt es in Team-Organisationen."))?;
+    let org_id = actor.org_id.as_deref().filter(|_| !actor.solo).ok_or_else(|| {
+        Error::forbidden(Text::new(
+            "Die Teamansicht gibt es in Team-Organisationen.",
+            "Only team organisations have the team view.",
+        ))
+    })?;
     if to < from {
-        return Err(Error::invalid("Das Ende liegt vor dem Beginn."));
+        return Err(Error::invalid(Text::new(
+            "Das Ende liegt vor dem Beginn.",
+            "The end is before the start.",
+        )));
     }
     if days_between(from, to) > 62 {
-        return Err(Error::invalid("Höchstens zwei Monate auf einmal."));
+        return Err(Error::invalid(Text::new(
+            "Höchstens zwei Monate auf einmal.",
+            "Two months at a time at most.",
+        )));
     }
     let see_reasons = actor.can(Ability::AbsencesReadAll);
     let approver = actor.can(Ability::LeaveApprove);
@@ -919,7 +968,10 @@ pub async fn list_leaves(
     include_declined: bool,
 ) -> Result<Vec<LeaveRow>> {
     if to < from {
-        return Err(Error::invalid("Das Ende liegt vor dem Beginn."));
+        return Err(Error::invalid(Text::new(
+            "Das Ende liegt vor dem Beginn.",
+            "The end is before the start.",
+        )));
     }
     let (org_id, user_id) = leave_owner(app, actor, user_id).await?;
     let rows: Vec<Row> = db::query_as(

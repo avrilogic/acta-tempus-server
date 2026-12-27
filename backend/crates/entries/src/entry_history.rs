@@ -13,7 +13,9 @@ use acta_platform::ids::new_id;
 use acta_platform::zone::Zone;
 use acta_platform::{Actor, App, Error, Result};
 use acta_rules::agent::{AgentReason, AgentRuleError};
+use acta_rules::i18n::Text;
 use acta_rules::permissions::Ability;
+use acta_rules::text;
 use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 
@@ -137,7 +139,10 @@ impl Current {
         if rows.iter().any(|r| r.kind.0 == ChangeKind::Deleted) {
             return Err(broken(
                 AgentReason::Invalid,
-                "Diese Änderung hat Einträge gelöscht; gelöschte Einträge werden nicht wiederhergestellt.",
+                Text::new(
+                    "Diese Änderung hat Einträge gelöscht; gelöschte Einträge werden nicht wiederhergestellt.",
+                    "This change deleted entries; deleted entries are not restored.",
+                ),
             ));
         }
         let unchanged = |first: &ChangeRow, last: &ChangeRow| {
@@ -177,9 +182,12 @@ pub async fn revert_operation(
     let rows = operation_rows(&mut *tx, op_id).await?;
     let timer = timer_op_of(&mut *tx, op_id).await?;
     if rows.is_empty() && timer.is_none() {
-        return Err(broken(AgentReason::NotFound, "Diese Änderung gibt es nicht.")
-            .with("operationId", op_id)
-            .into());
+        return Err(broken(
+            AgentReason::NotFound,
+            Text::new("Diese Änderung gibt es nicht.", "This change does not exist."),
+        )
+        .with("operationId", op_id)
+        .into());
     }
     allow(&rows, timer.as_ref())?;
     // Lock order everywhere: timer row, then the person, then entry rows.
@@ -202,8 +210,9 @@ pub async fn revert_operation(
     let changed = current.clashes(&rows.iter().collect::<Vec<_>>())?;
     if !changed.is_empty() {
         let message = match changed.len() {
-            1 => "Der Eintrag wurde seitdem geändert.".to_owned(),
-            n => format!("{n} Einträge wurden seitdem geändert."),
+            1 => Text::new("Der Eintrag wurde seitdem geändert.", "The entry has changed since then.")
+                .to_owned(),
+            n => text!("{n} Einträge wurden seitdem geändert.", "{n} entries have changed since then."),
         };
         return Err(broken(AgentReason::ChangedSince, message).with("entries", changed).into());
     }

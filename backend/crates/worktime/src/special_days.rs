@@ -6,6 +6,7 @@ use acta_platform::db;
 use acta_platform::holiday_regions::{SpecialDayRow, map_special_day};
 use acta_platform::ids::new_id;
 use acta_platform::{Actor, App, Error, Result, now_ms};
+use acta_rules::i18n::Text;
 use acta_rules::leave::days::{SpecialDayKind, SpecialDayLike};
 use acta_rules::permissions::Ability;
 use jiff::civil::Date;
@@ -21,7 +22,7 @@ async fn assert_access<'a>(app: &App, user: &'a Actor, user_id: Option<&str>) ->
     if let Some(id) = user_id.filter(|id| *id != user.id)
         && (user.solo || get_membership(app, id, org_id).await?.is_none())
     {
-        return Err(Error::forbidden(""));
+        return Err(Error::forbidden(Text::NONE));
     }
     Ok(org_id)
 }
@@ -55,8 +56,11 @@ pub struct NewSpecialDay<'a> {
 pub async fn add_special_day(app: &App, user: &Actor, day: NewSpecialDay<'_>) -> Result<String> {
     let to = day.date_to.unwrap_or(day.date_from);
     check(day.note.encode_utf16().count() <= 200, INVALID)?;
-    check(to >= day.date_from, "Das Ende liegt vor dem Beginn.")?;
-    check(!day.yearly || to == day.date_from, "Jährlich gilt nur für einen Tag.")?;
+    check(to >= day.date_from, Text::new("Das Ende liegt vor dem Beginn.", "The end is before the start."))?;
+    check(
+        !day.yearly || to == day.date_from,
+        Text::new("Jährlich gilt nur für einen Tag.", "Yearly is only for a single day."),
+    )?;
     let org_id = assert_access(app, user, day.user_id).await?;
     let id = new_id("sd");
     db::query(

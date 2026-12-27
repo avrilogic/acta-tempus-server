@@ -16,10 +16,13 @@ use acta_platform::platform_settings::{Registration, get_platform_settings};
 use acta_platform::session::load_actor;
 use acta_platform::{Actor, App, Error, Kind, Result, counters, now_ms};
 use acta_rules::address::{is_reserved, to_slug};
-use acta_rules::i18n::AppLocale;
+use acta_rules::i18n::{AppLocale, Text};
 use acta_rules::permissions::Role;
 
-const FAILED: &str = "Registrierung fehlgeschlagen. Bitte erneut versuchen.";
+const FAILED: Text = Text::new(
+    "Registrierung fehlgeschlagen. Bitte erneut versuchen.",
+    "Signing up failed. Please try again.",
+);
 const ORGS_PER_DAY: i32 = 3;
 
 #[derive(Clone, Copy)]
@@ -65,10 +68,22 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>, from: From<'_>) -> FormResul
     let email = input.email.trim().to_lowercase();
     let (first_name, last_name) = (input.first_name.trim(), input.last_name.trim());
     let mut fields = Fields::default();
-    fields.check(!first_name.is_empty(), "firstName", "Vorname ist erforderlich");
-    fields.check(!last_name.is_empty(), "lastName", "Nachname ist erforderlich");
+    fields.check(
+        !first_name.is_empty(),
+        "firstName",
+        Text::new("Vorname ist erforderlich", "First name is required"),
+    );
+    fields.check(
+        !last_name.is_empty(),
+        "lastName",
+        Text::new("Nachname ist erforderlich", "Last name is required"),
+    );
     fields.check(is_email(&email), "email", EMAIL_INVALID);
-    fields.check(input.arrival.is_some() || length(input.password) >= 8, "password", "Mindestens 8 Zeichen");
+    fields.check(
+        input.arrival.is_some() || length(input.password) >= 8,
+        "password",
+        Text::new("Mindestens 8 Zeichen", "At least 8 characters"),
+    );
     fields.finish()?;
     let arrival = match input.arrival {
         Some(token) => Some((token, arrivals::waiting(app, token).await?.ok_or_else(arrivals::gone)?)),
@@ -83,7 +98,7 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>, from: From<'_>) -> FormResul
         name => Some(NewTeam::check(name, input.org_slug, ["orgName", "orgSlug"])?),
     };
 
-    let refuse = |kind, message: &str| at("email", Error::new(kind, message));
+    let refuse = |kind, message: Text| at("email", Error::new(kind, message));
     // A dead invitation must not silently turn into a sign-up of one's own.
     let invite = match invite_token {
         None => None,
@@ -91,11 +106,30 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>, from: From<'_>) -> FormResul
             Some(found) => match invites::join_state(app, &found, None).await? {
                 JoinState::Invite(InviteStatus::Pending) => Some(found.invite),
                 JoinState::Full => {
-                    return Err(refuse(Kind::Conflict, "In dieser Organisation sind alle Plätze belegt."));
+                    return Err(refuse(
+                        Kind::Conflict,
+                        Text::new(
+                            "In dieser Organisation sind alle Plätze belegt.",
+                            "All seats of this organisation are taken.",
+                        ),
+                    ));
                 }
-                _ => return Err(refuse(Kind::Conflict, "Die Einladung ist nicht mehr gültig.")),
+                _ => {
+                    return Err(refuse(
+                        Kind::Conflict,
+                        Text::new(
+                            "Die Einladung ist nicht mehr gültig.",
+                            "The invitation is no longer valid.",
+                        ),
+                    ));
+                }
             },
-            None => return Err(refuse(Kind::Conflict, "Die Einladung ist nicht mehr gültig.")),
+            None => {
+                return Err(refuse(
+                    Kind::Conflict,
+                    Text::new("Die Einladung ist nicht mehr gültig.", "The invitation is no longer valid."),
+                ));
+            }
         },
     };
     if let Some(arrival) = into_org {
@@ -106,17 +140,32 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>, from: From<'_>) -> FormResul
     match &invite {
         _ if into_org.is_some() => {}
         None if by_invitation_only(app).await? => {
-            return Err(refuse(Kind::Forbidden, "Registrierung nur mit Einladung möglich."));
+            return Err(refuse(
+                Kind::Forbidden,
+                Text::new("Registrierung nur mit Einladung möglich.", "Signing up needs an invitation."),
+            ));
         }
         Some(invite) if invite.email.as_ref().is_some_and(|to| *to != email) => {
-            return Err(refuse(Kind::Invalid, "Die Einladung gilt für eine andere E-Mail-Adresse."));
+            return Err(refuse(
+                Kind::Invalid,
+                Text::new(
+                    "Die Einladung gilt für eine andere E-Mail-Adresse.",
+                    "The invitation is for another e-mail address.",
+                ),
+            ));
         }
         _ => {}
     }
 
     // Whether an address has an account can only be asked five times.
     if !auth::check_rate_limit(app, &email).await? {
-        return Err(refuse(Kind::TooMany, "Zu viele Versuche. Bitte 15 Minuten warten."));
+        return Err(refuse(
+            Kind::TooMany,
+            Text::new(
+                "Zu viele Versuche. Bitte 15 Minuten warten.",
+                "Too many attempts. Please wait 15 minutes.",
+            ),
+        ));
     }
     let taken: bool = db::query_scalar("select exists (select 1 from users where email = $1)")
         .bind(&email)
@@ -124,7 +173,10 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>, from: From<'_>) -> FormResul
         .await?;
     if taken {
         auth::record_failed_attempt(app, &email).await?;
-        return Err(refuse(Kind::Invalid, "Diese E-Mail ist bereits registriert."));
+        return Err(refuse(
+            Kind::Invalid,
+            Text::new("Diese E-Mail ist bereits registriert.", "This e-mail is registered already."),
+        ));
     }
     if let Some(team) = &team
         && org::is_taken(app, team.slug()).await?
@@ -209,7 +261,7 @@ async fn create_team_account(app: &App, account: NewAccount<'_>, team: &NewTeam)
 
 /// An address for an organisation and why it cannot be had, if so. Without
 /// `slug` a free one is proposed from the name.
-pub async fn check_address(app: &App, name: &str, slug: &str) -> Result<(String, Option<&'static str>)> {
+pub async fn check_address(app: &App, name: &str, slug: &str) -> Result<(String, Option<Text>)> {
     let slug = slug.trim().to_lowercase();
     if !slug.is_empty() {
         let problem = match org::slug_problem(&slug) {
@@ -237,14 +289,21 @@ pub async fn check_address(app: &App, name: &str, slug: &str) -> Result<(String,
 /// afterwards. Returns its id.
 pub async fn create_organization(app: &App, actor: &Actor, name: &str, slug: &str) -> FormResult<String> {
     if by_invitation_only(app).await? && !actor.is_superadmin {
-        return Err(Error::forbidden("Organisationen legt hier nur ein Superadmin an.").into());
+        return Err(Error::forbidden(Text::new(
+            "Organisationen legt hier nur ein Superadmin an.",
+            "Only a superadmin creates organisations here.",
+        ))
+        .into());
     }
     let team = NewTeam::check(name, slug, ["orgName", "orgSlug"])?;
     // Before anything is counted or made.
     may_switch_to(app, &actor.id, "").await?;
     let count = counters::bump(&app.db, &format!("acta:rl:orgs:{}", actor.id), 24 * 60 * 60, None).await?;
     if count > ORGS_PER_DAY && !actor.is_superadmin {
-        let message = "Du hast heute schon mehrere Organisationen angelegt. Bitte versuche es morgen wieder.";
+        let message = Text::new(
+            "Du hast heute schon mehrere Organisationen angelegt. Bitte versuche es morgen wieder.",
+            "You have created several organisations today already. Please try again tomorrow.",
+        );
         return Err(Error::new(Kind::TooMany, message).into());
     }
     let mut tx = app.db.begin().await?;
@@ -386,7 +445,10 @@ mod tests {
 
             // The same address again, however it is written; then another person of that name.
             let again = sign_up(&app, &person("ada.m@example.COM", None)).await.err().unwrap();
-            assert_eq!(again.fields, [("email", "Diese E-Mail ist bereits registriert.".to_owned())]);
+            assert_eq!(
+                (again.fields[0].0, &*again.fields[0].1.de),
+                ("email", "Diese E-Mail ist bereits registriert.")
+            );
             sign_up(&app, &person("ada.m@example.org", None)).await.unwrap();
             let other = load_actor(&app.db, &id_of(&app, "ada.m@example.org").await).await.unwrap().unwrap();
             assert!(other.username.starts_with("ada_m_"), "{}", other.username);
@@ -413,7 +475,7 @@ mod tests {
 
             let late = sign_up(&app, &person("bea@example.com", Some(&link.token))).await.err().unwrap();
             assert_eq!(late.error.kind(), Some(Kind::Conflict));
-            assert_eq!(late.fields[0].1, "Die Einladung ist nicht mehr gültig.");
+            assert_eq!(late.fields[0].1.de, "Die Einladung ist nicht mehr gültig.");
         })
         .await;
     }

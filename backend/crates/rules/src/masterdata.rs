@@ -8,6 +8,8 @@ use serde_json::{Map, Value};
 
 use crate::agent::text::{cut, is_space, trim, utf16_len};
 use crate::agent::{AgentReason, AgentRuleError, named};
+use crate::i18n::Text;
+use crate::text;
 
 /// Characters, but for `budget_hours`.
 #[derive(Clone, Copy, Debug)]
@@ -53,19 +55,23 @@ pub const DEFAULT_ACTIVITY_COLOR: &str = "#2B6CB0";
 
 type Checked<T> = Result<T, AgentRuleError>;
 
-fn invalid(field: &str, message: impl Into<String>) -> AgentRuleError {
+fn invalid(field: &str, message: Text) -> AgentRuleError {
     AgentRuleError::new(AgentReason::Invalid, message).with("field", field)
 }
 
 /// Trimmed text within its limits.
-pub fn clean_text(value: &str, field: &str, label: &str, min: usize, max: usize) -> Checked<String> {
+pub fn clean_text(value: &str, field: &str, label: &Text, min: usize, max: usize) -> Checked<String> {
     let text = trim(value);
     let length = utf16_len(text);
     if length < min {
-        return Err(invalid(field, format!("{label} fehlt.")));
+        return Err(invalid(field, label.within(|l| format!("{l} fehlt."), |l| format!("{l} is missing."))));
     }
     if length > max {
-        return Err(invalid(field, format!("{label} darf höchstens {max} Zeichen haben.")));
+        let message = label.within(
+            |label| format!("{label} darf höchstens {max} Zeichen haben."),
+            |label| format!("{label} can have {max} characters at most."),
+        );
+        return Err(invalid(field, message));
     }
     Ok(text.to_owned())
 }
@@ -78,21 +84,32 @@ pub fn is_color(value: &str) -> bool {
 pub fn check_color(value: &str, field: &str) -> Checked<String> {
     let color = trim(value);
     if !is_color(color) {
-        return Err(invalid(field, "Die Farbe muss die Form #RRGGBB haben."));
+        return Err(invalid(
+            field,
+            Text::new("Die Farbe muss die Form #RRGGBB haben.", "The colour must have the form #RRGGBB."),
+        ));
     }
     Ok(color.to_owned())
 }
 
 pub fn check_status(value: &str) -> Checked<ProjectStatus> {
-    ProjectStatus::parse(value).ok_or_else(|| invalid("status", format!("Unbekannter Status „{value}“.")))
+    ProjectStatus::parse(value)
+        .ok_or_else(|| invalid("status", text!("Unbekannter Status „{value}“.", "Unknown status “{value}”.")))
 }
 
 pub fn check_budget(value: f64) -> Checked<f64> {
     if !value.is_finite() || value < 0.0 {
-        return Err(invalid("budgetHours", "Das Budget muss eine Zahl ab 0 sein."));
+        return Err(invalid(
+            "budgetHours",
+            Text::new("Das Budget muss eine Zahl ab 0 sein.", "The budget must be a number from 0."),
+        ));
     }
     if value > LIMITS.budget_hours {
-        let message = format!("Das Budget darf höchstens {} Stunden sein.", LIMITS.budget_hours);
+        let message = text!(
+            "Das Budget darf höchstens {} Stunden sein.",
+            "The budget can be {} hours at most.",
+            LIMITS.budget_hours
+        );
         return Err(invalid("budgetHours", message));
     }
     Ok(value)
@@ -159,19 +176,21 @@ pub fn customer_fields(
     input: &CustomerInput<'_>,
 ) -> Checked<CustomerFields> {
     let name = match (input.name, current) {
-        (Some(name), _) => clean_text(name, "name", "Der Name", 1, LIMITS.name)?,
+        (Some(name), _) => clean_text(name, "name", &Text::new("Der Name", "The name"), 1, LIMITS.name)?,
         (None, Some(current)) => current.name.clone(),
-        (None, None) => return Err(invalid("name", "Der Name fehlt.")),
+        (None, None) => return Err(invalid("name", Text::new("Der Name fehlt.", "The name is missing."))),
     };
     let mut short_name = match input.short_name {
-        Some(short) => clean_text(short, "shortName", "Das Kürzel", 0, LIMITS.short_name)?,
+        Some(short) => {
+            clean_text(short, "shortName", &Text::new("Das Kürzel", "The short name"), 0, LIMITS.short_name)?
+        }
         None => current.map(|c| c.short_name.clone()).unwrap_or_default(),
     };
     if short_name.is_empty() {
         short_name = derive_short_name(&name);
     }
     let city = match input.city {
-        Some(city) => clean_text(city, "city", "Der Ort", 0, LIMITS.city)?,
+        Some(city) => clean_text(city, "city", &Text::new("Der Ort", "The city"), 0, LIMITS.city)?,
         None => current.map(|c| c.city.clone()).unwrap_or_default(),
     };
     let color = color_or(input.color, current.map(|c| c.color.as_str()), DEFAULT_CUSTOMER_COLOR)?;
@@ -210,9 +229,11 @@ pub struct ProjectFields {
 /// the organisation elsewhere).
 pub fn project_fields(current: Option<&ProjectFields>, input: &ProjectInput<'_>) -> Checked<ProjectFields> {
     let title = match (input.title, current) {
-        (Some(title), _) => clean_text(title, "title", "Der Titel", 1, LIMITS.title)?,
+        (Some(title), _) => {
+            clean_text(title, "title", &Text::new("Der Titel", "The title"), 1, LIMITS.title)?
+        }
         (None, Some(current)) => current.title.clone(),
-        (None, None) => return Err(invalid("title", "Der Titel fehlt.")),
+        (None, None) => return Err(invalid("title", Text::new("Der Titel fehlt.", "The title is missing."))),
     };
     Ok(ProjectFields {
         title,
@@ -234,7 +255,13 @@ pub fn project_fields(current: Option<&ProjectFields>, input: &ProjectInput<'_>)
             None => current.and_then(|c| c.lead.clone()),
         },
         description: match input.description {
-            Some(text) => clean_text(text, "description", "Die Beschreibung", 0, LIMITS.description)?,
+            Some(text) => clean_text(
+                text,
+                "description",
+                &Text::new("Die Beschreibung", "The description"),
+                0,
+                LIMITS.description,
+            )?,
             None => current.map(|c| c.description.clone()).unwrap_or_default(),
         },
     })
@@ -259,9 +286,11 @@ pub fn activity_fields(
     input: &ActivityInput<'_>,
 ) -> Checked<ActivityFields> {
     let name = match (input.name, current) {
-        (Some(name), _) => clean_text(name, "name", "Der Name", 1, LIMITS.activity_name)?,
+        (Some(name), _) => {
+            clean_text(name, "name", &Text::new("Der Name", "The name"), 1, LIMITS.activity_name)?
+        }
         (None, Some(current)) => current.name.clone(),
-        (None, None) => return Err(invalid("name", "Der Name fehlt.")),
+        (None, None) => return Err(invalid("name", Text::new("Der Name fehlt.", "The name is missing."))),
     };
     let color = color_or(input.color, current.map(|c| c.color.as_str()), DEFAULT_ACTIVITY_COLOR)?;
     Ok(ActivityFields { name, color, icon: current.and_then(|c| c.icon.clone()) })
@@ -383,7 +412,7 @@ mod tests {
         assert_eq!(refused(project(ProjectInput { budget_hours: Some(-1.0), ..p })), "budgetHours");
         assert_eq!(refused(project(ProjectInput { budget_hours: Some(f64::INFINITY), ..p })), "budgetHours");
         assert_eq!(
-            check_budget(1_000_000.5).unwrap_err().message,
+            check_budget(1_000_000.5).unwrap_err().message.de,
             "Das Budget darf höchstens 1000000 Stunden sein."
         );
         assert_eq!(refused(project(ProjectInput { description: Some(&long), ..p })), "description");

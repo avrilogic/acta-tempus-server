@@ -6,6 +6,7 @@
 use acta_platform::db::{self, Connection, Json};
 use acta_platform::{App, Result, now_ms};
 use acta_rules::agent::{AgentReason, AgentRuleError};
+use acta_rules::text;
 use serde_json::{Value, json};
 
 pub const DAY_MS: i64 = 24 * 60 * 60 * 1000;
@@ -40,7 +41,10 @@ pub async fn once(
     }
     let limit = app.config.mcp_writes_per_day;
     if writes >= limit {
-        let message = format!("Höchstens {limit} Schreibvorgänge je Schlüssel in 24 Stunden.");
+        let message = text!(
+            "Höchstens {limit} Schreibvorgänge je Schlüssel in 24 Stunden.",
+            "{limit} writes per key in 24 hours at most."
+        );
         return Err(AgentRuleError::new(AgentReason::Limit, message).with("limit", limit).into());
     }
     db::query("delete from mcp_requests where key_id = $1 and created_at < $2")

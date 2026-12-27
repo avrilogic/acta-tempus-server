@@ -9,6 +9,7 @@ use acta_platform::platform_settings::{
     upload_policy,
 };
 use acta_platform::{Actor, App, Error, Result, now_ms};
+use acta_rules::i18n::Text;
 use acta_rules::notifications::NotificationType;
 use acta_rules::permissions::Role;
 use futures::future::BoxFuture;
@@ -26,14 +27,19 @@ use crate::org::{NewTeam, is_personal_org, org_name, slug_problem, slug_taken};
 use crate::people::{AccountForm, USER_ID_MISSING, account_of};
 use crate::seats::{Seats, seats};
 
-const NEEDS_ORG_OR_PLATFORM: &str =
-    "Ohne Organisation braucht das Konto die Superadmin-Rolle — sonst hätte es keine Rechte.";
-const PERSONAL: &str = "Personal-Workspaces können keine Team-Mitglieder aufnehmen.";
-const ID_MISSING: &str = "ID fehlt.";
-const USER_NOT_FOUND: &str = "Nutzer nicht gefunden.";
-const NO_MEMBER: &str = "Kein Mitglied.";
+const NEEDS_ORG_OR_PLATFORM: Text = Text::new(
+    "Ohne Organisation braucht das Konto die Superadmin-Rolle — sonst hätte es keine Rechte.",
+    "Without an organisation the account needs the superadmin role — otherwise it would have no rights.",
+);
+const PERSONAL: Text = Text::new(
+    "Personal-Workspaces können keine Team-Mitglieder aufnehmen.",
+    "Personal workspaces cannot take in team members.",
+);
+const ID_MISSING: Text = Text::new("ID fehlt.", "ID missing.");
+const USER_NOT_FOUND: Text = Text::new("Nutzer nicht gefunden.", "User not found.");
+const NO_MEMBER: Text = Text::new("Kein Mitglied.", "Not a member.");
 const ORG_SEATS: std::ops::RangeInclusive<i32> = 0..=100_000;
-const SEATS_RANGE: &str = "0 bis 100.000 Plätze";
+const SEATS_RANGE: Text = Text::new("0 bis 100.000 Plätze", "0 to 100,000 seats");
 
 // ── Overview ────────────────────────────────────────────────────────────────
 
@@ -160,7 +166,10 @@ pub async fn set_superadmin(app: &App, user_id: &str, grant: bool) -> Result<()>
     .await?;
     let member = member.ok_or_else(|| Error::not_found(USER_NOT_FOUND))?;
     if !grant && !others {
-        return Err(Error::conflict("Der letzte Superadmin kann die Rolle nicht abgeben."));
+        return Err(Error::conflict(Text::new(
+            "Der letzte Superadmin kann die Rolle nicht abgeben.",
+            "The last superadmin cannot give up the role.",
+        )));
     }
     if !grant && !member {
         return Err(Error::conflict(NEEDS_ORG_OR_PLATFORM));
@@ -191,12 +200,18 @@ pub async fn lock_user(app: &App, actor: &Actor, user_id: &str) -> Result<()> {
         return Err(Error::invalid(ID_MISSING));
     }
     if user_id == actor.id {
-        return Err(Error::invalid("Du kannst dich nicht selbst sperren."));
+        return Err(Error::invalid(Text::new(
+            "Du kannst dich nicht selbst sperren.",
+            "You cannot lock yourself.",
+        )));
     }
     match lock_account(app, user_id).await? {
         Locked::Done => Ok(()),
         Locked::NotFound => Err(Error::not_found(USER_NOT_FOUND)),
-        Locked::LastAdmin => Err(Error::conflict("Der letzte Superadmin kann nicht gesperrt werden.")),
+        Locked::LastAdmin => Err(Error::conflict(Text::new(
+            "Der letzte Superadmin kann nicht gesperrt werden.",
+            "The last superadmin cannot be locked.",
+        ))),
     }
 }
 
@@ -212,7 +227,10 @@ pub async fn remove_user(app: &App, actor: &Actor, user_id: &str) -> Result<()> 
         return Err(Error::invalid(ID_MISSING));
     }
     if user_id == actor.id {
-        return Err(Error::invalid("Du kannst dich nicht selbst löschen."));
+        return Err(Error::invalid(Text::new(
+            "Du kannst dich nicht selbst löschen.",
+            "You cannot delete yourself.",
+        )));
     }
     let last_admin: bool = db::query_scalar(
         "select exists(select 1 from users where id = $1 and is_superadmin)
@@ -222,7 +240,10 @@ pub async fn remove_user(app: &App, actor: &Actor, user_id: &str) -> Result<()> 
     .fetch_one(&app.db)
     .await?;
     if last_admin {
-        return Err(Error::conflict("Der letzte Superadmin kann nicht gelöscht werden."));
+        return Err(Error::conflict(Text::new(
+            "Der letzte Superadmin kann nicht gelöscht werden.",
+            "The last superadmin cannot be deleted.",
+        )));
     }
     if delete_user(app, user_id).await? { Ok(()) } else { Err(Error::conflict(USER_HAS_BOOKINGS)) }
 }
@@ -254,7 +275,7 @@ pub async fn create_org(
 pub async fn update_org(app: &App, org_id: &str, name: &str, slug: &str) -> FormResult<()> {
     let (name, slug) = (name.trim(), slug.trim());
     if org_id.is_empty() || name.is_empty() || slug.is_empty() {
-        return Err(Error::invalid("Fehlende Felder.").into());
+        return Err(Error::invalid(Text::new("Fehlende Felder.", "Fields missing.")).into());
     }
     if let Some(problem) = slug_problem(slug) {
         return Err(at("slug", Error::invalid(problem)));
@@ -293,7 +314,9 @@ pub async fn org_page(app: &App, org_id: &str) -> Result<OrgPage> {
         .bind(org_id)
         .fetch_optional(&app.db)
         .await?;
-        org.ok_or_else(|| Error::not_found("Organisation nicht gefunden"))
+        org.ok_or_else(|| {
+            Error::not_found(Text::new("Organisation nicht gefunden", "Organisation not found"))
+        })
     };
     let org = org.await?;
     let (members, uploads, seats) =
@@ -313,11 +336,14 @@ pub async fn add_org_member(
     }
     let (email, role) = (form.email(), team_role(role));
     if email.is_empty() {
-        return Err(Error::invalid("E-Mail ist erforderlich."));
+        return Err(Error::invalid(Text::new("E-Mail ist erforderlich.", "E-mail is required.")));
     }
     let Some(user_id) = account_of(app, &email).await? else {
         if !form.complete() {
-            let message = "Kein Konto mit dieser E-Mail — für ein neues Konto alle Felder ausfüllen.";
+            let message = Text::new(
+                "Kein Konto mit dieser E-Mail — für ein neues Konto alle Felder ausfüllen.",
+                "There is no account with this e-mail — fill in all fields for a new one.",
+            );
             return Err(Error::invalid(message));
         }
         form.create(app, false, Some((org_id, role)), None).await?;
@@ -327,7 +353,10 @@ pub async fn add_org_member(
     let created = add_membership(&mut tx, &user_id, org_id, role, false).await?;
     tx.commit().await?;
     if !created {
-        return Err(Error::conflict("Das Konto ist bereits Mitglied."));
+        return Err(Error::conflict(Text::new(
+            "Das Konto ist bereits Mitglied.",
+            "The account is a member already.",
+        )));
     }
     let data = json!({ "org": org_name(app, org_id).await?, "role": role.as_str() });
     let options = NotifyOptions { org_id: Some(org_id), ..Default::default() };
@@ -427,8 +456,16 @@ pub async fn settings_page(app: &App) -> Result<SettingsPage> {
 pub async fn update_settings(app: &App, settings: &PlatformSettings) -> FormResult<()> {
     let mut fields = Fields::default();
     let max_mb = 1..=UPLOAD_MAX_MB_LIMIT;
-    fields.check(max_mb.contains(&settings.upload_max_mb), "uploadMaxMb", "1 bis 100 MB");
-    fields.check((0..=1_000_000).contains(&settings.org_quota_mb), "orgQuotaMb", "0 bis 1.000.000 MB");
+    fields.check(
+        max_mb.contains(&settings.upload_max_mb),
+        "uploadMaxMb",
+        Text::new("1 bis 100 MB", "1 to 100 MB"),
+    );
+    fields.check(
+        (0..=1_000_000).contains(&settings.org_quota_mb),
+        "orgQuotaMb",
+        Text::new("0 bis 1.000.000 MB", "0 to 1,000,000 MB"),
+    );
     fields.check(ORG_SEATS.contains(&settings.org_seats), "orgSeats", SEATS_RANGE);
     fields.finish()?;
     Ok(set_platform_settings(app, settings).await?)

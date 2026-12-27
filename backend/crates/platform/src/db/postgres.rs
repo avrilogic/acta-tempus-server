@@ -4,6 +4,7 @@
 
 use std::time::Duration;
 
+use acta_rules::i18n::Text;
 use sqlx::migrate::{Migrate, Migrator};
 use sqlx::postgres::{PgConnectOptions, PgListener, PgPoolOptions};
 use sqlx::{Connection, PgConnection, PgPool};
@@ -11,7 +12,7 @@ use sqlx::{Connection, PgConnection, PgPool};
 use crate::{Error, Result};
 
 pub(super) fn options(url: &str) -> Result<PgConnectOptions> {
-    url.parse().map_err(|_| Error::invalid("DATABASE_URL is not a PostgreSQL address"))
+    url.parse().map_err(|_| Error::invalid(Text::same("DATABASE_URL is not a PostgreSQL address")))
 }
 
 /// The pool; it connects with the first query, so a start does not depend on

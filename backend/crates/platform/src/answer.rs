@@ -9,6 +9,7 @@ use http::{HeaderMap, StatusCode, header};
 use serde_json::json;
 
 use crate::Error;
+use crate::language::{say, spoken};
 
 pub struct Refusal(pub Error);
 
@@ -28,7 +29,7 @@ impl IntoResponse for Refusal {
             Error::Refusal { kind, message } => {
                 let status = StatusCode::from_u16(kind.status()).unwrap_or(StatusCode::BAD_REQUEST);
                 let message =
-                    if message.is_empty() { format!("Error: {}", status.as_u16()) } else { message };
+                    if message.is_empty() { format!("Error: {}", status.as_u16()) } else { say(&message) };
                 (status, message)
             }
             Error::Fault(e) => {
@@ -57,9 +58,9 @@ pub async fn refusals(request: Request, next: Next) -> Response {
 
 fn error_page(status: StatusCode, message: &str) -> String {
     let message = message.replace('&', "&amp;").replace('<', "&lt;");
-    let status = status.as_u16();
+    let (status, lang) = (status.as_u16(), spoken().as_str());
     format!(
-        "<!doctype html>\n<html lang=\"de\">\n<head>\n<meta charset=\"utf-8\" />\n<title>{message}</title>\n\
+        "<!doctype html>\n<html lang=\"{lang}\">\n<head>\n<meta charset=\"utf-8\" />\n<title>{message}</title>\n\
          <style>\nbody {{ color-scheme: light dark; font-family: system-ui, sans-serif; display: flex; \
          align-items: center; justify-content: center; gap: 1rem; height: 100vh; margin: 0 }}\n\
          span {{ font-weight: 200; font-size: 3rem }}\nh1 {{ font-weight: 400; font-size: 1em }}\n</style>\n\

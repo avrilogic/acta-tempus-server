@@ -9,7 +9,9 @@ use acta_platform::db::{self, AssertSqlSafe, Connection, FromRow, Json};
 use acta_platform::ids::new_id;
 use acta_platform::{Actor, App, Error, Result, now_ms};
 use acta_rules::agent::text::{trim, utf16_len};
+use acta_rules::i18n::Text;
 use acta_rules::permissions::{Ability, Role, Standing, can};
+use acta_rules::text;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde::{Deserialize, Serialize};
@@ -353,7 +355,10 @@ pub async fn list_keys(app: &App, me: &Actor) -> Result<Vec<KeyListItem>> {
 fn clean_name(name: &str) -> Result<String> {
     let value = trim(name);
     if !(1..=60).contains(&utf16_len(value)) {
-        return Err(Error::invalid("Der Name braucht 1 bis 60 Zeichen."));
+        return Err(Error::invalid(Text::new(
+            "Der Name braucht 1 bis 60 Zeichen.",
+            "The name needs 1 to 60 characters.",
+        )));
     }
     Ok(value.to_owned())
 }
@@ -364,17 +369,25 @@ fn clean_name(name: &str) -> Result<String> {
 fn check_window(days: Option<i32>, option: &OrgOption) -> Result<(i32, bool)> {
     let Some(days) = days else {
         if !option.unlimited_allowed {
-            return Err(Error::invalid(
+            return Err(Error::invalid(Text::new(
                 "Ein unbegrenztes Schreibfenster gibt es nur in der persönlichen Organisation.",
-            ));
+                "Only the personal organisation has an unlimited write window.",
+            )));
         }
         return Ok((PERSONAL_CEILING, true));
     };
     if !(0..=PERSONAL_CEILING).contains(&days) {
-        return Err(Error::invalid("Das Schreibfenster muss zwischen 0 und 90 Tagen liegen."));
+        return Err(Error::invalid(Text::new(
+            "Das Schreibfenster muss zwischen 0 und 90 Tagen liegen.",
+            "The write window must be between 0 and 90 days.",
+        )));
     }
     if days > option.ceiling {
-        return Err(Error::invalid(format!("Deine Organisation erlaubt höchstens {} Tage.", option.ceiling)));
+        return Err(Error::invalid(text!(
+            "Deine Organisation erlaubt höchstens {} Tage.",
+            "Your organisation allows {} days at most.",
+            option.ceiling
+        )));
     }
     Ok((days, false))
 }
@@ -382,7 +395,10 @@ fn check_window(days: Option<i32>, option: &OrgOption) -> Result<(i32, bool)> {
 /// "Stammdaten" only where the person manages master data (specs/015 R2).
 fn check_scopes(scopes: &[ApiKeyScope], option: &OrgOption) -> Result<Json<Vec<&'static str>>> {
     if scopes.contains(&ApiKeyScope::Masterdata) && !option.masterdata_allowed {
-        return Err(Error::forbidden("Stammdaten darfst du in dieser Organisation nicht verwalten."));
+        return Err(Error::forbidden(Text::new(
+            "Stammdaten darfst du in dieser Organisation nicht verwalten.",
+            "You may not manage master data in this organisation.",
+        )));
     }
     let names: Vec<&str> = scopes.iter().map(|s| s.as_str()).collect();
     Ok(Json(normalize_scopes(&names).into_iter().map(ApiKeyScope::as_str).collect()))
@@ -432,12 +448,14 @@ pub(crate) async fn approve(
     window: impl FnOnce(&OrgOption) -> Result<(i32, bool)>,
 ) -> Result<Approved> {
     let options = key_options(app, me).await?;
-    let option = options
-        .iter()
-        .find(|o| o.id == org_id)
-        .ok_or_else(|| Error::not_found("Organisation nicht gefunden."))?;
+    let option = options.iter().find(|o| o.id == org_id).ok_or_else(|| {
+        Error::not_found(Text::new("Organisation nicht gefunden.", "Organisation not found."))
+    })?;
     if !option.allowed {
-        return Err(Error::forbidden("Agent-Zugriff ist in dieser Organisation ausgeschaltet."));
+        return Err(Error::forbidden(Text::new(
+            "Agent-Zugriff ist in dieser Organisation ausgeschaltet.",
+            "Agent access is turned off in this organisation.",
+        )));
     }
     let name = clean_name(name)?;
     let (days, unlimited) = window(option)?;
@@ -454,8 +472,9 @@ pub(crate) async fn has_room(db: &mut Connection, user_id: &str) -> Result<()> {
     .fetch_one(db)
     .await?;
     if active >= MAX_ACTIVE_KEYS {
-        return Err(Error::conflict(format!(
-            "Höchstens {MAX_ACTIVE_KEYS} Verbindungen und Schlüssel; trenne zuerst eine alte."
+        return Err(Error::conflict(text!(
+            "Höchstens {MAX_ACTIVE_KEYS} Verbindungen und Schlüssel; trenne zuerst eine alte.",
+            "{MAX_ACTIVE_KEYS} connections and keys at most; disconnect an old one first."
         )));
     }
     Ok(())
@@ -499,7 +518,7 @@ pub(crate) async fn make_key(
 
 pub async fn create_key(app: &App, me: &Actor, input: &NewKey) -> Result<CreatedKey> {
     if !EXPIRY_DAYS.contains(&input.expires_in_days) {
-        return Err(Error::invalid("Ungültige Laufzeit."));
+        return Err(Error::invalid(Text::new("Ungültige Laufzeit.", "Invalid lifetime.")));
     }
     let approved = approve(app, me, &input.name, &input.org_id, &input.scopes, |option| {
         check_window(input.write_window_days, option)
@@ -519,7 +538,7 @@ async fn own_key(app: &App, me: &Actor, id: &str) -> Result<KeyRow> {
         .bind(&me.only_org)
         .fetch_optional(&app.db)
         .await?
-        .ok_or_else(|| Error::not_found("Schlüssel nicht gefunden."))
+        .ok_or_else(|| Error::not_found(Text::new("Schlüssel nicht gefunden.", "Key not found.")))
 }
 
 /// What is `None` stays.
@@ -534,7 +553,7 @@ pub struct KeyPatch {
 pub async fn update_key(app: &App, me: &Actor, id: &str, patch: &KeyPatch) -> Result<()> {
     let key = own_key(app, me, id).await?;
     if key.revoked_at.is_some() {
-        return Err(Error::conflict("Der Schlüssel ist widerrufen."));
+        return Err(Error::conflict(Text::new("Der Schlüssel ist widerrufen.", "The key is revoked.")));
     }
     let name = patch.name.as_deref().map(clean_name).transpose()?;
     let (mut scopes, mut window) = (None, None);

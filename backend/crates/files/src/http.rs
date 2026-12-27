@@ -3,15 +3,14 @@
 
 use acta_agents::agent_reports::{self, report_screenshot, send_person_report};
 use acta_platform::answer::{Refusal, refusals};
-use acta_platform::cookies;
-use acta_platform::db;
+use acta_platform::language::{say, spoken};
 use acta_platform::platform_settings::{get_platform_settings, upload_policy, upload_refusal};
 use acta_platform::storage::{Object, document_key, screenshot_key};
 use acta_platform::{Actor, App, Error, Result};
 use acta_rules::agent::AgentReason;
 use acta_rules::agent::report::{PersonReportInput, REPORT_LIMITS, image_type};
 use acta_rules::agent::text::trim;
-use acta_rules::i18n::{AppLocale, LOCALE_COOKIE, LocaleSources, resolve_locale, t};
+use acta_rules::i18n::{Text, t};
 use acta_rules::permissions::Ability;
 use axum::body::Body;
 use axum::extract::{DefaultBodyLimit, FromRequestParts, Path, Query, Request, State};
@@ -67,13 +66,13 @@ impl<S: Sync> FromRequestParts<S> for Me {
 
     async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, Refusal> {
         let actor = parts.extensions.get::<Actor>().cloned();
-        Ok(Self(actor.ok_or_else(|| Error::unauthenticated("Unauthorized"))?))
+        Ok(Self(actor.ok_or_else(|| Error::unauthenticated(Text::same("Unauthorized")))?))
     }
 }
 
 /// The active organisation, with the text these addresses refuse with.
 fn org(user: &Actor) -> Result<&str> {
-    user.org_id.as_deref().ok_or_else(|| Error::forbidden("Forbidden"))
+    user.org_id.as_deref().ok_or_else(|| Error::forbidden(Text::same("Forbidden")))
 }
 
 fn stream(object: Object, mut headers: HeaderMap) -> Response {
@@ -124,7 +123,11 @@ async fn upload_document(State(app): State<App>, Me(user): Me, request: Request)
         let mime_type = clean_mime_type(&file.content_type);
         (NewDocument { filename, mime_type, data: file.data, key_id: None }, file.size)
     } else {
-        return Err(Error::invalid("file oder textContent fehlt").into());
+        return Err(Error::invalid(Text::new(
+            "file oder textContent fehlt",
+            "file or textContent is missing",
+        ))
+        .into());
     };
     check_upload(&app, org_id, size).await?;
     let doc = to_the_end(async move { documents::create(&app, &user, target, new).await }).await?;
@@ -160,7 +163,7 @@ async fn download_document(
 ) -> Answer {
     let doc = document_for(&app, &id, &user, Mode::Read).await?;
     let object = app.storage.get(&document_key(&doc.id)).await?;
-    let object = object.ok_or_else(|| Error::not_found("File not found"))?;
+    let object = object.ok_or_else(|| Error::not_found(Text::same("File not found")))?;
     let download = params.iter().any(|(name, _)| name == "download");
     let headers = download_headers(&doc.filename, &doc.mime_type, object.len, download)?;
     Ok(stream(object, headers))
@@ -200,14 +203,14 @@ fn file_of(form: &mut Form) -> Result<Part> {
     if form.text("file").is_some_and(|text| !text.is_empty()) {
         return Err(Error::fault("the field \"file\" is no file"));
     }
-    form.take_file("file").ok_or_else(|| Error::invalid("file required"))
+    form.take_file("file").ok_or_else(|| Error::invalid(Text::same("file required")))
 }
 
 async fn download_screenshot(State(app): State<App>, Me(user): Me, Path(id): Path<String>) -> Answer {
     require_screenshots(&app, org(&user)?).await?;
     let row = screenshot_for(&app, &id, &user, Mode::Read).await?;
     let object = app.storage.get(&screenshot_key(&row.id)).await?;
-    let object = object.ok_or_else(|| Error::not_found("File not found"))?;
+    let object = object.ok_or_else(|| Error::not_found(Text::same("File not found")))?;
     Ok(stream(
         object,
         headers([(header::CONTENT_TYPE, "image/jpeg"), (header::CACHE_CONTROL, "private, max-age=86400")]),
@@ -235,7 +238,7 @@ async fn download_door_logo(State(app): State<App>, Path(slug): Path<String>) ->
 
 async fn upload_logo(State(app): State<App>, Me(user): Me, request: Request) -> Answer {
     if !user.can(Ability::SettingsManage) {
-        return Err(Error::forbidden("Forbidden").into());
+        return Err(Error::forbidden(Text::same("Forbidden")).into());
     }
     let mut form = Form::read(request, &[("file", logo::MAX_BYTES)]).await?;
     let file = file_of(&mut form)?;
@@ -251,9 +254,9 @@ async fn upload_logo(State(app): State<App>, Me(user): Me, request: Request) -> 
 /// from the form. Refusals answer JSON with a message in the person's language.
 async fn send_report(State(app): State<App>, Me(user): Me, request: Request) -> Answer {
     if !get_platform_settings(&app).await?.person_reports_enabled {
-        return Err(Error::not_found("Not found").into());
+        return Err(Error::not_found(Text::same("Not found")).into());
     }
-    let locale = locale_of(&app, &user, request.headers()).await?;
+    let locale = spoken();
     let browser =
         request.headers().get(header::USER_AGENT).map(|v| String::from_utf8_lossy(v.as_bytes()).into_owned());
     let refuse = |status: StatusCode, reason: &str, message: String, detail: Map<String, Value>| {
@@ -263,7 +266,7 @@ async fn send_report(State(app): State<App>, Me(user): Me, request: Request) -> 
         }
         Ok((status, Json(body)).into_response())
     };
-    let say = |key| t(locale, key, &[]);
+    let text = |key| t(locale, key, &[]);
 
     let fields = [
         ("kind", TEXT),
@@ -273,16 +276,16 @@ async fn send_report(State(app): State<App>, Me(user): Me, request: Request) -> 
         ("screenshot", REPORT_LIMITS.screenshot),
     ];
     let Ok(mut form) = Form::read(request, &fields).await else {
-        return refuse(StatusCode::BAD_REQUEST, "invalid", say("report.failed"), Map::new());
+        return refuse(StatusCode::BAD_REQUEST, "invalid", text("report.failed"), Map::new());
     };
     let mut screenshot = None;
     if let Some(file) = form.take_file("screenshot").filter(|file| file.size > 0) {
         if file.size > REPORT_LIMITS.screenshot {
             let max = Map::from_iter([("max".to_owned(), REPORT_LIMITS.screenshot.into())]);
-            return refuse(StatusCode::PAYLOAD_TOO_LARGE, "tooLarge", say("report.tooLarge"), max);
+            return refuse(StatusCode::PAYLOAD_TOO_LARGE, "tooLarge", text("report.tooLarge"), max);
         }
         let Some(r#type) = image_type(&file.data) else {
-            return refuse(StatusCode::BAD_REQUEST, "invalid", say("report.badType"), Map::new());
+            return refuse(StatusCode::BAD_REQUEST, "invalid", text("report.badType"), Map::new());
         };
         screenshot = Some(agent_reports::Screenshot { bytes: file.data, r#type });
     }
@@ -302,26 +305,11 @@ async fn send_report(State(app): State<App>, Me(user): Me, request: Request) -> 
             Some(broken) => {
                 let limit = broken.reason == AgentReason::Limit;
                 let status = if limit { StatusCode::TOO_MANY_REQUESTS } else { StatusCode::BAD_REQUEST };
-                refuse(status, broken.reason.as_str(), broken.message.clone(), broken.detail.clone())
+                refuse(status, broken.reason.as_str(), say(&broken.message), *broken.detail.clone())
             }
             None => Err(e.into()),
         },
     }
-}
-
-/// The language of a request (`locals.locale`).
-async fn locale_of(app: &App, user: &Actor, headers: &HeaderMap) -> Result<AppLocale> {
-    let org_default: Option<(String,)> =
-        db::query_as("select default_locale from organizations where id = $1")
-            .bind(&user.org_id)
-            .fetch_optional(&app.db)
-            .await?;
-    Ok(resolve_locale(LocaleSources {
-        user: user.locale.as_deref(),
-        cookie: cookies::get(headers, LOCALE_COOKIE),
-        accept_language: headers.get(header::ACCEPT_LANGUAGE).and_then(|v| v.to_str().ok()),
-        org_default: org_default.as_ref().map(|(locale,)| locale.as_str()),
-    }))
 }
 
 /// For superadmins and the person who sent it; anyone else learns nothing
@@ -331,7 +319,7 @@ async fn download_report_screenshot(State(app): State<App>, Me(user): Me, Path(i
     let shot = report_screenshot(&app, &id).await?;
     let shot = shot
         .filter(|s| s.user_id.as_ref() == Some(&user.id) || user.can(Ability::AdminAccess))
-        .ok_or_else(|| Error::not_found("Not found"))?;
+        .ok_or_else(|| Error::not_found(Text::same("Not found")))?;
     let mut headers = headers([
         (header::CONTENT_DISPOSITION, "inline"),
         (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),

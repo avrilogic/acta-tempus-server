@@ -3,9 +3,10 @@
 use acta_accounts::onboarding::{mark_onboarding_complete, needs_onboarding};
 use acta_platform::db;
 use acta_platform::{Actor, App, Error, Result};
+use acta_rules::i18n::Text;
 use acta_rules::permissions::Ability;
 
-const DONE: &str = "Onboarding bereits abgeschlossen";
+const DONE: Text = Text::new("Onboarding bereits abgeschlossen", "Onboarding is completed already");
 
 async fn require_open(app: &App, me: &Actor) -> Result<()> {
     let completed: Option<i64> = db::query_scalar("select onboarding_completed_at from users where id = $1")
@@ -17,13 +18,16 @@ async fn require_open(app: &App, me: &Actor) -> Result<()> {
 
 pub async fn save_worktime(app: &App, me: &Actor, weekly_hours: f64, work_days: &[i32]) -> Result<()> {
     if weekly_hours.is_nan() || weekly_hours < 1.0 {
-        return Err(Error::invalid("Mindestens 1 Stunde"));
+        return Err(Error::invalid(Text::new("Mindestens 1 Stunde", "At least 1 hour")));
     }
     if weekly_hours > 168.0 {
-        return Err(Error::invalid("Maximal 168 Stunden"));
+        return Err(Error::invalid(Text::new("Maximal 168 Stunden", "168 hours at most")));
     }
     if work_days.is_empty() || work_days.iter().any(|d| !(1..=7).contains(d)) {
-        return Err(Error::invalid("Bitte mindestens einen Arbeitstag wählen"));
+        return Err(Error::invalid(Text::new(
+            "Bitte mindestens einen Arbeitstag wählen",
+            "Please select at least one working day",
+        )));
     }
     require_open(app, me).await?;
     me.require(Ability::SettingsManage)?;
@@ -92,7 +96,7 @@ mod tests {
 
             finish(&app, &p.admin).await.unwrap();
             let again = finish(&app, &p.admin).await.unwrap_err();
-            assert_eq!((again.kind(), again.to_string().as_str()), (Some(Kind::Forbidden), DONE));
+            assert_eq!((again.kind(), again.to_string().as_str()), (Some(Kind::Forbidden), &*DONE.de));
             assert_eq!(finish(&app, &p.member).await.unwrap_err().kind(), Some(Kind::Forbidden));
         })
         .await;

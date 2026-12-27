@@ -7,6 +7,7 @@ use std::process::{Command, Stdio};
 
 use acta_platform::config::Config;
 use acta_platform::{Error, Result, db};
+use acta_rules::i18n::Text;
 use tokio::runtime::Runtime;
 
 use crate::commands::log_to_files;
@@ -36,7 +37,7 @@ fn start() -> Result<()> {
     let runtime = Runtime::new()?;
     match runtime.block_on(who_answers(config.port)) {
         Answers::ActaTempus => return open(&address),
-        Answers::AnotherProgram => return Err(Error::invalid(port_taken(config.port))),
+        Answers::AnotherProgram => return Err(Error::invalid(Text::fixed(port_taken(config.port)))),
         Answers::Nobody => {}
     }
     // Nobody has an account yet.
@@ -66,6 +67,6 @@ fn open(address: &str) -> Result<()> {
         .args(["url.dll,FileProtocolHandler", address])
         .stdin(Stdio::null())
         .spawn()
-        .map_err(|e| Error::invalid(format!("{address}: {e}")))?;
+        .map_err(|e| Error::invalid(Text::fixed(format!("{address}: {e}"))))?;
     Ok(())
 }

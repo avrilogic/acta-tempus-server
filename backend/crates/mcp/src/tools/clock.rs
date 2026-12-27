@@ -10,6 +10,7 @@ use acta_platform::events::UserEvent;
 use acta_platform::{Result, now_ms};
 use acta_rules::agent::time_input::{format_instant, parse_instant};
 use acta_rules::agent::window::CLOCK_SKEW_MS;
+use acta_rules::i18n::Text;
 use acta_rules::org::Ids;
 use acta_rules::worktime::mode::RecordingMode;
 use acta_worktime::attendance::{stamp_in, stamp_out};
@@ -56,7 +57,11 @@ impl Call<'_> {
         if let Some(given) = &args.at {
             at = parse_instant(given, zone.tz())?;
             if at > now + CLOCK_SKEW_MS {
-                return Err(invalid("Die Zeit liegt in der Zukunft.").into());
+                return Err(invalid(Text::new(
+                    "Die Zeit liegt in der Zukunft.",
+                    "The time is in the future.",
+                ))
+                .into());
             }
             at = at.min(now);
         }
@@ -64,7 +69,11 @@ impl Call<'_> {
         let day = zone.date_of(at);
         let days = attendance_days(app, ids, day, day, now).await?;
         if days.first().is_none_or(|day| day.day.mode != RecordingMode::Clock) {
-            return Err(invalid("Die Arbeitszeit wird aus Zeiteinträgen erfasst.").into());
+            return Err(invalid(Text::new(
+                "Die Arbeitszeit wird aus Zeiteinträgen erfasst.",
+                "Working time is recorded from time entries.",
+            ))
+            .into());
         }
 
         let body = async |tx: &mut Connection| {

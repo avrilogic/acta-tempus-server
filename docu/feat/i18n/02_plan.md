@@ -1,6 +1,6 @@
 # Internationalisation (i18n) — Plan
 
-Status: implemented · Last updated: 2026-10-03 · Spec: [`01_spec.md`](01_spec.md)
+Status: implemented · Last updated: 2026-12-27 · Spec: [`01_spec.md`](01_spec.md)
 
 ---
 
@@ -69,6 +69,18 @@ settings + calendar/time core in v1; the rest migrates with the same pattern.
 **Reason:** deliverable and testable against acceptance A1–A9; more pages
 follow the established pattern.
 
+### E5 — The server's refusals carry both languages
+
+**Chosen:** a refusal holds the German and the English sentence side by side
+where it is written (`Text` in `backend/crates/rules/src/i18n.rs`); the language
+of the call is found once (`platform/src/language.rs`, the order of section 3)
+and picks one where the answer leaves the server.
+**Alternative:** codes that the web app translates, or keys of a catalogue in
+the backend.
+**Reason:** nobody has to hand the language through the rules, a sentence
+without its translation does not compile, and agents and other programs get a
+sentence, too. Console commands and logs are for operators and stay as they are.
+
 ## 5. Risks and way back
 
 | Risk                       | Early sign                      | Way back                       |
@@ -79,14 +91,14 @@ follow the established pattern.
 
 ## 6. Coverage
 
-| Spec | Implementation                                                 |
-| ---- | -------------------------------------------------------------- |
-| A1   | catalogues de/en                                               |
-| A2   | users.locale + cookie + resolver                               |
-| A3   | profile select + invalidateAll                                 |
-| A4   | layout/modal/core pages on `t()`                               |
-| A5   | validation keys in schemas/remote functions where user-visible |
-| A6   | `formatDate`/`weekdayNames` via Intl                           |
-| A7   | hooks transformPageChunk `%lang%`                              |
-| A8   | organizations.defaultLocale + settings                         |
-| A9   | `t()` falls back to de, then the key                           |
+| Spec | Implementation                                             |
+| ---- | ---------------------------------------------------------- |
+| A1   | catalogues de/en                                           |
+| A2   | users.locale + cookie + resolver                           |
+| A3   | profile select + invalidateAll                             |
+| A4   | layout/modal/core pages on `t()`                           |
+| A5   | validation keys in the schemas; refusals of the server: E5 |
+| A6   | `formatDate`/`weekdayNames` via Intl                       |
+| A7   | hooks transformPageChunk `%lang%`                          |
+| A8   | organizations.defaultLocale + settings                     |
+| A9   | `t()` falls back to de, then the key                       |

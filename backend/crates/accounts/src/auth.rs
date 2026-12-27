@@ -4,6 +4,7 @@ use acta_platform::db;
 use acta_platform::events::UserEvent;
 use acta_platform::session::{PROVIDER_MS, SESSION_DURATION_MS, Session, session_id_of};
 use acta_platform::{Actor, App, Error, Kind, Result, counters, now_ms};
+use acta_rules::i18n::Text;
 use argon2::password_hash::{PasswordHasher, PasswordVerifier, phc::PasswordHash};
 use argon2::{Algorithm, Argon2, Params, Version};
 use sha2::{Digest, Sha256};
@@ -18,11 +19,17 @@ use crate::fields::{EMAIL_INVALID, Fields, FormResult, at, is_email};
 
 const MAX_FAILED_ATTEMPTS: i32 = 5;
 const BLOCK_SEC: i64 = 15 * 60;
-const TOO_MANY: &str = "Zu viele Fehlversuche. Bitte 15 Minuten warten.";
+const TOO_MANY: Text = Text::new(
+    "Zu viele Fehlversuche. Bitte 15 Minuten warten.",
+    "Too many failed attempts. Please wait 15 minutes.",
+);
 
 /// So long a sign-in stands for a password that the account does not have.
 const JUST_NOW_MS: i64 = 15 * 60 * 1000;
-pub const SIGN_IN_AGAIN: &str = "Dein Konto hat kein Passwort. Melde dich ab und neu an, dann geht es.";
+pub const SIGN_IN_AGAIN: Text = Text::new(
+    "Dein Konto hat kein Passwort. Melde dich ab und neu an, dann geht es.",
+    "Your account has no password. Sign out and in again, then it works.",
+);
 
 fn normalize(email: &str) -> String {
     email.trim().to_lowercase()
@@ -63,7 +70,10 @@ static UNKNOWN: Semaphore = Semaphore::const_new(1);
 /// How long an attempt waits for its turn. The queue stays short, and nobody
 /// looks at a form that never answers.
 const TURN: Duration = Duration::from_secs(10);
-const BUSY: &str = "Gerade melden sich sehr viele an. Bitte in einer Minute noch einmal versuchen.";
+const BUSY: Text = Text::new(
+    "Gerade melden sich sehr viele an. Bitte in einer Minute noch einmal versuchen.",
+    "Very many people are signing in right now. Please try again in a minute.",
+);
 
 /// Runs `work` on a thread that serves no requests.
 async fn hashing<T: Send + 'static>(
@@ -213,7 +223,10 @@ pub async fn confirm_again(app: &App, me: &Actor, session: &Session, password: &
     }
     if password.is_empty() || !verify_password(&hash, password).await? {
         record_failed_attempt(app, &me.email).await?;
-        return Err(at("password", Error::invalid("Das Passwort stimmt nicht.")));
+        return Err(at(
+            "password",
+            Error::invalid(Text::new("Das Passwort stimmt nicht.", "The password is wrong.")),
+        ));
     }
     clear_login_attempts(app, &me.email).await?;
     Ok(())
@@ -256,7 +269,11 @@ pub async fn sign_in(app: &App, email: &str, password: &str) -> FormResult<(Stri
     let email = &email.trim().to_lowercase();
     let mut fields = Fields::default();
     fields.check(is_email(email), "email", EMAIL_INVALID);
-    fields.check(!password.is_empty(), "password", "Passwort ist erforderlich");
+    fields.check(
+        !password.is_empty(),
+        "password",
+        Text::new("Passwort ist erforderlich", "Password is required"),
+    );
     fields.finish()?;
 
     if !check_rate_limit(app, email).await? {
@@ -279,7 +296,10 @@ pub async fn sign_in(app: &App, email: &str, password: &str) -> FormResult<(Stri
     };
     let Some(user_id) = checked else {
         record_failed_attempt(app, email).await?;
-        return Err(at("password", Error::invalid("Ungültige Anmeldedaten.")));
+        return Err(at(
+            "password",
+            Error::invalid(Text::new("Ungültige Anmeldedaten.", "Invalid credentials.")),
+        ));
     };
     clear_login_attempts(app, email).await?;
     // Said only after the right password: nobody else learns that it is locked.

@@ -13,6 +13,7 @@ use acta_rules::agent::text::check_description;
 use acta_rules::agent::time_input::parse_instant;
 use acta_rules::agent::window::CLOCK_SKEW_MS;
 use acta_rules::agent::{AgentReason, AgentRuleError};
+use acta_rules::i18n::Text;
 use acta_rules::worktime::segments::{RunState, switch_instant};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -86,15 +87,24 @@ impl Call<'_> {
         let Some(row) = row else {
             return Err(AgentRuleError::new(
                 AgentReason::NotFound,
-                "In dieser Organisation läuft keine Uhr.",
+                Text::new(
+                    "In dieser Organisation läuft keine Uhr.",
+                    "No clock is running in this organisation.",
+                ),
             )
             .into());
         };
         if i64::from(row.version) != version {
             let current = self.timer_view(tx).await?.json;
-            return Err(AgentRuleError::new(AgentReason::Stale, "Die Uhr wurde inzwischen geändert.")
-                .with("current", current)
-                .into());
+            return Err(AgentRuleError::new(
+                AgentReason::Stale,
+                Text::new(
+                    "Die Uhr wurde inzwischen geändert.",
+                    "The clock has been changed in the meantime.",
+                ),
+            )
+            .with("current", current)
+            .into());
         }
         Ok(row)
     }
@@ -142,10 +152,18 @@ impl Call<'_> {
         if let Some(start) = &args.start {
             started_at = parse_instant(start, self.app.zone.tz())?;
             if started_at > now + CLOCK_SKEW_MS {
-                return Err(invalid("Die Startzeit liegt in der Zukunft.").into());
+                return Err(invalid(Text::new(
+                    "Die Startzeit liegt in der Zukunft.",
+                    "The start time is in the future.",
+                ))
+                .into());
             }
             if started_at < now - MAX_BACKDATE_MS {
-                return Err(invalid("Die Startzeit darf höchstens 24 Stunden zurückliegen.").into());
+                return Err(invalid(Text::new(
+                    "Die Startzeit darf höchstens 24 Stunden zurückliegen.",
+                    "The start time can be 24 hours ago at most.",
+                ))
+                .into());
             }
             started_at = started_at.min(now);
         }
@@ -156,7 +174,9 @@ impl Call<'_> {
         let row = put_timer(&mut *tx, self.p.user_id(), self.p.org_id(), &timer, None, false).await?;
         let Some(row) = row else {
             let timer = self.timer_view(tx).await?.json;
-            return Err(invalid("Es läuft bereits eine Uhr.").with("timer", timer).into());
+            return Err(invalid(Text::new("Es läuft bereits eine Uhr.", "A clock is running already."))
+                .with("timer", timer)
+                .into());
         };
         let operation_id = new_id("op");
         self.record(tx, &operation_id, TimerOpKind::Start, None, Some(row.version)).await?;
@@ -171,11 +191,19 @@ impl Call<'_> {
         if let Some(end) = &args.end {
             end_at = parse_instant(end, self.app.zone.tz())?;
             if end_at > now + CLOCK_SKEW_MS {
-                return Err(invalid("Die Endzeit liegt in der Zukunft.").into());
+                return Err(invalid(Text::new(
+                    "Die Endzeit liegt in der Zukunft.",
+                    "The end time is in the future.",
+                ))
+                .into());
             }
             end_at = end_at.min(now);
             if end_at <= row.started_at {
-                return Err(invalid("Die Endzeit liegt vor dem Start der Uhr.").into());
+                return Err(invalid(Text::new(
+                    "Die Endzeit liegt vor dem Start der Uhr.",
+                    "The end time is before the start of the clock.",
+                ))
+                .into());
             }
         }
         self.assert_writable(row.started_at)?;
@@ -192,7 +220,7 @@ impl Call<'_> {
         self.bookable_project(tx, &args.task.project_id).await?;
         if args.task.project_id == row.project_id {
             return Err(invalid(
-                "Die Uhr läuft schon auf diesem Projekt; Beschreibung und Tätigkeit ändert describe_timer.",
+                Text::new("Die Uhr läuft schon auf diesem Projekt; Beschreibung und Tätigkeit ändert describe_timer.", "The clock is running on this project already; describe_timer changes description and activity."),
             )
             .into());
         }

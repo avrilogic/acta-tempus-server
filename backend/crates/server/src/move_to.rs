@@ -5,6 +5,7 @@ use std::path::Path;
 use acta_platform::config::{Config, Storage};
 use acta_platform::db::transfer::{Moved, NotMoved, transfer};
 use acta_platform::{Error, Result, db};
+use acta_rules::i18n::Text;
 
 use crate::backup;
 use crate::console::say;
@@ -13,10 +14,10 @@ use crate::console::say;
 /// person: how much it was and what is left to do. The settings stay as they are.
 pub async fn move_to(config: &Config, address: &str) -> Result<String> {
     let file = db::sqlite::file(&config.database_url).ok_or_else(|| {
-        Error::invalid(say(
+        Error::invalid(Text::fixed(say(
             "Diese Installation nutzt schon PostgreSQL. move-to überträgt nur die Datei einer Installation ohne.",
             "This installation uses PostgreSQL already. move-to only moves the file of one without.",
-        ))
+        )))
     })?;
     backup::must_exist(&file).await?;
     backup::must_be_stopped(config).await?;
@@ -70,7 +71,7 @@ fn reason(why: NotMoved) -> Error {
         ),
         NotMoved::Failed(error) => error.to_string(),
     };
-    Error::invalid(format!("{nothing} {why}"))
+    Error::invalid(Text::fixed(format!("{nothing} {why}")))
 }
 
 fn what_now(config: &Config, file: &Path, moved: &Moved) -> String {

@@ -5,6 +5,8 @@ use std::collections::HashMap;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+use acta_rules::i18n::Text;
+
 use crate::{Error, Result};
 
 const NAME: &str = "config.env";
@@ -28,7 +30,7 @@ fn text(folder: &Path) -> Result<Option<String>> {
     match std::fs::read_to_string(path(folder)) {
         Ok(text) => Ok(Some(text)),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(Error::invalid(format!("{}: {e}", path(folder).display()))),
+        Err(e) => Err(Error::invalid(Text::fixed(format!("{}: {e}", path(folder).display())))),
     }
 }
 

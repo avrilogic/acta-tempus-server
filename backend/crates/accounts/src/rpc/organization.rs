@@ -1,5 +1,6 @@
 use acta_platform::rpc::actor;
 use acta_platform::{Actor, Error, Result};
+use acta_rules::i18n::Text;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 
 use super::{Accounts, from_locale};
@@ -10,7 +11,9 @@ impl Accounts {
     /// The active organisation as it is now.
     async fn organization(&self, me: &Actor) -> Result<pb::Organization> {
         let org = org::get_organization(&self.app, me.org()?).await?;
-        let org = org.ok_or_else(|| Error::not_found("Organisation nicht gefunden"))?;
+        let org = org.ok_or_else(|| {
+            Error::not_found(Text::new("Organisation nicht gefunden", "Organisation not found"))
+        })?;
         Ok(org.into())
     }
 }

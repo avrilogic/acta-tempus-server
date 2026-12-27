@@ -8,6 +8,7 @@ use acta_platform::db::{self, AssertSqlSafe, Connection, FromRow, Json, Pool};
 use acta_platform::ids::new_id;
 use acta_platform::{Error, Result};
 use acta_rules::agent::AgentReason;
+use acta_rules::i18n::Text;
 use acta_rules::masterdata::{MasterDataEntity, Snapshot, same_snapshot};
 use serde_json::Value;
 
@@ -93,7 +94,7 @@ pub async fn revert_master_data_operation(
     writer: &Writer,
     allow: impl FnOnce(&[MdChangeRow]) -> Result<()>,
 ) -> Result<MdRevertResult> {
-    let refused = |reason, message: &str| broken(reason, message).with("operationId", op_id);
+    let refused = |reason, message: Text| broken(reason, message).with("operationId", op_id);
     let rows: Vec<MdChangeRow> = db::query_as(concat!(
         "select ",
         change_columns!(),
@@ -103,14 +104,25 @@ pub async fn revert_master_data_operation(
     .fetch_all(&mut *tx)
     .await?;
     let Some(first) = rows.first() else {
-        return Err(refused(AgentReason::NotFound, "Diese Änderung gibt es nicht.").into());
+        return Err(refused(
+            AgentReason::NotFound,
+            Text::new("Diese Änderung gibt es nicht.", "This change does not exist."),
+        )
+        .into());
     };
     allow(&rows)?;
     if rows.iter().any(|r| r.revert_of.is_some()) {
-        return Err(refused(AgentReason::Invalid, "Ein Rückgängig lässt sich nicht zurücknehmen.").into());
+        return Err(refused(
+            AgentReason::Invalid,
+            Text::new("Ein Rückgängig lässt sich nicht zurücknehmen.", "An undo cannot be undone."),
+        )
+        .into());
     }
     if !rows.iter().all(|r| is_agent_via(&r.via)) {
-        let message = "Nur Änderungen von Agenten lassen sich zurücknehmen.";
+        let message = Text::new(
+            "Nur Änderungen von Agenten lassen sich zurücknehmen.",
+            "Only changes of agents can be undone.",
+        );
         return Err(refused(AgentReason::Invalid, message).into());
     }
     let reverted: bool =
@@ -119,7 +131,8 @@ pub async fn revert_master_data_operation(
             .fetch_one(&mut *tx)
             .await?;
     if reverted {
-        let message = "Diese Änderung ist schon zurückgenommen.";
+        let message =
+            Text::new("Diese Änderung ist schon zurückgenommen.", "This change has been undone already.");
         return Err(refused(AgentReason::ChangedSince, message).into());
     }
 
@@ -158,9 +171,12 @@ pub async fn revert_master_data_operation(
 async fn revert_row<R: Row>(w: &mut MdWrite<'_>, change: &MdChangeRow) -> Result<Option<R>> {
     let id = change.row_id.as_str();
     let changed_since = || {
-        broken(AgentReason::ChangedSince, "Der Eintrag wurde seitdem geändert.")
-            .with("entity", R::ENTITY.as_str())
-            .with("id", id)
+        broken(
+            AgentReason::ChangedSince,
+            Text::new("Der Eintrag wurde seitdem geändert.", "The entry has changed since then."),
+        )
+        .with("entity", R::ENTITY.as_str())
+        .with("id", id)
     };
     let current: R = find(w.tx, w.org_id, id, true).await?.ok_or_else(changed_since)?;
     if change.kind.0 == ChangeKind::Deleted {
@@ -188,7 +204,10 @@ async fn revert_row<R: Row>(w: &mut MdWrite<'_>, change: &MdChangeRow) -> Result
     if change.kind.0 == ChangeKind::Created {
         let references = references_of(w.tx, R::ENTITY, id).await?;
         if references.iter().any(|(_, n)| *n > 0) {
-            let message = "Der Eintrag wird schon verwendet und bleibt deshalb bestehen.";
+            let message = Text::new(
+                "Der Eintrag wird schon verwendet und bleibt deshalb bestehen.",
+                "The entry is in use and therefore stays.",
+            );
             let refusal =
                 broken(AgentReason::Referenced, message).with("entity", R::ENTITY.as_str()).with("id", id);
             return Err(references.into_iter().fold(refusal, |e, (what, n)| e.with(&what, n)).into());

@@ -7,8 +7,11 @@ use std::time::Duration;
 use acta_platform::db::{self, FromRow};
 use acta_platform::holiday_regions::HolidayRegion;
 use acta_platform::ids::new_id;
+use acta_platform::language::say;
 use acta_platform::{App, Error, Result, now_ms};
+use acta_rules::i18n::Text;
 use acta_rules::leave::dates::year_of;
+use acta_rules::text;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
@@ -57,7 +60,7 @@ pub struct ConfigChange<'a> {
 
 pub async fn update_config(app: &App, change: ConfigChange<'_>) -> Result<()> {
     if change.cron_schedule.is_some_and(|c| !c.is_empty() && !is_valid_cron_schedule(c)) {
-        return Err(Error::invalid("Ungültiger Cron-Ausdruck"));
+        return Err(Error::invalid(Text::new("Ungültiger Cron-Ausdruck", "Invalid cron expression")));
     }
     db::query(
         "update holiday_sync_config set cron_schedule = coalesce($1, cron_schedule),
@@ -95,7 +98,7 @@ struct Source<'a> {
 }
 
 #[derive(Deserialize)]
-struct Text {
+struct Name {
     language: String,
     text: String,
 }
@@ -104,7 +107,7 @@ struct Text {
 #[serde(rename_all = "camelCase")]
 struct Country {
     iso_code: String,
-    name: Option<Vec<Text>>,
+    name: Option<Vec<Name>>,
 }
 
 #[derive(Deserialize)]
@@ -112,7 +115,7 @@ struct Country {
 struct Subdivision {
     code: String,
     short_name: Option<String>,
-    name: Option<Vec<Text>>,
+    name: Option<Vec<Name>>,
 }
 
 #[derive(Deserialize)]
@@ -120,11 +123,11 @@ struct Subdivision {
 struct PublicHoliday {
     start_date: String,
     r#type: Option<String>,
-    name: Option<Vec<Text>>,
+    name: Option<Vec<Name>>,
 }
 
 /// The German name, else the first one.
-fn name_of(names: Option<Vec<Text>>) -> Option<String> {
+fn name_of(names: Option<Vec<Name>>) -> Option<String> {
     let names = names?;
     let german = names.iter().position(|n| n.language == "DE" && !n.text.is_empty()).unwrap_or(0);
     names.into_iter().nth(german).map(|n| n.text).filter(|text| !text.is_empty())
@@ -209,7 +212,7 @@ async fn region(app: &App, id: &str) -> Result<Option<HolidayRegion>> {
 /// The regions whose holidays apply to an organisation.
 pub async fn set_subscription(app: &App, org_id: &str, region_id: &str, subscribed: bool) -> Result<()> {
     if region(app, region_id).await?.is_none() {
-        return Err(Error::not_found("Region nicht gefunden"));
+        return Err(Error::not_found(Text::new("Region nicht gefunden", "Region not found")));
     }
     let sql = if subscribed {
         "insert into org_holiday_regions (org_id, region_id) values ($1, $2) on conflict do nothing"
@@ -306,15 +309,22 @@ async fn run_sync_from(source: &Source<'_>) -> SyncResult {
         let config = get_or_create_config(app).await?;
         let regions = list_regions(app).await?;
         let result = if regions.is_empty() {
-            let message = "Keine Regionen vorhanden. Bitte zuerst Regionen importieren.".to_owned();
-            SyncResult { success: false, message }
+            let message = Text::new(
+                "Keine Regionen vorhanden. Bitte zuerst Regionen importieren.",
+                "There are no regions yet. Please import regions first.",
+            );
+            SyncResult { success: false, message: say(&message) }
         } else {
             let mut total = 0;
             for region in &regions {
                 total += sync_region(source, region, config.years_ahead).await?;
             }
-            let message = format!("{} Regionen synchronisiert, {total} Feiertage importiert.", regions.len());
-            SyncResult { success: true, message }
+            let message = text!(
+                "{} Regionen synchronisiert, {total} Feiertage importiert.",
+                "{} regions synchronised, {total} holidays imported.",
+                regions.len()
+            );
+            SyncResult { success: true, message: say(&message) }
         };
         finish_run(app, result.success, &result.message).await?;
         Ok::<_, Error>(result)
@@ -322,7 +332,8 @@ async fn run_sync_from(source: &Source<'_>) -> SyncResult {
     match run.await {
         Ok(result) => result,
         Err(e) => {
-            let message = format!("Fehler beim Synchronisieren: {e}");
+            let message = text!("Fehler beim Synchronisieren: {e}", "Error while synchronising: {e}");
+            let message = say(&message);
             if let Err(e) = finish_run(app, false, &message).await {
                 tracing::warn!(error = %e, "result of the holiday import not kept");
             }
@@ -395,7 +406,8 @@ pub struct Holiday {
 
 /// The imported holidays of one region and year, for the administrators.
 pub async fn preview(app: &App, region_id: &str, year: i32) -> Result<(HolidayRegion, Vec<Holiday>)> {
-    let region = region(app, region_id).await?.ok_or_else(|| Error::not_found("Region not found"))?;
+    let region =
+        region(app, region_id).await?.ok_or_else(|| Error::not_found(Text::same("Region not found")))?;
     let holidays = db::query_as(
         "select * from imported_holidays where region_id = $1 and date >= $2 and date <= $3 order by date, id",
     )

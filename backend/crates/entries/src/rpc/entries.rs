@@ -1,6 +1,7 @@
 use acta_platform::Error;
 use acta_platform::rpc::actor;
 use acta_platform::zone::{Zone, parse_date};
+use acta_rules::i18n::Text;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 
 use super::{Area, change_kind, id, instant, int32, ms};
@@ -108,7 +109,9 @@ impl pb::EntriesService for Area {
             Some(SUMMARY_DIMENSION_PERSON) => Ok(Dimension::Person),
             Some(SUMMARY_DIMENSION_PROJECT) => Ok(Dimension::Project),
             Some(SUMMARY_DIMENSION_ACTIVITY) => Ok(Dimension::Activity),
-            Some(SUMMARY_DIMENSION_UNSPECIFIED) | None => Err(Error::invalid("Invalid dimension")),
+            Some(SUMMARY_DIMENSION_UNSPECIFIED) | None => {
+                Err(Error::invalid(Text::same("Invalid dimension")))
+            }
         });
         let by: Vec<Dimension> = by.collect::<Result<_, _>>()?;
         let filter = EntryFilter { from: ms(&r.from), to: ms(&r.to), mine: r.mine, project_id: None };

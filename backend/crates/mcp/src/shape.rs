@@ -2,8 +2,6 @@
 //! instants in ISO 8601 with the server's offset, durations in seconds and
 //! `HH:MM`, a structured answer plus the same as compact JSON text.
 
-use std::fmt::Display;
-
 use acta_entries::entry_store::EntryRow;
 use acta_platform::db::{self, Executor, FromRow};
 use acta_platform::zone::Zone;
@@ -12,7 +10,7 @@ use acta_rules::agent::text::utf16_len;
 use acta_rules::agent::time_input::{day_key_of, format_duration, format_instant};
 use acta_rules::agent::window::{DayRange, is_writable_day, window_range};
 use acta_rules::agent::{AgentReason, AgentRuleError};
-use acta_rules::i18n::{AppLocale, t};
+use acta_rules::i18n::Text;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use jiff::civil::Date;
@@ -183,9 +181,7 @@ pub fn refused(refusal: Value) -> Value {
     result
 }
 
-/// A broken rule as a refusal in the person's language: the rules word their
-/// messages in German with the specifics; other languages get the reason's text
-/// with the facts the rule passed along.
+/// A broken rule as a refusal in the person's language.
 pub fn refusal(p: &Principal, broken: &AgentRuleError, id: Option<&str>) -> Value {
     let mut fields = Map::new();
     if let Some(id) = id {
@@ -193,34 +189,12 @@ pub fn refusal(p: &Principal, broken: &AgentRuleError, id: Option<&str>) -> Valu
     }
     fields.insert("ok".to_owned(), false.into());
     fields.insert("reason".to_owned(), broken.reason.as_str().into());
-    fields.insert("message".to_owned(), message(p.locale, broken).into());
-    fields.extend(broken.detail.clone());
+    fields.insert("message".to_owned(), broken.message.speak(p.locale).into());
+    fields.extend(*broken.detail.clone());
     Value::Object(fields)
 }
 
-fn message(locale: AppLocale, broken: &AgentRuleError) -> String {
-    if locale == AppLocale::De {
-        return broken.message.clone();
-    }
-    let facts: Vec<(&str, String)> = broken
-        .detail
-        .iter()
-        .filter_map(|(key, value)| match value {
-            Value::String(text) => Some((key.as_str(), text.clone())),
-            Value::Number(n) => Some((key.as_str(), n.to_string())),
-            _ => None,
-        })
-        .collect();
-    let mut params: Vec<(&str, &dyn Display)> = facts.iter().map(|(k, v)| (*k, v as &dyn Display)).collect();
-    if !broken.detail.contains_key("detail") {
-        params.push(("detail", &broken.message));
-    }
-    let key = format!("mcp.reason.{}", broken.reason.as_str());
-    let text = t(locale, &key, &params);
-    if text == key { broken.message.clone() } else { text }
-}
-
-pub fn invalid(message: impl Into<String>) -> AgentRuleError {
+pub fn invalid(message: Text) -> AgentRuleError {
     AgentRuleError::new(AgentReason::Invalid, message)
 }
 
@@ -242,7 +216,7 @@ pub fn decode_cursor(cursor: &str) -> Result<(i64, String), AgentRuleError> {
         let (started_at, id) = text.split_once(':')?;
         Some((started_at.parse().ok()?, id.to_owned()))
     });
-    place.ok_or_else(|| invalid("Ungültiger Cursor."))
+    place.ok_or_else(|| invalid(Text::new("Ungültiger Cursor.", "Invalid cursor.")))
 }
 
 pub fn encode_offset(offset: i64) -> String {
@@ -254,7 +228,7 @@ pub fn decode_offset(cursor: &str) -> Result<i64, AgentRuleError> {
         let digits = text.strip_prefix("o:").filter(|d| (1..=7).contains(&d.len()))?;
         digits.bytes().all(|b| b.is_ascii_digit()).then(|| digits.parse().ok())?
     });
-    offset.ok_or_else(|| invalid("Ungültiger Cursor."))
+    offset.ok_or_else(|| invalid(Text::new("Ungültiger Cursor.", "Invalid cursor.")))
 }
 
 #[cfg(test)]
@@ -272,7 +246,7 @@ mod tests {
             ["", "!!!", "abc", &encode("x:1".into()), &encode("o:12345678".into()), &encode("o:+1".into())]
         {
             assert!(decode_offset(foreign).is_err(), "{foreign}");
-            assert_eq!(decode_cursor(foreign).unwrap_err().message, "Ungültiger Cursor.");
+            assert_eq!(decode_cursor(foreign).unwrap_err().message.de, "Ungültiger Cursor.");
         }
     }
 

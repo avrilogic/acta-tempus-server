@@ -1,6 +1,7 @@
 //! No entry of an agent lies over another one or over the running timer.
 
 use super::{AgentReason, AgentRuleError};
+use crate::i18n::Text;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EntryInterval {
@@ -45,12 +46,18 @@ pub fn assert_no_overlap(
     timer: Option<TimeInterval>,
     ignore: &[&str],
 ) -> Result<(), AgentRuleError> {
-    let refuse = |message: &str, with: &str| {
+    let refuse = |message: Text, with: &str| {
         Err(AgentRuleError::new(AgentReason::Overlap, message).with("with", with))
     };
     match find_overlap(interval, entries, timer, ignore) {
-        Some(Overlap::Timer) => refuse("Überschneidet sich mit dem laufenden Timer.", "timer"),
-        Some(Overlap::Entry(id)) => refuse("Überschneidet sich mit einem anderen Eintrag.", id),
+        Some(Overlap::Timer) => refuse(
+            Text::new("Überschneidet sich mit dem laufenden Timer.", "Overlaps with the running timer."),
+            "timer",
+        ),
+        Some(Overlap::Entry(id)) => refuse(
+            Text::new("Überschneidet sich mit einem anderen Eintrag.", "Overlaps with another entry."),
+            id,
+        ),
         None => Ok(()),
     }
 }

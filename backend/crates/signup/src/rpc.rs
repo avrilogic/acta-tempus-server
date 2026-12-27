@@ -6,8 +6,9 @@ use std::sync::Arc;
 use acta_accounts::arrivals::{self, ARRIVAL_COOKIE};
 use acta_accounts::providers::of_installation;
 use acta_platform::access::{Access, Need};
+use acta_platform::language::{say, spoken};
 use acta_platform::platform_settings::{Registration, get_platform_settings};
-use acta_platform::rpc::{actor, spoken};
+use acta_platform::rpc::actor;
 use acta_platform::{App, client, cookies, host};
 use connectrpc::{RequestContext, Response, Router, ServiceRequest, ServiceResult};
 
@@ -76,7 +77,7 @@ impl pb::SignUpService for SignUps {
             },
         };
         let client = client::known(&self.0.config, &ctx);
-        let from = signup::From { client: client.as_deref(), locale: Some(spoken(&ctx)) };
+        let from = signup::From { client: client.as_deref(), locale: Some(spoken()) };
         let session = match signup::sign_up(&self.0, &input, from).await? {
             SignedUp::Done(session) => session,
             SignedUp::CodeSent => {
@@ -102,7 +103,7 @@ impl pb::SignUpService for SignUps {
         r: ServiceRequest<'_, pb::CheckAddressRequest>,
     ) -> ServiceResult<pb::CheckAddressResponse> {
         let (slug, problem) = signup::check_address(&self.0, r.name, r.slug).await?;
-        let problem = problem.unwrap_or_default().to_owned();
+        let problem = problem.as_ref().map(say).unwrap_or_default();
         Response::ok(pb::CheckAddressResponse { slug, problem, ..Default::default() })
     }
 

@@ -6,8 +6,10 @@
 //! [`Error`] along as before, [`at`] puts one refusal at a field and [`Fields`]
 //! gathers several. In a handler `?` turns it into the `ConnectError`.
 
+use acta_platform::language::say;
 use acta_platform::rpc::to_connect;
 use acta_platform::{Error, Kind};
+use acta_rules::i18n::Text;
 use connectrpc::{ConnectError, ErrorDetail};
 
 use crate::pb;
@@ -16,7 +18,7 @@ use crate::pb;
 pub struct FormError {
     pub error: Error,
     /// Field (JSON name, e.g. `firstName`) and message.
-    pub fields: Vec<(&'static str, String)>,
+    pub fields: Vec<(&'static str, Text)>,
 }
 
 pub type FormResult<T> = Result<T, FormError>;
@@ -30,7 +32,8 @@ impl<E: Into<Error>> From<E> for FormError {
 impl From<FormError> for ConnectError {
     fn from(e: FormError) -> Self {
         let details = e.fields.into_iter().map(|(field, message)| {
-            let detail = pb::FieldError { field: field.to_owned(), message, ..Default::default() };
+            let detail =
+                pb::FieldError { field: field.to_owned(), message: say(&message), ..Default::default() };
             ErrorDetail::from_message("acta.accounts.v1.FieldError", &detail)
         });
         let details = details.collect();
@@ -51,13 +54,13 @@ pub fn at(field: &'static str, error: Error) -> FormError {
 
 /// Checks the fields of a form and tells everything that is wrong at once.
 #[derive(Default)]
-pub struct Fields(Vec<(&'static str, String)>);
+pub struct Fields(Vec<(&'static str, Text)>);
 
 impl Fields {
     /// Unless `ok`, `message` belongs to `field`; of several the first counts.
-    pub fn check(&mut self, ok: bool, field: &'static str, message: &str) {
+    pub fn check(&mut self, ok: bool, field: &'static str, message: Text) {
         if !ok && self.0.iter().all(|(f, _)| *f != field) {
-            self.0.push((field, message.to_owned()));
+            self.0.push((field, message));
         }
     }
 
@@ -65,17 +68,17 @@ impl Fields {
         match self.0.first() {
             None => Ok(()),
             Some((_, message)) => {
-                Err(FormError { error: Error::new(Kind::Invalid, message), fields: self.0 })
+                Err(FormError { error: Error::new(Kind::Invalid, message.clone()), fields: self.0 })
             }
         }
     }
 }
 
-pub const NAME_REQUIRED: &str = "Name ist erforderlich";
-pub const TOO_LONG: &str = "Zu lang";
-pub const EMAIL_INVALID: &str = "Ungültige E-Mail-Adresse";
+pub const NAME_REQUIRED: Text = Text::new("Name ist erforderlich", "Name is required");
+pub const TOO_LONG: Text = Text::new("Zu lang", "Too long");
+pub const EMAIL_INVALID: Text = Text::new("Ungültige E-Mail-Adresse", "Invalid e-mail address");
 /// Values no form sends; today's words for them.
-pub const INVALID_VALUES: &str = "Ungültige Werte.";
+pub const INVALID_VALUES: Text = Text::new("Ungültige Werte.", "Invalid values.");
 
 /// Length as a browser counts it, so both sides agree on a limit.
 pub use acta_rules::agent::text::utf16_len as length;
@@ -114,10 +117,10 @@ mod tests {
         let mut fields = Fields::default();
         fields.check(false, "name", NAME_REQUIRED);
         fields.check(false, "name", TOO_LONG);
-        fields.check(true, "color", "nie");
-        fields.check(false, "slug", "Slug fehlt");
+        fields.check(true, "color", Text::same("nie"));
+        fields.check(false, "slug", Text::new("Slug fehlt", "Slug missing"));
         let error = ConnectError::from(fields.finish().unwrap_err());
-        assert_eq!(error.message.as_deref(), Some(NAME_REQUIRED));
+        assert_eq!(error.message.as_deref(), Some(&*NAME_REQUIRED.de));
         assert_eq!(error.details.len(), 2);
         assert_eq!(error.details[0].type_url, "acta.accounts.v1.FieldError");
 

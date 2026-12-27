@@ -50,7 +50,7 @@ async fn run(app: &App, sql: &str) {
 /// Kind and text of a refusal.
 fn refused<T: std::fmt::Debug>(result: Result<T, Error>) -> (Kind, String) {
     match result.unwrap_err() {
-        Error::Refusal { kind, message } => (kind, message.to_string()),
+        Error::Refusal { kind, message } => (kind, message.de.into_owned()),
         fault => panic!("{fault}"),
     }
 }

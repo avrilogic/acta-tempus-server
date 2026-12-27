@@ -14,6 +14,8 @@ use acta_rules::agent::overlap::{EntryInterval, TimeInterval, assert_no_overlap}
 use acta_rules::agent::text::check_description;
 use acta_rules::agent::time_input::parse_instant;
 use acta_rules::agent::window::assert_not_future;
+use acta_rules::i18n::Text;
+use acta_rules::text;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -63,14 +65,22 @@ impl Call<'_> {
         .fetch_optional(tx)
         .await?;
         billable.ok_or_else(|| {
-            invalid(format!("Projekt {id} gibt es hier nicht oder es nimmt keine Buchungen an.")).into()
+            invalid(text!(
+                "Projekt {id} gibt es hier nicht oder es nimmt keine Buchungen an.",
+                "Project {id} does not exist here or takes no entries."
+            ))
+            .into()
         })
     }
 
     /// Refuses a time shorter than a minute, in the future or outside the window.
     fn check_time(&self, started_at: i64, duration_sec: i64) -> Result<()> {
         if duration_sec < MIN_SEC {
-            return Err(invalid("Ein Eintrag dauert mindestens eine Minute.").into());
+            return Err(invalid(Text::new(
+                "Ein Eintrag dauert mindestens eine Minute.",
+                "An entry lasts at least one minute.",
+            ))
+            .into());
         }
         assert_not_future(started_at, duration_sec, now_ms())?;
         Ok(self.assert_writable(started_at)?)
@@ -112,7 +122,11 @@ impl Call<'_> {
     async fn create_one(&self, tx: &mut Connection, input: Create) -> Result<Value> {
         let zone = self.app.zone.tz();
         if input.end.is_some() == input.duration_sec.is_some() {
-            return Err(invalid("Genau eines von end und durationSec angeben.").into());
+            return Err(invalid(Text::new(
+                "Genau eines von end und durationSec angeben.",
+                "Give exactly one of end and durationSec.",
+            ))
+            .into());
         }
         let started_at = parse_instant(&input.start, zone)?;
         let duration_sec = match (input.duration_sec, &input.end) {

@@ -6,8 +6,12 @@
 use acta_platform::db::{self, Connection};
 use acta_platform::events::UserEvent;
 use acta_platform::{App, Result, now_ms};
+use acta_rules::i18n::Text;
 
-pub const ACCOUNT_LOCKED: &str = "Dieses Konto ist gesperrt. Wende dich an den Administrator.";
+pub const ACCOUNT_LOCKED: Text = Text::new(
+    "Dieses Konto ist gesperrt. Wende dich an den Administrator.",
+    "This account is locked. Please contact the administrator.",
+);
 
 /// True if a platform admin other than `user_id` can still sign in. Locks their
 /// rows, so two concurrent changes cannot remove the last two.

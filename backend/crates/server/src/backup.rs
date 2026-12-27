@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use acta_platform::config::{Config, Storage};
 use acta_platform::{App, Error, Result, db, settings_file, zone::Zone};
+use acta_rules::i18n::Text;
 
 use crate::console::say;
 use crate::port::{Answers, who_answers};
@@ -87,10 +88,10 @@ async fn keep_newest(folder: &Path, kind: &str, count: usize) -> Result<()> {
 }
 
 fn uses_postgres() -> Error {
-    Error::invalid(say(
+    Error::invalid(Text::fixed(say(
         "Diese Installation nutzt PostgreSQL. Sichern mit pg_dump, siehe docu/deploy/docker.md.",
         "This installation uses PostgreSQL. Back it up with pg_dump, see docu/deploy/docker.md.",
-    ))
+    )))
 }
 
 pub(crate) async fn must_exist(file: &Path) -> Result<()> {
@@ -98,7 +99,7 @@ pub(crate) async fn must_exist(file: &Path) -> Result<()> {
         return Ok(());
     }
     let nothing = say("Es gibt noch keine Datenbank:", "There is no database yet:");
-    Err(Error::invalid(format!("{nothing} {}", file.display())))
+    Err(Error::invalid(Text::fixed(format!("{nothing} {}", file.display()))))
 }
 
 pub(crate) async fn must_be_stopped(config: &Config) -> Result<()> {
@@ -106,10 +107,10 @@ pub(crate) async fn must_be_stopped(config: &Config) -> Result<()> {
 }
 
 pub(crate) fn still_running() -> Error {
-    Error::invalid(say(
+    Error::invalid(Text::fixed(say(
         "ActaTempus läuft noch. Erst beenden, dann noch einmal.",
         "ActaTempus is still running. End it first, then try again.",
-    ))
+    )))
 }
 
 /// Database, uploads and settings in a new folder below `to`, while the program
@@ -134,7 +135,7 @@ pub async fn restore(config: &Config, from: &Path) -> Result<PathBuf> {
     let copy = from.join(DATABASE);
     if !tokio::fs::try_exists(&copy).await? {
         let none = say("Das ist keine Sicherung, es fehlt", "This is no backup, it lacks");
-        return Err(Error::invalid(format!("{none} {}", copy.display())));
+        return Err(Error::invalid(Text::fixed(format!("{none} {}", copy.display()))));
     }
     must_be_stopped(config).await?;
     let aside = folder(config).join(format!("replaced-{}", now(config, "%Y-%m-%d-%H%M%S")?));
@@ -162,7 +163,9 @@ pub async fn restore(config: &Config, from: &Path) -> Result<PathBuf> {
 
 async fn move_aside(old: &Path, to: &Path) -> Result<()> {
     if tokio::fs::try_exists(old).await? {
-        tokio::fs::rename(old, to).await.map_err(|e| Error::invalid(format!("{}: {e}", old.display())))?;
+        tokio::fs::rename(old, to)
+            .await
+            .map_err(|e| Error::invalid(Text::fixed(format!("{}: {e}", old.display()))))?;
     }
     Ok(())
 }

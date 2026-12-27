@@ -15,6 +15,8 @@ use std::time::Duration;
 use acta_platform::config::Config;
 use acta_platform::{Actor, App, Error, Result, db, host, now_ms, tickets};
 use acta_rules::agent::program::{Place, is_registered, place, shown_name};
+use acta_rules::i18n::Text;
+use acta_rules::text;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use http::{HeaderMap, Uri};
@@ -138,14 +140,21 @@ fn is_ours(config: &Config, resource: &str) -> bool {
 /// Whether it may be asked at all. The person sees the refusals, not the program: as
 /// long as its address is in doubt nobody is led there.
 pub fn look_at(config: &Config, ask: &Ask, issuer: &str) -> Result<Program> {
-    let again =
-        |why: &str| Err(Error::invalid(format!("{why} Verbinde das Programm dort bitte noch einmal.")));
+    let again = |de: &str, en: &str| {
+        Err(Error::invalid(text!(
+            "{de} Verbinde das Programm dort bitte noch einmal.",
+            "{en} Please connect the program there once more."
+        )))
+    };
     let Some(client) = client_of(&ask.client_id) else {
-        return again("ActaTempus kennt dieses Programm nicht.");
+        return again("ActaTempus kennt dieses Programm nicht.", "ActaTempus does not know this program.");
     };
     let registered = client.redirects.iter().any(|uri| is_registered(uri, &ask.redirect_uri));
     let Some(place) = place(&ask.redirect_uri).filter(|_| registered) else {
-        return again("Das Programm nennt eine andere Adresse als bei seiner Anmeldung.");
+        return again(
+            "Das Programm nennt eine andere Adresse als bei seiner Anmeldung.",
+            "The program names another address than when it introduced itself.",
+        );
     };
     let is_challenge = |b: u8| b.is_ascii_alphanumeric() || b == b'-' || b == b'_';
     if ask.response_type != "code"
@@ -154,10 +163,16 @@ pub fn look_at(config: &Config, ask: &Ask, issuer: &str) -> Result<Program> {
         || !ask.code_challenge.bytes().all(is_challenge)
         || ask.state.len() > MAX_STATE
     {
-        return again("Die Anfrage des Programms ist unvollständig.");
+        return again(
+            "Die Anfrage des Programms ist unvollständig.",
+            "The request of the program is not complete.",
+        );
     }
     if !ask.resource.is_empty() && !is_ours(config, &ask.resource) {
-        return again("Das Programm fragt nach einem anderen Dienst.");
+        return again(
+            "Das Programm fragt nach einem anderen Dienst.",
+            "The program asks for another service.",
+        );
     }
     let desktop = ask.client_id == DESKTOP;
     let asked: Vec<&str> = ask.scope.split_whitespace().filter(|s| ApiKeyScope::parse(s).is_some()).collect();
@@ -212,7 +227,7 @@ pub struct Yes<'a> {
 pub async fn allow(app: &App, me: &Actor, ask: &Ask, yes: Yes<'_>, issuer: &str) -> Result<String> {
     let program = look_at(&app.config, ask, issuer)?;
     if yes.scopes.iter().any(|scope| !program.scopes.contains(scope)) {
-        return Err(Error::invalid("Ungültige Eingabe."));
+        return Err(Error::invalid(Text::new("Ungültige Eingabe.", "Invalid input.")));
     }
     has_room(&mut app.db.acquire().await?, &me.id).await?;
     let window = |days: i32| Ok((days.min(PERSONAL_CEILING), false));
@@ -270,7 +285,7 @@ pub async fn fetch(app: &App, fetch: &Fetch) -> Result<std::result::Result<Grant
     };
     let key = match make_key(app, &promise.key, UNUSED_DAYS, Some(&promise.program)).await {
         Ok(key) => key,
-        Err(Error::Refusal { message, .. }) => return Ok(refused("invalid_grant", &message)),
+        Err(Error::Refusal { message, .. }) => return Ok(refused("invalid_grant", &message.en)),
         Err(e) => return Err(e),
     };
     Ok(Ok(Granted { access_token: key.key, token_type: "Bearer", scope: promise.key.scopes.join(" ") }))

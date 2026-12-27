@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use acta_platform::config::Config;
 use acta_platform::{Error, Result, settings_file, version};
+use acta_rules::i18n::Text;
 use tokio::runtime::Runtime;
 use tokio::sync::oneshot;
 use windows_service::service::{
@@ -45,10 +46,10 @@ define_windows_service!(service_entry, service_main);
 /// Called by Windows when it starts the service.
 pub fn run() -> Result<()> {
     service_dispatcher::start(NAME, service_entry).map_err(|_| {
-        Error::invalid(say(
+        Error::invalid(Text::fixed(say(
             "„service“ ruft Windows selbst auf. Einrichten mit: acta-tempus install",
             "Windows itself calls “service”. Set it up with: acta-tempus install",
-        ))
+        )))
     })
 }
 
@@ -130,9 +131,9 @@ impl Options {
                 "--network" => options.network = true,
                 "--port" => {
                     let port = arguments.next().and_then(|n| n.parse().ok()).filter(|n| *n > 0);
-                    options.port = Some(port.ok_or_else(|| Error::invalid("--port <1-65535>"))?);
+                    options.port = Some(port.ok_or_else(|| Error::invalid(Text::same("--port <1-65535>")))?);
                 }
-                other => return Err(Error::invalid(format!("unknown option {other:?}"))),
+                other => return Err(Error::invalid(Text::fixed(format!("unknown option {other:?}")))),
             }
         }
         Ok(options)
@@ -149,7 +150,9 @@ struct Places {
 impl Places {
     fn of_this_computer() -> Result<Self> {
         let root = |name: &str| {
-            std::env::var_os(name).map(PathBuf::from).ok_or_else(|| Error::invalid(format!("%{name}%?")))
+            std::env::var_os(name)
+                .map(PathBuf::from)
+                .ok_or_else(|| Error::invalid(Text::fixed(format!("%{name}%?"))))
         };
         let data = root("ProgramData")?;
         Ok(Self {
@@ -183,7 +186,7 @@ pub fn install(arguments: &[String]) -> Result<()> {
         if let Some(old) = old.filter(|_| was_running) {
             old.start::<&str>(&[])?;
         }
-        return Err(Error::invalid(port_taken(port)));
+        return Err(Error::invalid(Text::fixed(port_taken(port))));
     }
     let network = options.network || settings.get("HOST").is_some_and(|host| host == "0.0.0.0");
     let number = port.to_string();
@@ -245,12 +248,12 @@ fn manager(access: ServiceManagerAccess) -> Result<ServiceManager> {
 }
 
 fn not_an_administrator() -> Error {
-    Error::invalid(say(
+    Error::invalid(Text::fixed(say(
         "Dafür braucht es Administratorrechte: Rechtsklick auf „Terminal“ im Startmenü, „Als \
          Administrator ausführen“, und dort noch einmal.",
         "This needs the rights of an administrator: right-click “Terminal” in the start menu, “Run as \
          administrator”, and again from there.",
-    ))
+    )))
 }
 
 fn code(e: &windows_service::Error) -> Option<i32> {
@@ -279,7 +282,10 @@ fn stop(service: &Service) -> Result<bool> {
     let until = Instant::now() + PATIENCE;
     while service.query_status()?.current_state != ServiceState::Stopped {
         if Instant::now() > until {
-            return Err(Error::invalid(say("Der Dienst hält nicht an.", "The service does not stop.")));
+            return Err(Error::invalid(Text::fixed(say(
+                "Der Dienst hält nicht an.",
+                "The service does not stop.",
+            ))));
         }
         std::thread::sleep(Duration::from_millis(200));
     }
@@ -295,7 +301,7 @@ fn wait_for(service: &Service, state: ServiceState, data: &Path) -> Result<()> {
         }
         if now == ServiceState::Stopped || Instant::now() > until {
             let failed = say("Der Dienst startet nicht. Warum, steht in", "The service does not start. See");
-            return Err(Error::invalid(format!("{failed} {}", data.join("logs").display())));
+            return Err(Error::invalid(Text::fixed(format!("{failed} {}", data.join("logs").display()))));
         }
         std::thread::sleep(Duration::from_millis(200));
     }
@@ -314,7 +320,7 @@ fn copy_program(folder: &Path) -> Result<PathBuf> {
         match std::fs::copy(&from, &to) {
             Ok(_) => return Ok(to),
             Err(e) if Instant::now() > until => {
-                return Err(Error::invalid(format!("{}: {e}", to.display())));
+                return Err(Error::invalid(Text::fixed(format!("{}: {e}", to.display()))));
             }
             Err(_) => std::thread::sleep(Duration::from_millis(200)),
         }
@@ -413,7 +419,7 @@ fn succeeded(mut command: Command) -> Result<()> {
         return Ok(());
     }
     let said = [done.stdout, done.stderr].concat();
-    Err(Error::invalid(format!("{command:?}: {}", String::from_utf8_lossy(&said).trim())))
+    Err(Error::invalid(Text::fixed(format!("{command:?}: {}", String::from_utf8_lossy(&said).trim()))))
 }
 
 /// A running program cannot be deleted, but moved: this one goes to the folder

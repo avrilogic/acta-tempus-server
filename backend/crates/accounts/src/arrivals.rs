@@ -9,6 +9,7 @@ use acta_platform::events::UserEvent;
 use acta_platform::platform_settings::get_platform_settings;
 use acta_platform::session::{Session, load_actor};
 use acta_platform::{Actor, App, Error, Result, tickets};
+use acta_rules::i18n::Text;
 use acta_rules::permissions::{Ability, Role};
 use idp_kit::{Person, Trip, own_path};
 use serde::{Deserialize, Serialize};
@@ -32,10 +33,18 @@ pub const TRIP_TIME: Duration = Duration::from_secs(15 * 60);
 /// To fill in a form and wait for a mail.
 pub const ARRIVAL_TIME: Duration = Duration::from_secs(60 * 60);
 
-const GONE: &str = "Diese Anmeldung ist abgelaufen. Bitte beginne noch einmal.";
-const NO_PROVIDER: &str = "Diesen Anmeldedienst gibt es nicht mehr.";
-const FULL: &str = "In dieser Organisation sind alle Plätze belegt.";
-const LEFT: &str = "Du warst hier schon einmal Mitglied. Zurück kommst du nur mit einer neuen Einladung.";
+const GONE: Text = Text::new(
+    "Diese Anmeldung ist abgelaufen. Bitte beginne noch einmal.",
+    "This sign-in has expired. Please start again.",
+);
+const NO_PROVIDER: Text =
+    Text::new("Diesen Anmeldedienst gibt es nicht mehr.", "This sign-in provider does not exist any more.");
+const FULL: Text =
+    Text::new("In dieser Organisation sind alle Plätze belegt.", "All seats of this organisation are taken.");
+const LEFT: Text = Text::new(
+    "Du warst hier schon einmal Mitglied. Zurück kommst du nur mit einer neuen Einladung.",
+    "You have been a member here before. You can only come back with a new invitation.",
+);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Wish {
@@ -110,7 +119,7 @@ pub async fn begin(
 ) -> Result<(String, String)> {
     let provider = match wish {
         Wish::Try => {
-            let (me, _) = who.ok_or_else(|| Error::unauthenticated(""))?;
+            let (me, _) = who.ok_or_else(|| Error::unauthenticated(Text::NONE))?;
             me.whole()?;
             me.require(Ability::SettingsManage)?;
             of_org(app, me.org()?).await?.map(|(provider, _)| provider)
@@ -123,7 +132,7 @@ pub async fn begin(
     };
     let provider = provider.ok_or_else(|| Error::not_found(NO_PROVIDER))?;
     if wish == Wish::Connect {
-        who.ok_or_else(|| Error::unauthenticated(""))?.0.whole()?;
+        who.ok_or_else(|| Error::unauthenticated(Text::NONE))?.0.whole()?;
     }
     let asks = match wish {
         Wish::SignUp if provider.org_id.is_none() => idp_kit::Wish::SignUp,
@@ -411,7 +420,7 @@ pub async fn connect(
             (user_id, acta_platform::session::session_id_of(&session.token), Some(session))
         }
     };
-    let user = load_actor(&app.db, &user_id).await?.ok_or_else(|| Error::unauthenticated(""))?;
+    let user = load_actor(&app.db, &user_id).await?.ok_or_else(|| Error::unauthenticated(Text::NONE))?;
     let connected = async {
         let arrival = take(app, token).await?;
         connect_with(app, &arrival, &user, true).await?;
@@ -442,7 +451,7 @@ pub async fn connect(
 
 /// The same for an account that was just made for the arrival; opens its session.
 pub async fn settle(app: &App, arrival: &Arrival, user_id: &str, proven: bool) -> Result<Option<NewSession>> {
-    let user = load_actor(&app.db, user_id).await?.ok_or_else(|| Error::unauthenticated(""))?;
+    let user = load_actor(&app.db, user_id).await?.ok_or_else(|| Error::unauthenticated(Text::NONE))?;
     connect_with(app, arrival, &user, proven).await?;
     match &arrival.org_id {
         None => auth::create_session(app, user_id).await,
