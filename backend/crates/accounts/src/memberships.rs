@@ -53,6 +53,34 @@ pub async fn get_membership(app: &App, user_id: &str, org_id: &str) -> Result<Op
     Ok(role.map(|r| Role::parse(&r).unwrap_or(Role::Member)))
 }
 
+/// Whether the account belongs to another organisation than this one as well.
+pub async fn belongs_elsewhere(app: &App, user_id: &str, org_id: &str) -> Result<bool> {
+    Ok(db::query_scalar("select exists(select 1 from memberships where user_id = $1 and org_id <> $2)")
+        .bind(user_id)
+        .bind(org_id)
+        .fetch_one(&app.db)
+        .await?)
+}
+
+/// Refuses to change what the whole account has, its name for example, in a
+/// session that opens one organisation only while others see it too.
+pub async fn may_change_account(app: &App, me: &Actor) -> Result<()> {
+    match &me.only_org {
+        Some(org_id) if belongs_elsewhere(app, &me.id, org_id).await? => me.whole(),
+        _ => Ok(()),
+    }
+}
+
+/// Whether a membership here has ended before: only an invitation brings them
+/// back, not what the provider of the organisation says.
+pub async fn was_member(app: &App, user_id: &str, org_id: &str) -> Result<bool> {
+    Ok(db::query_scalar("select exists(select 1 from former_memberships where user_id = $1 and org_id = $2)")
+        .bind(user_id)
+        .bind(org_id)
+        .fetch_one(&app.db)
+        .await?)
+}
+
 /// Adds a membership; joining twice keeps the first one (I6). The account's
 /// active organisation moves to the new one when `activate` is set or when it
 /// has none yet. Returns whether a membership was created.
@@ -152,6 +180,15 @@ pub async fn remove_membership(app: &App, org_id: &str, user_id: &str) -> Result
         .bind(user_id)
         .execute(&mut *tx)
         .await?;
+    db::query(
+        "insert into former_memberships (user_id, org_id, ended_at) values ($1, $2, $3)
+         on conflict (user_id, org_id) do update set ended_at = excluded.ended_at",
+    )
+    .bind(user_id)
+    .bind(org_id)
+    .bind(now_ms())
+    .execute(&mut *tx)
+    .await?;
     reassign_active_org(&mut tx, Some(&[user_id.to_owned()]), org_id).await?;
     tx.commit().await?;
     Ok(Change::Done)

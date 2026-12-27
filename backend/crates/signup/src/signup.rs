@@ -99,7 +99,9 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>, from: From<'_>) -> FormResul
         },
     };
     if let Some(arrival) = into_org {
-        arrivals::assert_room(app, arrival, &email).await.map_err(|e| at("email", e))?;
+        arrivals::assert_room(app, arrival, &email, app.mail.is_set_up())
+            .await
+            .map_err(|e| at("email", e))?;
     }
     match &invite {
         _ if into_org.is_some() => {}
@@ -143,6 +145,11 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>, from: From<'_>) -> FormResul
         mail_codes::check(app, Purpose::SignUp, &email, input.code).await?;
     }
 
+    // Used up before the account is made: two at once must not make two.
+    let arrival = match arrival {
+        Some((token, _)) => Some(arrivals::take(app, token).await?),
+        None => None,
+    };
     let password_hash = match &arrival {
         // Opened by the provider; the profile can set one.
         Some(_) => String::new(),
@@ -155,11 +162,12 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>, from: From<'_>) -> FormResul
         password_hash: &password_hash,
         ..Default::default()
     };
+    let into_org = arrival.as_ref().is_some_and(|a| a.org_id.is_some());
     let user_id = if let Some(team) = &team {
         create_team_account(app, account, team).await?
     } else {
         let made = match &invite {
-            None if into_org.is_none() => create_solo_account(app, account).await,
+            None if !into_org => create_solo_account(app, account).await,
             _ => create_invited_account(app, account).await,
         };
         made.map_err(|e| if e.is_unique_violation() { refuse(Kind::Invalid, FAILED) } else { e.into() })?
@@ -167,8 +175,9 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>, from: From<'_>) -> FormResul
 
     auth::clear_login_attempts(app, &email).await?;
     mail_codes::forget(app, Purpose::SignUp, &email).await?;
-    let session = match arrival {
-        Some((token, _)) => arrivals::settle(app, token, &user_id).await?,
+    let session = match &arrival {
+        // Without mail, nobody has shown that the address is theirs.
+        Some(arrival) => arrivals::settle(app, arrival, &user_id, app.mail.is_set_up()).await?,
         None => auth::create_session(app, &user_id).await?,
     };
     if let Some(invite) = &invite {
@@ -329,7 +338,7 @@ mod tests {
     use acta_platform::mail::{Mailer, Outbox};
     use acta_platform::session::validate_session;
     use acta_platform::{seal, testdb};
-    use idp_kit::testing::TestProvider;
+    use idp_kit::testing::{Switches, TestProvider};
 
     use super::*;
 
@@ -504,14 +513,15 @@ mod tests {
             app.mail = Mailer::keeping(&outbox);
             let p = testdb::seed_people(&app).await;
 
-            let arrive = async |slug: &str| {
-                let begun = arrivals::begin(&app, None, slug, Wish::SignIn, "/").await.unwrap();
+            let arrive = async |app: &App, slug: &str| {
+                let begun = arrivals::begin(app, None, slug, Wish::SignIn, "/").await.unwrap();
                 let query = there.visit(&begun.0).await;
-                let landing = arrivals::arrive(&app, None, &begun.1, &query).await.unwrap();
+                let at = (!slug.is_empty()).then_some("org-one");
+                let landing = arrivals::arrive(app, None, &begun.1, at, &query).await.unwrap();
                 landing.arrival.unwrap()
             };
             // The installation trusts its own: no code for their address.
-            let token = arrive("").await;
+            let token = arrive(&app, "").await;
             let ada = SignUp { password: "", arrival: Some(&token), ..person("ada@example.org", None) };
             let done = sign_up(&app, &ada).await.unwrap();
             assert!(matches!(done, SignedUp::Done(Some(_))) && outbox.lock().unwrap().is_empty());
@@ -535,7 +545,7 @@ mod tests {
                 .execute(&app.db)
                 .await
                 .unwrap();
-            let token = arrive("erste").await;
+            let token = arrive(&app, "erste").await;
             let bea = SignUp { arrival: Some(&token), ..person("bea@example.org", None) };
             db::query("update organizations set seats = 2").execute(&app.db).await.unwrap();
             let full = sign_up(&app, &bea).await.unwrap_err();
@@ -550,6 +560,19 @@ mod tests {
             };
             let (me, _) = validate_session(&app.db, &session.token).await.unwrap().unwrap();
             assert_eq!((me.only_org.as_ref(), me.role), (Some(&p.org_id), Role::Member));
+
+            // Without mail, whoever types the address of an invited org admin is a member.
+            app.mail = Mailer::default();
+            db::query("update organizations set seats = 9").execute(&app.db).await.unwrap();
+            let role = Some(Role::Orgadmin);
+            acta_accounts::people::invite_member(&app, &p.admin, "cleo@example.org", role).await.unwrap();
+            let claims = serde_json::json!({ "sub": "s-cleo" }).as_object().unwrap().clone();
+            there.set(Switches { claims, ..Switches::default() });
+            let token = arrive(&app, "erste").await;
+            let cleo = SignUp { arrival: Some(&token), ..person("cleo@example.org", None) };
+            assert!(matches!(sign_up(&app, &cleo).await.unwrap(), SignedUp::Done(Some(_))));
+            let me = load_actor(&app.db, &id_of(&app, "cleo@example.org").await).await.unwrap().unwrap();
+            assert_eq!((me.org_id.as_ref(), me.role), (Some(&p.org_id), Role::Member));
         })
         .await;
     }

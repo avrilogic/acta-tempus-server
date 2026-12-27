@@ -76,6 +76,7 @@ pub const ACCESS: &Access = &[
     ("acta.accounts.v1.PeopleService/InviteMember", MEMBERS),
     ("acta.accounts.v1.PeopleService/CreateLink", MEMBERS),
     ("acta.accounts.v1.PeopleService/RevokeInvite", MEMBERS),
+    // Also asks for the whole account.
     ("acta.accounts.v1.PeopleService/ResetPassword", MEMBERS),
     ("acta.accounts.v1.PeopleService/SetMemberRole", MEMBERS),
     ("acta.accounts.v1.PeopleService/RemoveMember", MEMBERS),

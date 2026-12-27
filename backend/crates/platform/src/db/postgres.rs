@@ -174,7 +174,7 @@ mod tests {
             app.db
                 .script(
                     "drop table _sqlx_migrations; drop table rate_counters; drop table mail_codes; drop table tickets;
-                     drop table session_proofs; drop table identities; drop table org_providers;
+                     drop table former_memberships; drop table session_proofs; drop table identities; drop table org_providers;
                      alter table sessions drop column scope_org_id;
                      alter table documents drop column key_id;
                      alter table organizations drop column seats;
@@ -193,7 +193,7 @@ mod tests {
             .fetch_one(&mut sqlx::PgConnection::connect(&url).await.unwrap())
             .await
             .unwrap();
-            assert_eq!((rows, counters), (20, true));
+            assert_eq!((rows, counters), (21, true));
         })
         .await;
     }

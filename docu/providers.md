@@ -16,7 +16,7 @@ The reasons are in [specs/020](../specs/020-organization-sign-in/spec.md).
 
 | Variable                               |                                                                                                                                                                         |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ORIGIN`                               | required for both: people come back to `<ORIGIN>/api/auth/callback`                                                                                                     |
+| `ORIGIN`                               | required for both. Return address to register at the installation's provider: `<ORIGIN>/api/auth/callback`                                                              |
 | `SECRET_KEY`                           | seals the secrets of the organisations' providers, at least 32 characters, e.g. from `openssl rand -base64 32`. Without it organisations have no providers of their own |
 | `OIDC_ISSUER`                          | address of the installation's provider, e.g. `https://id.example.com`; none without it                                                                                  |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | this program at that provider                                                                                                                                           |
@@ -37,7 +37,7 @@ a platform admin lifts the requirement on `/admin/organizations/<id>`; passwords
 ## For an org admin
 
 1. Create an application (a "web application" with a client secret) at your provider and enter
-   the return address that _Einstellungen → Anmeldung_ shows.
+   the return address that _Einstellungen → Anmeldung_ shows. Every organisation has its own.
 2. Enter the name for the button, the address of the provider (issuer), client id and secret,
    and confirm with your password.
 3. **Ausprobieren.** You sign in there and come back. Until then the switches stay locked.
@@ -63,6 +63,12 @@ otherwise every Google or Microsoft account can come in.
   after signing in.
 - After 12 hours in an organisation's provider's session it is asked again. Whoever was removed
   there is out by then.
-- Removing somebody from the organisation in ActaTempus is final: their account at the provider
-  does not bring them back in without a new invitation.
+- Whoever left the organisation in ActaTempus or was removed stays out: their account at the
+  provider does not bring them back in without a new invitation, which they accept themselves.
+- A session of an organisation's provider cannot set the password of others or make org admins,
+  and it changes the own profile only while the account belongs to no other organisation. For
+  that, sign in with the password or the installation's provider.
+- An org admin cannot set the password of somebody who is connected with the installation's
+  provider: they would not notice.
+- Switching the provider off, changing or removing it ends every session it has opened.
 - API keys are not touched. They end with the membership.

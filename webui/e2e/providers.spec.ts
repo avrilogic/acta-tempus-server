@@ -108,7 +108,7 @@ test.describe('The provider of an organisation', () => {
 		await page.goto('/settings');
 		await page.getByTestId('tab-sign-in').click();
 		await expect(page.getByTestId('provider-redirect')).toHaveText(
-			'http://localhost:4173/api/auth/callback'
+			/^http:\/\/localhost:4173\/api\/auth\/callback\/[\w-]+$/
 		);
 		await page.fill('input[name="label"]', 'Entra');
 		await page.fill('input[name="issuer"]', 'http://login.nordlicht.example');

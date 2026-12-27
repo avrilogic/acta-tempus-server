@@ -9,6 +9,7 @@ use acta_rules::user_colors::USER_PROFILE_COLORS;
 
 use crate::auth::{confirm_again, set_password, verify_password};
 use crate::fields::{FormResult, at, length};
+use crate::memberships::may_change_account;
 use crate::new_account;
 
 pub struct Profile<'a> {
@@ -23,6 +24,7 @@ pub struct Profile<'a> {
 
 /// `speak`: the language of a refusal.
 pub async fn update_profile(app: &App, user: &Actor, input: &Profile<'_>, speak: AppLocale) -> Result<()> {
+    may_change_account(app, user).await?;
     let (first_name, last_name) = (input.first_name.trim(), input.last_name.trim());
     if first_name.is_empty() || last_name.is_empty() {
         return Err(Error::invalid(t(speak, "profile.requiredNames", &[])));

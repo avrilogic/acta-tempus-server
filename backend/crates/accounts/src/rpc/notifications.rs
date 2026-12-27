@@ -6,6 +6,7 @@ use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 
 use super::Accounts;
 use crate::fields::INVALID_VALUES;
+use crate::memberships::may_change_account;
 use crate::pb;
 
 impl From<NotificationItem> for pb::Notification {
@@ -108,7 +109,9 @@ impl pb::NotificationsService for Accounts {
         if !known || !(1..=24).contains(&prefs.timer_hours) {
             return Err(Error::invalid(INVALID_VALUES).into());
         }
-        notifications::set_prefs(&self.app, &actor(&ctx)?.id, &prefs).await?;
+        let me = actor(&ctx)?;
+        may_change_account(&self.app, me).await?;
+        notifications::set_prefs(&self.app, &me.id, &prefs).await?;
         Response::ok(pb::SetPreferencesResponse::default())
     }
 }

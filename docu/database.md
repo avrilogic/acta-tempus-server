@@ -164,6 +164,17 @@ The organisations of an account with its role in each
 
 Indexes: `(org_id)`.
 
+### `former_memberships`
+
+Who has left an organisation or was removed: its sign-in provider alone does not bring them
+back ([providers.md](providers.md)). PK `(user_id, org_id)`, index `(org_id)`.
+
+| Column     | Type            | References, on delete  | Description |
+| ---------- | --------------- | ---------------------- | ----------- |
+| `user_id`  | text NOT NULL   | users, cascade         |             |
+| `org_id`   | text NOT NULL   | organizations, cascade |             |
+| `ended_at` | bigint NOT NULL |                        | epoch ms    |
+
 ### `org_invites`
 
 Invitations by e-mail (`email` set, `max_uses` 1) and join links (`email` null).

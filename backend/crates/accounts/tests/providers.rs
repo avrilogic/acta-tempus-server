@@ -12,6 +12,8 @@ use acta_platform::db;
 use acta_platform::session::{Session, validate_session};
 use acta_platform::testdb::{self, People, seed_people};
 use acta_platform::{Actor, App, Kind};
+use acta_rules::i18n::AppLocale;
+use acta_rules::permissions::Role;
 use idp_kit::testing::{Switches, TestProvider};
 use serde_json::json;
 
@@ -58,9 +60,11 @@ async fn trip(app: &App, there: &TestProvider, who: Option<&In>, slug: &str, wis
     let who = who.map(|(me, session)| (me, session));
     let (address, token) = arrivals::begin(app, who, slug, wish, "/time").await.unwrap();
     let query = there.visit(&address).await;
-    let landing = arrivals::arrive(app, who, &token, &query).await.unwrap();
+    let at = (wish == Wish::Try || !slug.is_empty()).then_some("org-one");
+    let landing = arrivals::arrive(app, who, &token, at, &query).await.unwrap();
     // The answer counts once.
-    assert_eq!(arrivals::arrive(app, who, &token, &query).await.unwrap().path, "/login?problem=expired");
+    let again = arrivals::arrive(app, who, &token, at, &query).await.unwrap();
+    assert_eq!(again.path, "/login?problem=expired");
     landing
 }
 
@@ -122,6 +126,11 @@ async fn the_provider_of_the_installation_opens_the_whole_account() {
             .unwrap();
         assert_eq!(left, 0);
 
+        // Nobody else sets a password that its owner would not miss.
+        let admin = signed_in(&app, "u-admin").await;
+        let reset = people::reset_password(&app, &admin.0, &admin.1.id, "u-member", "uebernommen-1").await;
+        assert_eq!(reset.unwrap_err().error.kind(), Some(Kind::Forbidden));
+
         // Connecting never changes who is signed in.
         let other = signed_in(&app, "u-other").await;
         let landing = trip(&app, &there, Some(&other), "", Wish::Connect).await;
@@ -145,7 +154,7 @@ async fn the_provider_of_the_installation_opens_the_whole_account() {
         // Turned back there.
         comes(&there, "s-1", "member@one.test");
         let (_, token) = arrivals::begin(&app, None, "", Wish::SignIn, "//evil.test").await.unwrap();
-        let back = arrivals::arrive(&app, None, &token, "error=access_denied").await.unwrap();
+        let back = arrivals::arrive(&app, None, &token, None, "error=access_denied").await.unwrap();
         assert!(back.path.starts_with("/login?problem="), "{}", back.path);
     })
     .await;
@@ -179,6 +188,17 @@ async fn the_provider_of_an_organisation_opens_that_one() {
         assert_eq!(seen.memberships.iter().map(|m| m.org_id.as_str()).collect::<Vec<_>>(), ["org-one"]);
         assert_eq!(memberships::list_memberships(&app, &me).await.unwrap().len(), 1);
         assert!(providers::disconnect(&app, &me, &session, "x", PASSWORD).await.is_err());
+        // Nor what others see of it, until it belongs to this organisation alone.
+        let new = profile::Profile {
+            first_name: "Mia",
+            last_name: "Neu",
+            job_title: "",
+            initials: "",
+            color: "",
+            locale: None,
+        };
+        let change = async || profile::update_profile(&app, &me, &new, AppLocale::De).await;
+        assert_eq!(change().await.unwrap_err().kind(), Some(Kind::Forbidden));
 
         // Of the same person's whole session it opens the door of org one only.
         let whole = signed_in(&app, "u-member").await;
@@ -194,6 +214,69 @@ async fn the_provider_of_an_organisation_opens_that_one() {
         assert!(validate_session(&app.db, &token).await.unwrap().is_none());
         let landing = trip(&app, &there, None, "erste", Wish::SignIn).await;
         assert!(landing.session.is_none() && landing.path == "/enter/erste?problem=not-member");
+        // Not even as somebody whom the provider brings for the first time.
+        comes(&there, "s-3", "member@one.test");
+        let arrival = trip(&app, &there, None, "erste", Wish::SignIn).await.arrival.unwrap();
+        let back = arrivals::connect(&app, None, &arrival, "member@one.test", PASSWORD).await.unwrap_err();
+        assert!(back.error.to_string().starts_with("Du warst hier schon"), "{}", back.error);
+        // An invitation does, and they accept it themselves.
+        let invite = people::invite_member(&app, &admin, "member@one.test", None).await.unwrap();
+        comes(&there, "s-2", "member@one.test");
+        let landing = trip(&app, &there, None, "erste", Wish::SignIn).await;
+        assert!(landing.session.is_none() && landing.path == format!("/join/{}", invite.token));
+        let gone = memberships::get_membership(&app, "u-member", "org-one").await.unwrap();
+        assert!(gone.is_none());
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_provider_gets_neither_more_people_nor_more_rights() {
+    testdb::with(async |mut app: App| {
+        prepared(&mut app).await;
+        let there = TestProvider::start().await;
+        let admin = set_up(&app, &there, false).await;
+        installation(&mut app, &there);
+
+        // Sent on to another provider: its code is not told to the first one.
+        let (address, token) = arrivals::begin(&app, None, "erste", Wish::SignIn, "/").await.unwrap();
+        let query = there.visit(&address).await;
+        for at in [None, Some("org-two")] {
+            let (_, token) = arrivals::begin(&app, None, "erste", Wish::SignIn, "/").await.unwrap();
+            let back = arrivals::arrive(&app, None, &token, at, &query).await.unwrap();
+            assert!(back.session.is_none() && back.path == "/enter/erste?problem=invalid", "{}", back.path);
+        }
+        let asked = there.asked("/token");
+        assert!(arrivals::arrive(&app, None, &token, None, &query).await.unwrap().session.is_none());
+        assert_eq!(there.asked("/token"), asked);
+
+        // As an org admin through the provider: nothing that opens a whole account.
+        comes(&there, "s-admin", "admin@one.test");
+        let (me, session) = opened(&app, trip(&app, &there, None, "erste", Wish::SignIn).await).await;
+        assert!(me.whole().is_err());
+        for user_id in ["u-admin", "u-member"] {
+            let reset = people::reset_password(&app, &me, &session.id, user_id, "uebernommen-1").await;
+            assert_eq!(reset.unwrap_err().error.kind(), Some(Kind::Forbidden));
+        }
+        let role = Some(Role::Orgadmin);
+        assert!(people::set_role(&app, &me, "u-member", role).await.is_err());
+        assert!(people::invite_member(&app, &me, "neu@one.test", role).await.is_err());
+        assert!(people::create_link(&app, &me, role, "", 0, 0).await.is_err());
+        people::invite_member(&app, &me, "neu@one.test", None).await.unwrap();
+
+        // Switched off: its sessions end, and who was on the way does not arrive.
+        comes(&there, "s-9", "member@one.test");
+        let arrival = trip(&app, &there, None, "erste", Wish::SignIn).await.arrival.unwrap();
+        let count = async || -> i64 {
+            let sql = "select (select count(*) from sessions where scope_org_id = 'org-one')
+                       + (select count(*) from session_proofs where org_id = 'org-one')";
+            db::query_scalar(sql).fetch_one(&app.db).await.unwrap()
+        };
+        assert_eq!(count().await, 2);
+        providers::set_use(&app, &admin.0, &admin.1, false, false, PASSWORD).await.unwrap();
+        assert_eq!(count().await, 0);
+        let late = arrivals::connect(&app, None, &arrival, "member@one.test", PASSWORD).await;
+        assert_eq!(late.unwrap_err().error.kind(), Some(Kind::Conflict));
     })
     .await;
 }

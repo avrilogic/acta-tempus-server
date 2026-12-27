@@ -6,7 +6,7 @@ import "google/protobuf/timestamp.proto";
 
 // ProvidersService: signing in with an OpenID Connect provider, that of the
 // installation or one of an organisation (specs/020). Who comes back lands at
-// /api/auth/callback, which is no call of this contract.
+// /api/auth/callback[/<org id>], which is no call of this contract.
 service ProvidersService {
   // Begin says where the browser goes, and sets the cookie for its way back.
   rpc Begin(BeginRequest) returns (BeginResponse);

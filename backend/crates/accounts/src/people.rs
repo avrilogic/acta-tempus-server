@@ -15,8 +15,8 @@ use crate::auth::{hash_password, set_password};
 use crate::fields::{FormResult, INVALID_VALUES, at, length};
 use crate::invites::{Invite, InviteStatus, NewLink, create_email_invite, create_join_link, list_invites};
 use crate::memberships::{
-    Change, LAST_ORGADMIN, NOT_MEMBER, Person, add_membership, org_members, remove_membership,
-    set_member_role, team_role,
+    Change, LAST_ORGADMIN, NOT_MEMBER, Person, add_membership, belongs_elsewhere, org_members,
+    remove_membership, set_member_role, team_role,
 };
 use crate::new_account::{FIELDS_MISSING, NewAccount, insert_account, taken};
 use crate::org::{is_personal_org, org_name};
@@ -25,6 +25,7 @@ use crate::seats::{Seats, claim_seat, seats};
 const NOT_CHANGEABLE: &str =
     "Dieses Konto kannst du hier nicht ändern — Superadmin-Konten ändert nur ein Superadmin.";
 const PERSONAL: &str = "Personal-Workspaces können keine weiteren Mitglieder aufnehmen.";
+const OWN_PROVIDER: &str = "Diese Person meldet sich mit dem Anmeldedienst dieser Installation an und legt ihr Passwort selbst fest.";
 const SHARED_ACCOUNT: &str =
     "Das Konto gehört auch zu anderen Organisationen — das Passwort kann nur die Person selbst ändern.";
 pub(crate) const PASSWORD_MIN: &str = "Passwort muss mindestens 8 Zeichen haben.";
@@ -145,6 +146,17 @@ pub(crate) async fn account_of(app: &App, email: &str) -> Result<Option<String>>
     Ok(db::query_scalar("select id from users where email = $1").bind(email).fetch_optional(&app.db).await?)
 }
 
+/// The role an org admin hands out. Another org admin only out of the whole
+/// account: a session of the organisation's provider would get itself one with a
+/// password this way, and with it what is closed to the provider.
+fn may_give(actor: &Actor, role: Option<Role>) -> Result<Role> {
+    let role = team_role(role);
+    if role == Role::Orgadmin {
+        actor.whole()?;
+    }
+    Ok(role)
+}
+
 /// Creates an account in the actor's organisation (for people without e-mail access).
 pub async fn create_member(
     app: &App,
@@ -152,7 +164,7 @@ pub async fn create_member(
     form: &AccountForm<'_>,
     role: Option<Role>,
 ) -> FormResult<String> {
-    let org_id = actor.org()?;
+    let (org_id, role) = (actor.org()?, may_give(actor, role)?);
     if is_personal_org(app, org_id).await? {
         return Err(Error::forbidden(PERSONAL).into());
     }
@@ -168,7 +180,7 @@ pub async fn create_member(
         return Err(at("email", Error::invalid(message)));
     }
     let seats = get_platform_settings(app).await?.org_seats;
-    Ok(form.create(app, false, Some((org_id, team_role(role))), Some(seats)).await?)
+    Ok(form.create(app, false, Some((org_id, role)), Some(seats)).await?)
 }
 
 /// `^[^\s@]+@[^\s@]+\.[^\s@]+$`
@@ -181,7 +193,7 @@ fn looks_like_email(s: &str) -> bool {
 }
 
 pub async fn invite_member(app: &App, actor: &Actor, email: &str, role: Option<Role>) -> FormResult<Invite> {
-    let org_id = actor.org()?;
+    let (org_id, role) = (actor.org()?, may_give(actor, role)?);
     if is_personal_org(app, org_id).await? {
         return Err(Error::forbidden(PERSONAL).into());
     }
@@ -189,7 +201,7 @@ pub async fn invite_member(app: &App, actor: &Actor, email: &str, role: Option<R
     if !looks_like_email(&email) {
         return Err(at("email", Error::invalid("Bitte eine gültige E-Mail-Adresse angeben.")));
     }
-    Ok(create_email_invite(app, org_id, &email, team_role(role), actor).await?)
+    Ok(create_email_invite(app, org_id, &email, role, actor).await?)
 }
 
 /// 0 days = never ends, 0 uses = unlimited.
@@ -201,7 +213,7 @@ pub async fn create_link(
     expires_in_days: i32,
     max_uses: i32,
 ) -> Result<Invite> {
-    let org_id = actor.org()?;
+    let (org_id, role) = (actor.org()?, may_give(actor, role)?);
     if is_personal_org(app, org_id).await? {
         return Err(Error::forbidden(PERSONAL));
     }
@@ -209,7 +221,7 @@ pub async fn create_link(
         return Err(Error::invalid(INVALID_VALUES));
     }
     let link = NewLink {
-        role: team_role(role),
+        role,
         label: cut(label.trim(), 80),
         expires_in_days: Some(expires_in_days).filter(|n| *n > 0),
         max_uses: Some(max_uses).filter(|n| *n > 0),
@@ -234,6 +246,7 @@ pub async fn reset_password(
     user_id: &str,
     password: &str,
 ) -> FormResult<()> {
+    actor.whole()?;
     if user_id.is_empty() || password.is_empty() {
         return Err(Error::invalid("Fehlende Felder.").into());
     }
@@ -242,21 +255,24 @@ pub async fn reset_password(
     }
     changeable_member(app, user_id, actor).await?;
     // An org admin must not take over an account that also belongs elsewhere.
-    let elsewhere: bool =
-        db::query_scalar("select exists(select 1 from memberships where user_id = $1 and org_id <> $2)")
+    if belongs_elsewhere(app, user_id, actor.org()?).await? {
+        return Err(Error::forbidden(SHARED_ACCOUNT).into());
+    }
+    // Nor one that its owner opens another way: they would not notice.
+    let connected: bool =
+        db::query_scalar("select exists(select 1 from identities where user_id = $1 and org_id is null)")
             .bind(user_id)
-            .bind(actor.org()?)
             .fetch_one(&app.db)
             .await?;
-    if elsewhere {
-        return Err(Error::forbidden(SHARED_ACCOUNT).into());
+    if connected {
+        return Err(Error::forbidden(OWN_PROVIDER).into());
     }
     let keep = (user_id == actor.id).then_some(session);
     Ok(set_password(app, user_id, password, keep).await?)
 }
 
 pub async fn set_role(app: &App, actor: &Actor, user_id: &str, role: Option<Role>) -> Result<()> {
-    let (org_id, role) = (actor.org()?, team_role(role));
+    let (org_id, role) = (actor.org()?, may_give(actor, role)?);
     if user_id.is_empty() {
         return Err(Error::invalid(USER_ID_MISSING));
     }

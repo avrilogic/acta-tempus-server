@@ -25,6 +25,7 @@ type Answer<T> = Result<T, Refusal>;
 pub fn routes(app: &App) -> Router {
     Router::new()
         .route(CALLBACK, get(callback))
+        .route(&format!("{CALLBACK}/{{org}}"), get(callback))
         .route("/api/seats/open", get(open_seats))
         .route("/api/seats/ticket", post(redeem_ticket))
         .route("/api/seats/orgs/{id}", get(org_seats).put(set_seats))
@@ -33,9 +34,10 @@ pub fn routes(app: &App) -> Router {
 }
 
 /// Somebody comes back from a provider. What is in the address counts for the
-/// browser that has the cookie, and once.
+/// browser that has the cookie, and once. `org`: whose provider it is.
 async fn callback(
     State(app): State<App>,
+    org: Option<Path<String>>,
     user: Option<Extension<Actor>>,
     session: Option<Extension<Session>>,
     headers: HeaderMap,
@@ -43,7 +45,8 @@ async fn callback(
 ) -> Answer<Response> {
     let who = user.as_ref().zip(session.as_ref()).map(|(user, session)| (&user.0, &session.0));
     let token = cookies::get(&headers, TRIP_COOKIE).unwrap_or_default();
-    let landing = arrivals::arrive(&app, who, token, query.as_deref().unwrap_or_default()).await?;
+    let at = org.as_ref().map(|org| org.0.as_str());
+    let landing = arrivals::arrive(&app, who, token, at, query.as_deref().unwrap_or_default()).await?;
     let mut response = Redirect::to(&landing.path).into_response();
     let config = &app.config;
     let kept = landing.session.and_then(|s| cookies::keep_session(config, &s.token, s.expires_at));

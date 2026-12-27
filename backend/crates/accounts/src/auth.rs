@@ -184,6 +184,17 @@ pub async fn prove(app: &App, session_id: &str, org_id: &str) -> Result<()> {
     Ok(())
 }
 
+/// What the provider of an organisation has opened ends with it: a session of
+/// its own, and the organisation in those of whole accounts.
+pub(crate) async fn end_provider_sessions(tx: &mut db::Connection, org_id: &str) -> Result<()> {
+    for sql in
+        ["delete from sessions where scope_org_id = $1", "delete from session_proofs where org_id = $1"]
+    {
+        db::query(sql).bind(org_id).execute(&mut *tx).await?;
+    }
+    Ok(())
+}
+
 /// Whether it is still them, before something that opens or closes a door. An
 /// account without a password must have signed in just now.
 pub async fn confirm_again(app: &App, me: &Actor, session: &Session, password: &str) -> FormResult<()> {

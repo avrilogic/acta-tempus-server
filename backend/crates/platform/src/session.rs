@@ -202,10 +202,12 @@ pub async fn validate_session(db: &Pool, token: &str) -> Result<Option<(Actor, S
 /// The account anew after it was changed, in the same session.
 pub async fn reload_actor(db: &Pool, before: &Actor) -> Result<Option<Actor>> {
     let mut actor = load_actor(db, &before.id).await?;
-    if let Some(actor) = &mut actor
-        && before.closed_org.is_some()
-    {
-        actor.close();
+    if let Some(actor) = &mut actor {
+        if before.closed_org.is_some() {
+            actor.close();
+        }
+        actor.is_superadmin &= before.only_org.is_none();
+        actor.only_org.clone_from(&before.only_org);
     }
     Ok(actor)
 }

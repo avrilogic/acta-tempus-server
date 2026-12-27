@@ -603,7 +603,7 @@ export const WishSchema: GenEnum<Wish> = /*@__PURE__*/
 /**
  * ProvidersService: signing in with an OpenID Connect provider, that of the
  * installation or one of an organisation (specs/020). Who comes back lands at
- * /api/auth/callback, which is no call of this contract.
+ * /api/auth/callback[/<org id>], which is no call of this contract.
  *
  * @generated from service acta.accounts.v1.ProvidersService
  */

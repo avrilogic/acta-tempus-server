@@ -10,13 +10,13 @@ use acta_platform::platform_settings::get_platform_settings;
 use acta_platform::session::{Session, load_actor};
 use acta_platform::{Actor, App, Error, Result, tickets};
 use acta_rules::permissions::{Ability, Role};
-use idp_kit::{Trip, own_path};
+use idp_kit::{Person, Trip, own_path};
 use serde::{Deserialize, Serialize};
 
 use crate::auth::{self, NewSession};
 use crate::fields::FormResult;
 use crate::invites::{accept_invite, pending_invite_to, tell_new_member};
-use crate::memberships::{add_membership, get_membership};
+use crate::memberships::{add_membership, get_membership, was_member};
 use crate::org::{org_name, team_by_slug};
 use crate::providers::{self, Provider, account_at, kind_of, of_installation, of_org, unavailable};
 use crate::seats::{claim_seat, seats};
@@ -35,6 +35,7 @@ pub const ARRIVAL_TIME: Duration = Duration::from_secs(60 * 60);
 const GONE: &str = "Diese Anmeldung ist abgelaufen. Bitte beginne noch einmal.";
 const NO_PROVIDER: &str = "Diesen Anmeldedienst gibt es nicht mehr.";
 const FULL: &str = "In dieser Organisation sind alle Plätze belegt.";
+const LEFT: &str = "Du warst hier schon einmal Mitglied. Zurück kommst du nur mit einer neuen Einladung.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Wish {
@@ -170,12 +171,18 @@ async fn through_the_door(app: &App, org_id: &str, back_to: &str) -> Result<Stri
     Ok(format!("{}?to={to}", door(app, org_id).await?))
 }
 
-/// The browser is back: `token` is the one of [`begin`], `query` that of the
-/// address, as it is.
-pub async fn arrive(app: &App, who: Who<'_>, token: &str, query: &str) -> Result<Landing> {
+/// The browser is back: `token` is the one of [`begin`], `at` the organisation
+/// whose address it came to, `query` that of the address, as it is.
+pub async fn arrive(app: &App, who: Who<'_>, token: &str, at: Option<&str>, query: &str) -> Result<Landing> {
     let Some(errand) = tickets::redeem::<Errand>(&app.db, TRIP, token).await? else {
         return problem(app, None, "expired").await;
     };
+    // A provider that sent the browser on to another one is not told the code
+    // which that one gave (RFC 9700, 4.4).
+    if errand.org_id.as_deref() != at {
+        tracing::warn!(org_id = errand.org_id, at, "somebody came back from another provider");
+        return problem(app, Some(&errand), "invalid").await;
+    }
     let provider = match &errand.org_id {
         None => of_installation(app)?,
         Some(org_id) => match of_org(app, org_id).await? {
@@ -187,7 +194,7 @@ pub async fn arrive(app: &App, who: Who<'_>, token: &str, query: &str) -> Result
         },
     };
     let Some(provider) = provider else { return problem(app, Some(&errand), "off").await };
-    let person = match provider.kit.finish(&errand.trip, query).await {
+    let person = match finish(&provider, &errand, query).await {
         Ok(person) => person,
         Err(refusal) => return refused(app, &errand, &refusal).await,
     };
@@ -222,6 +229,13 @@ pub async fn arrive(app: &App, who: Who<'_>, token: &str, query: &str) -> Result
     Ok(Landing { arrival: Some(token), ..Landing::at("/connect") })
 }
 
+async fn finish(provider: &Provider, errand: &Errand, query: &str) -> Result<Person, idp_kit::Refusal> {
+    let mut person = provider.kit.finish(&errand.trip, query).await?;
+    // As the settings keep it.
+    person.issuer.truncate(person.issuer.trim_end_matches('/').len());
+    Ok(person)
+}
+
 async fn refused(app: &App, errand: &Errand, refusal: &idp_kit::Refusal) -> Result<Landing> {
     // Parts of the reason come from outside: for the log and not for the page.
     tracing::warn!(org_id = errand.org_id, reason = refusal.reason, "sign-in with a provider failed");
@@ -238,7 +252,7 @@ async fn tried(
     row: providers::OrgProvider,
     query: &str,
 ) -> Result<Landing> {
-    let person = match provider.kit.finish(&errand.trip, query).await {
+    let person = match finish(&provider, errand, query).await {
         Ok(person) => person,
         Err(refusal) => return refused(app, errand, &refusal).await,
     };
@@ -279,16 +293,15 @@ async fn whole_account(app: &App, who: Who<'_>, errand: &Errand, user_id: &str) 
 async fn one_org(app: &App, who: Who<'_>, errand: &Errand, org_id: &str, user_id: &str) -> Result<Landing> {
     if get_membership(app, user_id, org_id).await?.is_none() {
         // Whoever was removed here comes back with an invitation only, though the
-        // provider still knows them.
+        // provider still knows them. They accept it themselves: whoever runs the
+        // provider could come in their name.
         let Some(user) = load_actor(&app.db, user_id).await? else {
             return problem(app, Some(errand), "not-member").await;
         };
-        let Some(token) = pending_invite_to(app, org_id, &user.email).await? else {
-            return problem(app, Some(errand), "not-member").await;
+        return match pending_invite_to(app, org_id, &user.email).await? {
+            Some(token) => Ok(Landing::at(format!("/join/{token}"))),
+            None => problem(app, Some(errand), "not-member").await,
         };
-        if accept_invite(app, &token, &user).await?.is_err() {
-            return problem(app, Some(errand), "full").await;
-        }
     }
     if let Some((_, session)) = who.filter(|(me, _)| me.id == user_id && me.whole().is_ok()) {
         auth::prove(app, &session.id, org_id).await?;
@@ -320,48 +333,62 @@ pub fn gone() -> Error {
     Error::conflict(GONE)
 }
 
-/// Whether the organisation of the arrival has a seat for this address. The
-/// last word is [`settle`]'s.
-pub async fn assert_room(app: &App, arrival: &Arrival, email: &str) -> Result<()> {
+/// Whether the organisation of the arrival has a seat for this address, which
+/// may be `proven` to be theirs. The last word is [`settle`]'s.
+pub async fn assert_room(app: &App, arrival: &Arrival, email: &str, proven: bool) -> Result<()> {
     let Some(org_id) = &arrival.org_id else { return Ok(()) };
-    if seats(app, org_id).await?.free() || pending_invite_to(app, org_id, email).await?.is_some() {
+    if seats(app, org_id).await?.free() || (proven && pending_invite_to(app, org_id, email).await?.is_some())
+    {
         return Ok(());
     }
     Err(Error::conflict(FULL))
 }
 
-/// Connects the arrival with an account and lets it into the organisation. The
-/// token is used up.
-async fn connect_with(app: &App, token: &str, user: &Actor) -> Result<Arrival> {
+/// Uses the token up. The provider has to be in use still, as it was when they
+/// came: an organisation may have switched it off because of them.
+pub async fn take(app: &App, token: &str) -> Result<Arrival> {
     let arrival: Arrival = tickets::redeem(&app.db, ARRIVAL, token).await?.ok_or_else(gone)?;
+    let there = match &arrival.org_id {
+        None => app.config.oidc.as_ref().is_some_and(|oidc| oidc.issuer == arrival.issuer),
+        Some(org_id) => providers::org_provider(app, org_id)
+            .await?
+            .is_some_and(|row| row.enabled && row.issuer == arrival.issuer),
+    };
+    if there { Ok(arrival) } else { Err(Error::conflict(NO_PROVIDER)) }
+}
+
+/// Connects the arrival with an account and lets it into the organisation, with
+/// the role of an invitation if the address is `proven` to be theirs.
+async fn connect_with(app: &App, arrival: &Arrival, user: &Actor, proven: bool) -> Result<()> {
     let person = (arrival.issuer.as_str(), arrival.subject.as_str());
     let Some(org_id) = &arrival.org_id else {
         let mut tx = app.db.begin().await?;
         providers::connect(&mut tx, None, person, &user.id).await?;
-        tx.commit().await?;
-        return Ok(arrival);
+        return Ok(tx.commit().await?);
     };
-    let invited = match get_membership(app, &user.id, org_id).await? {
-        Some(_) => true,
-        // The invitation knows the role.
-        None => match pending_invite_to(app, org_id, &user.email).await? {
-            Some(invite) => accept_invite(app, &invite, user).await?.is_ok(),
-            None => false,
-        },
-    };
+    let mut member = get_membership(app, &user.id, org_id).await?.is_some();
+    if !member
+        && proven
+        && let Some(invite) = pending_invite_to(app, org_id, &user.email).await?
+    {
+        member = accept_invite(app, &invite, user).await?.is_ok();
+    }
+    if !member && was_member(app, &user.id, org_id).await? {
+        return Err(Error::conflict(LEFT));
+    }
     let platform = get_platform_settings(app).await?.org_seats;
     let mut tx = app.db.begin().await?;
-    if !invited {
+    if !member {
         claim_seat(&mut tx, org_id, platform).await.map_err(|_| Error::conflict(FULL))?;
         add_membership(&mut tx, &user.id, org_id, Role::Member, false).await?;
     }
     providers::connect(&mut tx, Some(org_id), person, &user.id).await?;
     tx.commit().await?;
-    if !invited {
+    if !member {
         tell_new_member(app, org_id, &org_name(app, org_id).await?, user, "provider").await?;
         app.events.publish(&user.id, UserEvent::Org).await;
     }
-    Ok(arrival)
+    Ok(())
 }
 
 /// For an account that exists: with its address and password, or the one of the
@@ -385,7 +412,12 @@ pub async fn connect(
         }
     };
     let user = load_actor(&app.db, &user_id).await?.ok_or_else(|| Error::unauthenticated(""))?;
-    let arrival = match connect_with(app, token, &user).await {
+    let connected = async {
+        let arrival = take(app, token).await?;
+        connect_with(app, &arrival, &user, true).await?;
+        Ok::<_, Error>(arrival)
+    };
+    let arrival = match connected.await {
         Ok(arrival) => arrival,
         Err(e) => {
             // Nobody gets to know the token of this one.
@@ -409,9 +441,9 @@ pub async fn connect(
 }
 
 /// The same for an account that was just made for the arrival; opens its session.
-pub async fn settle(app: &App, token: &str, user_id: &str) -> Result<Option<NewSession>> {
+pub async fn settle(app: &App, arrival: &Arrival, user_id: &str, proven: bool) -> Result<Option<NewSession>> {
     let user = load_actor(&app.db, user_id).await?.ok_or_else(|| Error::unauthenticated(""))?;
-    let arrival = connect_with(app, token, &user).await?;
+    connect_with(app, arrival, &user, proven).await?;
     match &arrival.org_id {
         None => auth::create_session(app, user_id).await,
         Some(org_id) => auth::create_org_session(app, user_id, org_id).await,

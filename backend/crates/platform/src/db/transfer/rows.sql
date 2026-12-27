@@ -36,6 +36,7 @@ insert into org_holiday_regions (org_id, region_id) values ('org-1', 'r-1');
 insert into holiday_sync_config (id, updated_at, is_active) values ('main', 1, true);
 insert into sessions (id, user_id, expires_at, created_at, scope_org_id) values
   ('hash', 'u-1', 1798236000000, 1, null), ('hash-2', 'u-1', 1798236000000, 1, 'org-1');
+insert into former_memberships (user_id, org_id, ended_at) values ('u-2', 'org-1', 1798236000000);
 insert into session_proofs (session_id, org_id, until) values ('hash', 'org-1', 1798236000000);
 insert into org_providers (org_id, label, issuer, client_id, client_secret, tested_at, enabled, required, updated_by, updated_at) values
   ('org-1', 'Entra', 'https://login.test', 'acta', 'c2VhbGVk', 1, true, false, 'u-1', 1);

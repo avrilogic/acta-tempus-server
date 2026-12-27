@@ -122,7 +122,8 @@ impl pb::ProvidersService for Accounts {
         ctx: RequestContext,
         _: ServiceRequest<'_, pb::GetProviderRequest>,
     ) -> ServiceResult<pb::GetProviderResponse> {
-        let row = providers::org_provider(&self.app, actor(&ctx)?.org()?).await?;
+        let org_id = actor(&ctx)?.org()?;
+        let row = providers::org_provider(&self.app, org_id).await?;
         let provider = row.map(|p| pb::OrgProvider {
             label: p.label,
             issuer: p.issuer,
@@ -136,7 +137,7 @@ impl pb::ProvidersService for Accounts {
         });
         Response::ok(pb::GetProviderResponse {
             available: providers::available(&self.app.config),
-            redirect: providers::callback(&self.app.config).unwrap_or_default(),
+            redirect: providers::callback(&self.app.config, Some(org_id)).unwrap_or_default(),
             provider: provider.into(),
             ..Default::default()
         })

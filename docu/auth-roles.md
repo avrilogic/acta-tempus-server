@@ -64,7 +64,8 @@ goes the way there and back, the protocol is in `idp-kit`.
 
 - A session of an organisation's provider has `sessions.scope_org_id`; `Actor::only_org`
   says so. It cannot switch, change the password or connect anything (`Need::Account` in
-  the access tables), and it lasts 12 hours.
+  the access tables), sets no password of others and makes nobody an org admin
+  (`Actor::whole`), and it lasts 12 hours or until the provider is changed.
 - An organisation can require its provider. A session of the whole account then sees it only
   after a visit there (`session_proofs`, 12 hours). Until then `Actor::org_id` is empty and
   `Actor::closed_org` names it, so every call that needs an organisation refuses.

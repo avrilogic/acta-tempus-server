@@ -76,7 +76,9 @@ account, because the operator could do that anyway.
   feature is off.
 - **FR-008** The provider's address is `https`. An address inside the own network is
   refused: an org admin must not be able to make the server ask internal services. That of
-  the installation may be there.
+  the installation may be there. Every organisation has a return address of its own: with one
+  for all, a provider could send people on to another one and be told the code for their
+  account there (RFC 9700, 4.4).
 - **FR-009** Setting up, changing and requiring a provider needs the password again, or a
   fresh sign-in of an account that has none, and is recorded in the log.
 - **FR-009a** A provider is switched on only after somebody has come back from it with the same
@@ -84,9 +86,13 @@ account, because the operator could do that anyway.
   lock an organisation out.
 - **FR-010** API keys go on as long as the membership does. An org admin sees them and can
   end them, as today. A session of the provider makes keys for its own organisation only.
-- **FR-011** Whoever was removed from an organisation does not come back through its provider;
-  that needs an invitation. Coming for the first time takes a seat
+- **FR-011** Whoever was removed from an organisation or left it does not come back through its
+  provider; that needs an invitation, and they accept it themselves. Coming for the first time takes a seat
   ([specs/023](../023-organizations-sign-up/spec.md)) and tells the org admins.
+- **FR-011a** A session of the provider gets nothing that reaches further: it sets no password of
+  others, makes nobody an org admin and changes what the whole account has (name, language,
+  notifications) only while the account belongs to no other organisation. It ends when the
+  provider is switched off, changed or removed.
 - **FR-012** The own timer and notifications belong to the person: they stay in reach while the
   active organisation is closed. Everything else of it answers as if there were none.
 

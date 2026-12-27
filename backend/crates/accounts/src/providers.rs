@@ -12,11 +12,13 @@ use acta_platform::{Actor, App, Error, Kind, Result, now_ms, seal, session::Sess
 use idp_kit::{Provider as Kit, Settings};
 use sha2::{Digest, Sha256};
 
-use crate::auth::confirm_again;
+use crate::auth::{confirm_again, end_provider_sessions};
 use crate::fields::{Fields, FormResult, length};
 use crate::org::is_personal_org;
 
-/// Where all of them send people back to.
+/// Where that of the installation sends people back to; that of an organisation
+/// has its id behind it. An address for all would let one of them pass on people
+/// to another and get the code for their account there.
 pub const CALLBACK: &str = "/api/auth/callback";
 /// Providers whose description is kept; one more, and all are read anew.
 const KEPT: usize = 200;
@@ -33,9 +35,11 @@ pub struct Provider {
     pub kit: Arc<Kit>,
 }
 
-/// The address to register at a provider; `None` without `ORIGIN`.
-pub fn callback(config: &Config) -> Option<String> {
-    (!config.origin.is_empty()).then(|| format!("{}{CALLBACK}", config.origin))
+/// The address to register at the provider of an organisation, or of the
+/// installation; `None` without `ORIGIN`.
+pub fn callback(config: &Config, org_id: Option<&str>) -> Option<String> {
+    let of = org_id.map(|id| format!("/{id}")).unwrap_or_default();
+    (!config.origin.is_empty()).then(|| format!("{}{CALLBACK}{of}", config.origin))
 }
 
 /// Remembers for an hour what a provider says about itself, so there is one
@@ -65,7 +69,9 @@ fn kit(settings: Settings, strangers: bool) -> Result<Arc<Kit>> {
 }
 
 pub fn of_installation(app: &App) -> Result<Option<Provider>> {
-    let (Some(oidc), Some(redirect)) = (&app.config.oidc, callback(&app.config)) else { return Ok(None) };
+    let (Some(oidc), Some(redirect)) = (&app.config.oidc, callback(&app.config, None)) else {
+        return Ok(None);
+    };
     let settings = Settings {
         issuer: oidc.issuer.clone(),
         client_id: oidc.client_id.clone(),
@@ -94,12 +100,12 @@ pub struct OrgProvider {
     pub updated_by: String,
 }
 
-fn sealed_with(config: &Config) -> Option<(&Secret, String)> {
-    Some((config.secret_key.as_ref()?, callback(config)?))
+fn sealed_with<'a>(config: &'a Config, org_id: &str) -> Option<(&'a Secret, String)> {
+    Some((config.secret_key.as_ref()?, callback(config, Some(org_id))?))
 }
 
 pub fn available(config: &Config) -> bool {
-    sealed_with(config).is_some()
+    config.secret_key.is_some() && !config.origin.is_empty()
 }
 
 pub async fn org_provider(app: &App, org_id: &str) -> Result<Option<OrgProvider>> {
@@ -115,7 +121,7 @@ pub async fn org_provider(app: &App, org_id: &str) -> Result<Option<OrgProvider>
 
 /// `None`: it has none, or the installation has lost the key to its secret.
 pub async fn of_org(app: &App, org_id: &str) -> Result<Option<(Provider, OrgProvider)>> {
-    let Some((key, redirect)) = sealed_with(&app.config) else { return Ok(None) };
+    let Some((key, redirect)) = sealed_with(&app.config, org_id) else { return Ok(None) };
     let Some(row) = org_provider(app, org_id).await? else { return Ok(None) };
     let Some(secret) = seal::open(key, org_id, &row.client_secret) else {
         tracing::error!(org_id, "the secret of a provider does not open: was SECRET_KEY changed?");
@@ -161,8 +167,8 @@ pub async fn save(
     new: NewSettings<'_>,
     password: &str,
 ) -> FormResult<()> {
-    let (key, redirect) = sealed_with(&app.config).ok_or_else(|| Error::conflict(NOT_AVAILABLE))?;
     let org_id = me.org()?;
+    let (key, redirect) = sealed_with(&app.config, org_id).ok_or_else(|| Error::conflict(NOT_AVAILABLE))?;
     let (label, client_id, secret) = (new.label.trim(), new.client_id.trim(), new.client_secret.trim());
     let issuer = new.issuer.trim().trim_end_matches('/');
     let before = org_provider(app, org_id).await?;
@@ -197,6 +203,8 @@ pub async fn save(
             .await?;
         return Ok(());
     }
+    let mut tx = app.db.begin().await?;
+    end_provider_sessions(&mut tx, org_id).await?;
     db::query(
         "insert into org_providers (org_id, label, issuer, client_id, client_secret, updated_by, updated_at)
          values ($1, $2, $3, $4, $5, $6, $7)
@@ -212,8 +220,9 @@ pub async fn save(
     .bind(seal::seal(key, org_id, secret)?)
     .bind(&me.id)
     .bind(now_ms())
-    .execute(&app.db)
+    .execute(&mut *tx)
     .await?;
+    tx.commit().await?;
     tracing::info!(org_id, by = me.id, issuer, "provider of an organisation changed");
     Ok(())
 }
@@ -251,6 +260,10 @@ pub async fn set_use(
     if enabled && required && !proven {
         return Err(Error::conflict(NOT_PROVEN).into());
     }
+    let mut tx = app.db.begin().await?;
+    if !enabled {
+        end_provider_sessions(&mut tx, &org_id).await?;
+    }
     let done = db::query(
         "update org_providers set enabled = $2, required = $3, updated_by = $4, updated_at = $5
          where org_id = $1 and (tested_at is not null or not $2)",
@@ -260,8 +273,9 @@ pub async fn set_use(
     .bind(enabled && required)
     .bind(&me.id)
     .bind(now_ms())
-    .execute(&app.db)
+    .execute(&mut *tx)
     .await?;
+    tx.commit().await?;
     if done == 0 {
         let missing = org_provider(app, &org_id).await?.is_none();
         return Err(Error::conflict(if missing { NONE } else { NOT_TESTED }).into());
@@ -278,6 +292,7 @@ pub async fn remove(app: &App, me: &Actor, session: &Session, password: &str) ->
     for table in ["delete from org_providers where org_id = $1", "delete from identities where org_id = $1"] {
         db::query(table).bind(&org_id).execute(&mut *tx).await?;
     }
+    end_provider_sessions(&mut tx, &org_id).await?;
     tx.commit().await?;
     tracing::info!(org_id, by = me.id, "provider of an organisation removed");
     Ok(())
