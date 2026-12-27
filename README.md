@@ -22,7 +22,7 @@ The UI is German by default, English is available.
 ## Quick start
 
 **On Windows,** without Docker: take the zip from the
-[releases](https://code.jeanavril.com/jean/acta-tempus-server/releases), unpack it,
+[releases](https://github.com/avrilogic/acta-tempus-server/releases), unpack it,
 double-click, or install it as a service
 ([docu/deploy/windows.md](docu/deploy/windows.md)).
 
