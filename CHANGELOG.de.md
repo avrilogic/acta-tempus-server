@@ -8,6 +8,8 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
 
 ## [Unveröffentlicht]
 
+## [1.0.0] – 2026-12-27
+
 ### Neu
 
 - **Claude und ChatGPT ohne Schlüssel verbinden:** Du trägst die Adresse von ActaTempus dort ein, meldest

@@ -8,6 +8,8 @@ English and German (process: `docu/release.md`).
 
 ## [Unreleased]
 
+## [1.0.0] – 2026-12-27
+
 ### New
 
 - **Connect Claude and ChatGPT without a key:** enter the address of ActaTempus there, sign in in
