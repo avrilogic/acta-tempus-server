@@ -30,7 +30,8 @@ export interface ApiKey {
 	writeWindowDays: number | null;
 	/** The same under the organisation's ceiling. */
 	effectiveWindowDays: number | null;
-	expiresAt: number;
+	/** `null`: no end. */
+	expiresAt: number | null;
 	lastUsedAt: number | null;
 	state: ApiKeyState;
 	/** Why an `inactive` key does not work: the last part of the key of its text. */
@@ -64,7 +65,7 @@ export async function listApiKeys(): Promise<ApiKey[]> {
 		scopes: k.scopes.flatMap((s) => word<ApiKeyScope>(PbScope, s) ?? []),
 		writeWindowDays: k.writeWindowDays ?? null,
 		effectiveWindowDays: k.effectiveWindowDays ?? null,
-		expiresAt: ms(k.expiresAt),
+		expiresAt: msOrNull(k.expiresAt),
 		lastUsedAt: msOrNull(k.lastUsedAt),
 		state: word(PbState, k.state) ?? 'inactive',
 		inactiveReason: k.inactiveReason ?? null,
@@ -101,14 +102,19 @@ export interface ApiKeyInput {
 
 const toScopes = (scopes: ApiKeyScope[]) => scopes.map((s) => valueOf(PbScope, s));
 
-/** Resolves to the whole key: the server keeps only its hash, so this is the one time to see it. */
+/**
+ * Resolves to the whole key: the server keeps only its hash, so this is the one time to see it.
+ * `expiresInDays: null`: no end.
+ */
 export async function createApiKey(
-	input: ApiKeyInput & { orgId: string; expiresInDays: number }
+	input: ApiKeyInput & { orgId: string; expiresInDays: number | null }
 ): Promise<string> {
 	const { key } = await apiKeys.create({
 		...input,
 		scopes: toScopes(input.scopes),
-		writeWindowDays: input.writeWindowDays ?? undefined
+		writeWindowDays: input.writeWindowDays ?? undefined,
+		expiresInDays: input.expiresInDays ?? 0,
+		neverExpires: input.expiresInDays === null
 	});
 	return key;
 }

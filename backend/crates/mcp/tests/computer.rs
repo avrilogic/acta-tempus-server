@@ -47,7 +47,7 @@ async fn key(app: &App, me: &Actor, name: &str, org_id: &str, scopes: &[ApiKeySc
         org_id: org_id.to_owned(),
         scopes: scopes.to_vec(),
         write_window_days: Some(14),
-        expires_in_days: 30,
+        expires_in_days: Some(30),
     };
     create_key(app, me, &input).await.unwrap().key
 }

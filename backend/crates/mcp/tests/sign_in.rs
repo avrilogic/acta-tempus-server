@@ -172,7 +172,7 @@ async fn from_the_first_refusal_to_the_key_and_back() {
         let mine = list_keys(&app, &people.member).await.unwrap();
         assert_eq!(mine.len(), 1);
         assert_eq!((mine[0].name.as_str(), mine[0].program.as_deref()), ("Laptop", Some("claude.ai")));
-        assert_eq!((mine[0].write_window_days, days(mine[0].expires_at)), (Some(14), UNUSED_DAYS));
+        assert_eq!((mine[0].write_window_days, mine[0].expires_at.map(days)), (Some(14), Some(UNUSED_DAYS)));
 
         // A code works once.
         let (status, _, again) = form(&service, "/oauth/token", &fetch).await;

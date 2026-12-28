@@ -8,6 +8,11 @@ English and German (process: `docu/release.md`).
 
 ## [Unreleased]
 
+### New
+
+- **API keys without an end:** under “Valid for” you can now also choose “No end”. Such a key works
+  until you revoke it, so nothing stops by surprise. 90 days stay the default.
+
 ### Improved
 
 - **Agents say which computer is closed:** when ActaTempus Desktop is connected but does not give out

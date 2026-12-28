@@ -128,7 +128,7 @@ impl From<api_keys::KeyListItem> for pb::ApiKey {
             scopes: k.scopes.into_iter().map(to_scope).collect(),
             write_window_days: k.write_window_days,
             effective_window_days: k.effective_window_days,
-            expires_at: timestamp(k.expires_at).into(),
+            expires_at: instant(k.expires_at),
             created_at: timestamp(k.created_at).into(),
             last_used_at: instant(k.last_used_at),
             revoked_at: instant(k.revoked_at),
@@ -187,12 +187,15 @@ impl pb::ApiKeysService for ApiKeys {
         ctx: RequestContext,
         r: ServiceRequest<'_, pb::CreateRequest>,
     ) -> ServiceResult<pb::CreateResponse> {
+        if r.never_expires && r.expires_in_days != 0 {
+            return Err(api_keys::invalid_lifetime().into());
+        }
         let input = NewKey {
             name: r.name.to_owned(),
             org_id: r.org_id.to_owned(),
             scopes: from_scopes(&r.scopes)?,
             write_window_days: r.write_window_days,
-            expires_in_days: r.expires_in_days,
+            expires_in_days: (!r.never_expires).then_some(r.expires_in_days),
         };
         let created = api_keys::create_key(&self.0, actor(&ctx)?, &input).await?;
         Response::ok(pb::CreateResponse {

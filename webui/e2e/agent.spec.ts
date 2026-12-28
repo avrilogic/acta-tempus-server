@@ -139,6 +139,10 @@ test.describe('Agent bridge in the browser (specs/013)', () => {
 		await page.getByTestId('api-key-window').fill('30');
 		await expect(page.getByTestId('api-key-submit')).toBeDisabled();
 		await page.getByTestId('api-key-window').fill('10');
+		// No end is chosen in so many words.
+		await page.getByTestId('api-key-expiry').click();
+		await page.getByRole('option', { name: 'Unbegrenzt' }).click();
+		await expect(dialog).toContainText('gilt, bis du ihn widerrufst');
 		await page.getByTestId('api-key-submit').click();
 
 		const created = page.getByTestId('api-key-created');
@@ -171,6 +175,7 @@ test.describe('Agent bridge in the browser (specs/013)', () => {
 		const row = page.getByTestId('api-key').filter({ hasText: name });
 		await expect(row).toContainText('nie benutzt');
 		await expect(row).toContainText('bis 10 Tage zurück');
+		await expect(row.getByTestId('api-key-end')).toHaveText('unbegrenzt gültig');
 		await expect(row).toContainText(key.slice(0, 20));
 		await expect(row.getByTestId('api-key-state')).toHaveText('aktiv');
 		// The secret is not on the page any more.

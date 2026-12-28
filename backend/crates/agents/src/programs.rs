@@ -286,7 +286,7 @@ pub async fn fetch(app: &App, fetch: &Fetch) -> Result<std::result::Result<Grant
     let Some(promise) = promise.filter(fits) else {
         return Ok(refused("invalid_grant", "the code is unknown, too old, used or not yours"));
     };
-    let key = match make_key(app, &promise.key, UNUSED_DAYS, Some(&promise.program)).await {
+    let key = match make_key(app, &promise.key, Some(UNUSED_DAYS), Some(&promise.program)).await {
         Ok(key) => key,
         Err(Error::Refusal { message, .. }) => return Ok(refused("invalid_grant", &message.en)),
         Err(e) => return Err(e),

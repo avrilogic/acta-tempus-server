@@ -116,8 +116,44 @@ fn new_key(name: &str) -> NewKey {
         org_id: "org-one".into(),
         scopes: vec![ApiKeyScope::Describe],
         write_window_days: Some(7),
-        expires_in_days: 30,
+        expires_in_days: Some(30),
     }
+}
+
+#[tokio::test]
+async fn a_key_without_an_end_works_until_it_is_revoked() {
+    with(async |app: App| {
+        let (people, _) = seed(&app).await;
+        run(&app, "update organizations set agent_access = true").await;
+        let nothing = NewKey { expires_in_days: Some(0), ..new_key("nothing") };
+        let refused = create_key(&app, &people.member, &nothing).await.unwrap_err();
+        assert_eq!(status_of(&refused), 400);
+
+        let endless = NewKey { expires_in_days: None, ..new_key("endless") };
+        let made = create_key(&app, &people.member, &endless).await.unwrap();
+        let ending = create_key(&app, &people.member, &new_key("ending")).await.unwrap();
+        let find = async |id: &str| {
+            let keys = list_keys(&app, &people.member).await.unwrap();
+            keys.into_iter().find(|k| k.id == id).unwrap()
+        };
+        let row = async |key: &str| {
+            let parts = parse_key(Some(&format!("Bearer {key}"))).unwrap();
+            verify_key(&app, &parts).await.unwrap()
+        };
+        assert!(find(&ending.id).await.expires_at.is_some());
+        let listed = find(&made.id).await;
+        assert_eq!((listed.expires_at, listed.state), (None, ApiKeyState::Active));
+
+        // Using it changes nothing about that; one whose end is past is refused.
+        touch_last_used(&app, &row(&made.key).await.unwrap()).await.unwrap();
+        assert_eq!(row(&made.key).await.unwrap().ends_at(), None);
+        run(&app, "update api_keys set expires_at = 1 where name = 'ending'").await;
+        assert!(row(&ending.key).await.is_none());
+
+        revoke_key(&app, &people.member, &made.id).await.unwrap();
+        assert!(row(&made.key).await.is_none());
+    })
+    .await;
 }
 
 #[tokio::test]

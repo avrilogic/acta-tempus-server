@@ -61,7 +61,8 @@ For the sign-in `ORIGIN` must be set, and a proxy in front must pass `/mcp`, `/o
 For scripts and programs without that sign-in: _Profil → Programme → API-Schlüssel_: name, organisation (fixed),
 rights, write window (0–90 days back, at most the organisation's ceiling;
 in a personal organisation also "Unbegrenzt", the default for new keys),
-validity (30, 90, 180 or 365 days). The key (`atk_<16 hex>_<43 characters>`)
+validity (30, 90, 180 or 365 days, or "Unbegrenzt": it works until it is
+revoked; 90 days is the default). The key (`atk_<16 hex>_<43 characters>`)
 is shown **once**, with the setup lines below; the app stores only its
 SHA-256. A person has at most 20 active keys.
 

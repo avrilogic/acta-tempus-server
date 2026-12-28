@@ -55,6 +55,7 @@ Input: none. Output:
 ["read","describe"?,"book"?], timeZone, today: Day, writeWindow: { days,
 from: Day, to: Day }, limits: { requestsPerMinute, writesPerDay,
 writesLeftToday, pageSize }, key: { name, prefix, expiresAt } }`
+(`expiresAt` is null for a key without an end)
 
 ### `list_projects`
 

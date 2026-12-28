@@ -86,6 +86,7 @@ message ApiKey {
   optional int32 write_window_days = 7;
   // The same under the organisation's ceiling; absent: unlimited.
   optional int32 effective_window_days = 8;
+  // Absent: it has no end and works until it is revoked.
   google.protobuf.Timestamp expires_at = 9;
   google.protobuf.Timestamp created_at = 10;
   google.protobuf.Timestamp last_used_at = 11;
@@ -135,8 +136,10 @@ message CreateRequest {
   // 0 to 90 and at most the ceiling; absent: unlimited, personal organisations
   // only.
   optional int32 write_window_days = 4;
-  // 30, 90, 180 or 365.
+  // 30, 90, 180 or 365; 0 with `never_expires`.
   int32 expires_in_days = 5;
+  // The key has no end, instead of `expires_in_days`.
+  bool never_expires = 6;
 }
 
 message CreateResponse {

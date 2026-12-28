@@ -1968,9 +1968,19 @@ test.describe('tRPC API — agent bridge (specs/013)', () => {
 		});
 		expect(byId(ids[1]).state).toBe('revoked');
 		expect(byId(ids[2]).state).toBe('expired');
-		expect((await api(solo.page.request, 'apiKeys.create', { ...base, name: 'Neu' })).status).toBe(
-			200
-		);
+		// One without an end is asked for in so many words.
+		const endless = { ...base, name: 'Neu', expiresInDays: 0 };
+		expect((await api(solo.page.request, 'apiKeys.create', endless)).status).toBe(400);
+		const never = { ...endless, neverExpires: true };
+		expect(
+			(await api(solo.page.request, 'apiKeys.create', { ...never, expiresInDays: 30 })).status
+		).toBe(400);
+		const made = await api(solo.page.request, 'apiKeys.create', never);
+		expect(made.status).toBe(200);
+		list = await api(solo.page.request, 'apiKeys.list');
+		expect(byId(made.data.id).state).toBe('active');
+		expect(byId(made.data.id).expiresAt ?? null).toBeNull();
+		expect(byId(ids[0]).expiresAt).toBeTruthy();
 
 		// A key of an organisation the person no longer belongs to is inactive.
 		await sql(

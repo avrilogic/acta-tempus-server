@@ -37,6 +37,7 @@
 	} = $props();
 
 	const EXPIRY = [30, 90, 180, 365];
+	const NEVER = 'never';
 
 	// The form starts from the key (or the defaults) and is then the user's.
 	const start = untrack(() => ({
@@ -75,9 +76,10 @@
 			disabled: !o.allowed
 		}))
 	);
-	const expiryItems = $derived(
-		EXPIRY.map((n) => ({ value: String(n), label: i18n.t('apiKeys.dialog.days', { n }) }))
-	);
+	const expiryItems = $derived([
+		...EXPIRY.map((n) => ({ value: String(n), label: i18n.t('apiKeys.dialog.days', { n }) })),
+		{ value: NEVER, label: i18n.t('apiKeys.dialog.never') }
+	]);
 	const valid = $derived(
 		name.trim().length > 0 &&
 			name.trim().length <= 60 &&
@@ -111,7 +113,8 @@
 				toast.success(i18n.t('apiKeys.saved'));
 				onSaved?.();
 			} else {
-				const key = await createApiKey({ ...input, orgId, expiresInDays: Number(expiry) });
+				const expiresInDays = expiry === NEVER ? null : Number(expiry);
+				const key = await createApiKey({ ...input, orgId, expiresInDays });
 				onCreated?.({ key, name: input.name });
 			}
 		} catch (err) {
@@ -254,6 +257,9 @@
 						{/each}
 					</Select.Content>
 				</Select.Root>
+				{#if expiry === NEVER}
+					<p class="hint">{i18n.t('apiKeys.dialog.neverHint')}</p>
+				{/if}
 			</div>
 		{/if}
 	</form>

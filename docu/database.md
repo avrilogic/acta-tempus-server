@@ -729,7 +729,7 @@ Personal keys for the MCP service ([agent-bridge.md](agent-bridge.md)).
 | `scopes`                 | jsonb NOT NULL                   |                        | `read` always; `describe`, `book`, `clock`, `masterdata` as chosen |
 | `write_window_days`      | integer NOT NULL DEFAULT `14`    |                        | days back the key may write, capped by the organisation            |
 | `write_window_unlimited` | boolean NOT NULL DEFAULT `false` |                        | personal organisations only: no lower bound                        |
-| `expires_at`             | bigint NOT NULL                  |                        | epoch ms                                                           |
+| `expires_at`             | bigint NOT NULL                  |                        | epoch ms; the last second of the year 9999: no end                 |
 | `created_at`             | bigint NOT NULL                  |                        | epoch ms                                                           |
 | `last_used_at`           | bigint                           |                        | epoch ms                                                           |
 | `revoked_at`             | bigint                           |                        | epoch ms                                                           |

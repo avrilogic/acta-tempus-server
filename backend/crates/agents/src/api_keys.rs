@@ -21,6 +21,9 @@ use subtle::ConstantTimeEq;
 pub const KEY_PREFIX: &str = "atk_";
 pub const MAX_ACTIVE_KEYS: i64 = 20;
 pub const EXPIRY_DAYS: [i32; 4] = [30, 90, 180, 365];
+/// `expires_at` of a key without an end: the last second of the year 9999. The column
+/// stays as it is and every comparison with it holds, also in the previous release.
+const NEVER: i64 = 253_402_300_799_000;
 /// A personal organisation has no setting; its ceiling is the maximum (FR-031).
 pub const PERSONAL_CEILING: i32 = 90;
 /// The abilities the right "Stammdaten" needs in the key's organisation (specs/015 R2).
@@ -80,6 +83,7 @@ pub struct KeyRow {
     pub scopes: Json<Vec<String>>,
     pub write_window_days: i32,
     pub write_window_unlimited: bool,
+    /// As stored; [`KeyRow::ends_at`] reads it.
     pub expires_at: i64,
     pub created_at: i64,
     pub last_used_at: Option<i64>,
@@ -92,6 +96,11 @@ pub struct KeyRow {
 impl KeyRow {
     pub fn prefix(&self) -> String {
         format!("{KEY_PREFIX}{}", self.lookup)
+    }
+
+    /// `None`: it works until it is revoked.
+    pub fn ends_at(&self) -> Option<i64> {
+        (self.expires_at < NEVER).then_some(self.expires_at)
     }
 }
 
@@ -292,7 +301,8 @@ pub struct KeyListItem {
     /// `None`: unbegrenzt (specs/015).
     pub write_window_days: Option<i32>,
     pub effective_window_days: Option<i32>,
-    pub expires_at: i64,
+    /// `None`: it has no end.
+    pub expires_at: Option<i64>,
     pub created_at: i64,
     pub last_used_at: Option<i64>,
     pub revoked_at: Option<i64>,
@@ -341,12 +351,12 @@ pub async fn list_keys(app: &App, me: &Actor) -> Result<Vec<KeyListItem>> {
             scopes: normalize_scopes(&key.scopes),
             write_window_days: days,
             effective_window_days: days.map(|d| d.min(ceiling)),
+            expires_at: key.ends_at(),
             state,
             id: key.id,
             name: key.name,
             org_id: key.org_id,
             org_name: r.org_name,
-            expires_at: key.expires_at,
             created_at: key.created_at,
             last_used_at: key.last_used_at,
             revoked_at: key.revoked_at,
@@ -415,7 +425,8 @@ pub struct NewKey {
     pub scopes: Vec<ApiKeyScope>,
     /// `None`: unbegrenzt.
     pub write_window_days: Option<i32>,
-    pub expires_in_days: i32,
+    /// One of [`EXPIRY_DAYS`]; `None`: no end.
+    pub expires_in_days: Option<i32>,
 }
 
 pub struct CreatedKey {
@@ -487,7 +498,7 @@ pub(crate) async fn has_room(db: &mut Connection, user_id: &str) -> Result<()> {
 pub(crate) async fn make_key(
     app: &App,
     approved: &Approved,
-    valid_days: i64,
+    valid_days: Option<i64>,
     program: Option<&str>,
 ) -> Result<CreatedKey> {
     let now = now_ms();
@@ -511,7 +522,7 @@ pub(crate) async fn make_key(
     .bind(Json(&approved.scopes))
     .bind(approved.days)
     .bind(approved.unlimited)
-    .bind(now + valid_days * DAY_MS)
+    .bind(valid_days.map_or(NEVER, |days| now + days * DAY_MS))
     .bind(now)
     .bind(program)
     .execute(&mut *tx)
@@ -520,15 +531,19 @@ pub(crate) async fn make_key(
     Ok(CreatedKey { id, key: parts.key(), prefix: format!("{KEY_PREFIX}{}", parts.lookup) })
 }
 
+pub(crate) fn invalid_lifetime() -> Error {
+    Error::invalid(Text::new("Ungültige Laufzeit.", "Invalid lifetime."))
+}
+
 pub async fn create_key(app: &App, me: &Actor, input: &NewKey) -> Result<CreatedKey> {
-    if !EXPIRY_DAYS.contains(&input.expires_in_days) {
-        return Err(Error::invalid(Text::new("Ungültige Laufzeit.", "Invalid lifetime.")));
+    if input.expires_in_days.is_some_and(|days| !EXPIRY_DAYS.contains(&days)) {
+        return Err(invalid_lifetime());
     }
     let approved = approve(app, me, &input.name, &input.org_id, &input.scopes, |option| {
         check_window(input.write_window_days, option)
     })
     .await?;
-    make_key(app, &approved, input.expires_in_days.into(), None).await
+    make_key(app, &approved, input.expires_in_days.map(i64::from), None).await
 }
 
 async fn own_key(app: &App, me: &Actor, id: &str) -> Result<KeyRow> {

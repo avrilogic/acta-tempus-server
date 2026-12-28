@@ -21,7 +21,7 @@ German texts (de), English in `en`. Test ids in brackets.
     "Buchen" (unchecked) with one line each on what it allows.
   - "Schreibfenster (Tage zurück)" (number 0–90, default 14, capped with a hint
     "Deine Organisation erlaubt höchstens N Tage").
-  - "Gültig für" 30 / 90 (default) / 180 / 365 Tage.
+  - "Gültig für" 30 / 90 (default) / 180 / 365 Tage / Unbegrenzt.
 - After creating, `ApiKeyCreated` [`api-key-created`]: the key in a read-only
   field with "Kopieren" [`api-key-copy`], the warning "Wird nur jetzt
   angezeigt", and the setup lines (`.mcp.json` with `${ACTA_TEMPUS_KEY}`,

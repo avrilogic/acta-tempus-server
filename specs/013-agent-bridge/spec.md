@@ -289,7 +289,8 @@ grows by exactly the new entry.
 - **FR-001**: A person MUST be able to create, list and revoke their own API
   keys in the profile ("API-Schlüssel"). Each key has a name, exactly one
   organisation of the person (fixed at creation), rights, a write window
-  (FR-031), an expiry (default 90 days, at most 365) and shows its creation
+  (FR-031), an expiry (default 90 days, at most 365, or none when the person
+  chooses "Unbegrenzt"; see Clarifications) and shows its creation
   and last use. Name, rights and write window can be changed later; the
   organisation and the expiry cannot (a new key instead).
 - **FR-002**: The key MUST be shown once at creation, with setup lines for
@@ -485,6 +486,16 @@ grows by exactly the new entry.
   versions too (a later step).
 
 ## Clarifications
+
+### Later decision 2026-12-28
+
+- A key made by hand may have no end (FR-001), in every organisation.
+  Keys that were made together also end together, and what they connect stops
+  without a word. 90 days stay the default, "Unbegrenzt" is chosen
+  explicitly, the list says so, and revoking works as before. Stored as an
+  `expires_at` in the last second of the year 9999: no migration, and the
+  previous release reads it as a date far away. Programs that signed in
+  (specs/024) still end after 90 days without use.
 
 ### Later decision 2026-12-09
 

@@ -84,7 +84,7 @@ impl Call<'_> {
             "key": {
                 "name": p.key.name,
                 "prefix": p.key.prefix(),
-                "expiresAt": format_instant(p.key.expires_at, zone.tz()),
+                "expiresAt": p.key.ends_at().map(|at| format_instant(at, zone.tz())),
             },
         })))
     }

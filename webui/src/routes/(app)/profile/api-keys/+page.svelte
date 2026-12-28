@@ -118,15 +118,17 @@
 						{/if}
 					</div>
 					<div class="keys__meta">
-						<span>
-							{i18n.t(
-								key.state === 'expired'
-									? 'apiKeys.expired'
-									: key.program === null
-										? 'apiKeys.expires'
-										: 'programs.unused',
-								{ date: date(key.expiresAt) }
-							)}
+						<span data-testid="api-key-end">
+							{key.expiresAt === null
+								? i18n.t('apiKeys.endless')
+								: i18n.t(
+										key.state === 'expired'
+											? 'apiKeys.expired'
+											: key.program === null
+												? 'apiKeys.expires'
+												: 'programs.unused',
+										{ date: date(key.expiresAt) }
+									)}
 						</span>
 						<span data-testid="api-key-used">
 							{key.lastUsedAt

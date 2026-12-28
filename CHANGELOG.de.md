@@ -8,6 +8,12 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **API-Schlüssel ohne Ablauf:** Unter „Gültig für“ gibt es jetzt auch „Unbegrenzt“. Ein solcher
+  Schlüssel gilt, bis du ihn widerrufst, und nichts bleibt überraschend stehen. Vorgabe sind weiter
+  90 Tage.
+
 ### Verbessert
 
 - **Agenten sagen, welcher Rechner zu ist:** Ist ActaTempus Desktop verbunden, gibt seinen Tag aber
