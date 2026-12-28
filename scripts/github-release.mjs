@@ -92,7 +92,7 @@ async function github(method, path, body, headers = {}) {
 	return text ? JSON.parse(text) : null;
 }
 
-/** The release needs its tag there; a mirror may bring it only hours later. */
+/** The release needs its tag there, and github-code.yml may not have brought it yet. */
 async function bringTag() {
 	const ref = `refs/tags/${TAG}`;
 	// The checkout of a tag makes an annotated one a plain one, and is shallow.

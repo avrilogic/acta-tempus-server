@@ -96,10 +96,11 @@ TAG=vX.Y.Z GITEA_API=https://<gitea>/api/v1/repos/<owner>/<repo> GH_REPO=<owner>
   node scripts/github-release.mjs --dry
 ```
 
-Der Code kommt über einen Push-Spiegel von Gitea nach GitHub. Er überschreibt dort alles,
-was es in Gitea nicht gibt. Ein Pull Request auf GitHub wird darum nie dort gemergt, sondern
-in Gitea: `git fetch https://github.com/<owner>/<repo> pull/<n>/head`. Kommen seine Commits
-mit dem Spiegel zurück, zeigt GitHub ihn als gemergt.
+`github-code.yml` bringt den Code nach GitHub, nach jedem Push auf `main`: diesen Zweig und
+die Tags, sonst nichts. Andere Zweige bleiben in Gitea. Ein Pull Request auf GitHub wird nie
+dort gemergt, sonst laufen die beiden `main` auseinander und der nächste Lauf schlägt fehl.
+Stattdessen in Gitea: `git fetch https://github.com/<owner>/<repo> pull/<n>/head`. Kommen
+seine Commits so zurück, zeigt GitHub ihn als gemergt.
 
 ## Zugänge
 
