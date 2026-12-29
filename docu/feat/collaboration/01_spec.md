@@ -144,8 +144,8 @@ platform; forms use shadcn-svelte throughout.
 
 ## 5. Open questions
 
-| Question                                                       | Effect                          | Status                |
-| -------------------------------------------------------------- | ------------------------------- | --------------------- |
-| Should uploads default to on or off on a fresh installation?   | default of P2                   | decided: on (plan E5) |
-| Should people be able to create team organisations themselves? | an extra entry in the user menu | open, non-goal now    |
-| E-mail delivery for invitations and reminders                  | needs SMTP configuration        | open, non-goal now    |
+| Question                                                       | Effect                          | Status                                                      |
+| -------------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------- |
+| Should uploads default to on or off on a fresh installation?   | default of P2                   | decided: on (plan E5)                                       |
+| Should people be able to create team organisations themselves? | an extra entry in the user menu | open, non-goal now                                          |
+| E-mail delivery for invitations and reminders                  | needs SMTP configuration        | built: [specs/027](../../../specs/027-news-by-mail/spec.md) |

@@ -65,7 +65,7 @@ Repository variables (Settings → Actions → Variables):
 | `REGISTRY`      | required: host of the registry, e.g. `registry.example.com`; the owner's name comes after it |
 | `IMAGE_NAME`    | default `acta-tempus`                                                                        |
 | `EXTRA_CA_CERT` | PEM of a CA, for a Gitea whose certificate comes from a CA of its own (releases)             |
-| `GH_IMAGE`      | `ghcr.io/<owner>/<image>`: a release's image goes there as well ([release.md](release.md))    |
+| `GH_IMAGE`      | `ghcr.io/<owner>/<image>`: a release's image goes there as well ([release.md](release.md))   |
 
 In Gitea a package does not inherit the visibility of the repository: link it to
 the repository under user → _Packages_ → _Settings_. Whoever pulls a private one logs
@@ -160,7 +160,7 @@ defaults differ ([deploy/windows.md](deploy/windows.md#settings)).
 | `MCP_WRITES_PER_DAY`                                  | `500`                           | writes per API key and 24 hours                                                                                                            |
 | `MCP_REPORTS_PER_DAY`                                 | `20`                            | reports (`report_issue`) per API key and 24 hours                                                                                          |
 | `POSTGATE_URL`, `POSTGATE_KEY`                        | –                               | optional postgate for reports, e.g. `http://postgate:8790`, and the tool's API key there (`pgk_…`, secret)                                 |
-| `SMTP_HOST`, `SMTP_PORT`                              | –, by `SMTP_TLS`                | mail server for codes: sign-ups are confirmed, forgotten passwords replaced ([below](#mail-and-seats))                                     |
+| `SMTP_HOST`, `SMTP_PORT`                              | –, by `SMTP_TLS`                | mail server for codes and news ([below](#mail-and-seats))                                                                                  |
 | `SMTP_USER`, `SMTP_PASSWORD`                          | –                               | sign-in at the mail server (secret)                                                                                                        |
 | `SMTP_TLS`                                            | `starttls`                      | `starttls` (587), `tls` (465) or `off` (25, only for a server on the same machine or network)                                              |
 | `MAIL_FROM`                                           | `SMTP_USER`                     | sender, e.g. `ActaTempus <no-reply@example.com>`                                                                                           |
@@ -190,9 +190,10 @@ rewrites `Host`, or when the app runs over plain HTTP: without it the cookie is
 
 ### Mail and seats
 
-ActaTempus sends mail for two things only: the code that confirms the address of a
-sign-up, and the code for a forgotten password. Without `SMTP_HOST` a sign-up opens the
-account at once, and a forgotten password is replaced by an org admin.
+With `SMTP_HOST` ActaTempus sends codes, which confirm the address of a sign-up and replace
+a forgotten password, and news to whoever wants it by mail ([mail.md](mail.md)). Set `ORIGIN`
+as well, or the mails have no links. Without `SMTP_HOST` a sign-up opens the account at
+once, a forgotten password is replaced by an org admin, and news stands in the app only.
 
 How many people an organisation can have is a setting of the platform
 (`/admin/settings`, 0 = unlimited, the default); a single organisation can have a number

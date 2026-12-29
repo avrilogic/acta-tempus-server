@@ -5,6 +5,7 @@
 #![allow(refining_impl_trait)]
 
 pub mod account_lock;
+pub mod address;
 pub mod admin;
 pub mod arrivals;
 pub mod auth;

@@ -4,6 +4,7 @@
 use acta_platform::{App, Error, Result};
 use acta_rules::i18n::{AppLocale, Text};
 
+use crate::address;
 use crate::auth::{clear_login_attempts, set_password};
 use crate::fields::{EMAIL_INVALID, Fields, FormResult, at, is_email, length};
 use crate::mail_codes::{self, Purpose};
@@ -14,7 +15,7 @@ const NO_MAIL: Text = Text::new(
     "This installation sends no mails. Please ask your organisation.",
 );
 
-fn needs_mail(app: &App) -> Result<()> {
+pub(crate) fn needs_mail(app: &App) -> Result<()> {
     if app.mail.is_set_up() { Ok(()) } else { Err(Error::conflict(NO_MAIL)) }
 }
 
@@ -45,6 +46,7 @@ pub async fn reset(app: &App, email: &str, code: &str, password: &str) -> FormRe
     fields.finish()?;
     mail_codes::check(app, Purpose::Password, &email, code).await?;
     if let Some(user_id) = account_of(app, &email).await? {
+        address::confirmed(app, &user_id).await?;
         set_password(app, &user_id, password, None).await?;
     }
     mail_codes::forget(app, Purpose::Password, &email).await?;
@@ -97,6 +99,10 @@ mod tests {
                 .await
                 .unwrap();
             assert_eq!(sessions, 0);
+            // Whoever read the code has the address; the owner is told by mail, too.
+            assert!(address::is_confirmed(&app, &p.member.id).await.unwrap());
+            acta_platform::outbox::deliver(&app).await.unwrap();
+            assert_eq!(outbox.lock().unwrap().pop().unwrap().1, "Dein Passwort ist neu");
             sign_in(&app, &email, "new-password").await.unwrap();
             assert!(reset(&app, &email, code, "other-password").await.is_err(), "a code works once");
 

@@ -212,6 +212,8 @@ pub async fn sign_up(app: &App, input: &SignUp<'_>, from: From<'_>) -> FormResul
         first_name,
         last_name,
         password_hash: &password_hash,
+        // With the code of a mail, or by the word of the provider.
+        email_confirmed: app.mail.is_set_up() || confirmed,
         ..Default::default()
     };
     let into_org = arrival.as_ref().is_some_and(|a| a.org_id.is_some());
@@ -540,6 +542,8 @@ mod tests {
             assert_eq!(refused.fields[0].0, "code");
             let done = sign_up(&app, &SignUp { code: &code, ..ada }).await.unwrap();
             assert!(matches!(done, SignedUp::Done(Some(_))) && accounts().await == 1);
+            let id = id_of(&app, "ada@example.com").await;
+            assert!(acta_accounts::address::is_confirmed(&app, &id).await.unwrap());
 
             // Five tries, then even the right one is of no use.
             let bea = person("bea@example.com", None);

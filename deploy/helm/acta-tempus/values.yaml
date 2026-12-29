@@ -67,8 +67,9 @@ signIn:
   existingSecret: ''
   label: '' # name on the button; empty: the host of the issuer
 
-# ── Mail (specs/023) ────────────────────────────────────────────────────────
-# Optional: codes that confirm a sign-up and replace a forgotten password.
+# ── Mail (specs/023, specs/027) ─────────────────────────────────────────────
+# Optional: codes that confirm a sign-up and replace a forgotten password, and
+# news for whoever wants it by mail.
 mail:
   host: ''
   tls: starttls # or tls, off

@@ -2,11 +2,14 @@
 
 use acta_platform::db;
 use acta_platform::events::UserEvent;
+use acta_platform::notifications::tell_owner;
 use acta_platform::session::{PROVIDER_MS, SESSION_DURATION_MS, Session, session_id_of};
 use acta_platform::{Actor, App, Error, Kind, Result, counters, now_ms};
 use acta_rules::i18n::Text;
+use acta_rules::notifications::NotificationType;
 use argon2::password_hash::{PasswordHasher, PasswordVerifier, phc::PasswordHash};
 use argon2::{Algorithm, Argon2, Params, Version};
+use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::time::Duration;
 use tokio::sync::Semaphore;
@@ -136,6 +139,7 @@ pub async fn set_password(
         .await?;
     tx.commit().await?;
     app.events.publish(user_id, UserEvent::Session).await;
+    tell_owner(app, user_id, NotificationType::AccountPassword, json!({})).await;
     Ok(())
 }
 

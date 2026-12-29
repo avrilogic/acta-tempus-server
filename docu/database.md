@@ -74,7 +74,8 @@ first.
 organizations ─┬─ memberships ── users ─┬─ sessions ── session_proofs
                │                        ├─ identities
                ├─ org_providers         ├─ notifications
-               ├─ org_invites           ├─ active_timers
+               ├─ org_invites           ├─ mails
+               │                        ├─ active_timers
                │                        └─ api_keys ─┬─ mcp_requests
                │                                     └─ agent_timer_ops
                ├─ activities
@@ -125,28 +126,29 @@ table a foreign key points to and what happens when that row is deleted.
 
 ### `users`
 
-| Column                    | Type                             | References, on delete   | Description                                                 |
-| ------------------------- | -------------------------------- | ----------------------- | ----------------------------------------------------------- |
-| `id`                      | text PK                          |                         | `usr-…`                                                     |
-| `email`                   | text NOT NULL UNIQUE             |                         | login                                                       |
-| `username`                | text NOT NULL UNIQUE             |                         |                                                             |
-| `first_name`              | text NOT NULL                    |                         |                                                             |
-| `last_name`               | text NOT NULL                    |                         |                                                             |
-| `password_hash`           | text NOT NULL                    |                         | argon2id; read only where a password is checked, never sent |
-| `role`                    | text NOT NULL DEFAULT `'member'` |                         | legacy; the role in each organisation is in `memberships`   |
-| `is_superadmin`           | boolean NOT NULL DEFAULT `false` |                         | platform admin, in addition to any role                     |
-| `account_kind`            | text NOT NULL DEFAULT `'team'`   |                         | legacy; follows from the kind of the active organisation    |
-| `org_id`                  | text                             | organizations, set null | the **active** organisation; null = none                    |
-| `initials`                | text NOT NULL                    |                         | 2–3 letters for the avatar                                  |
-| `color`                   | text NOT NULL                    |                         | avatar colour (hex)                                         |
-| `job_title`               | text NOT NULL DEFAULT `''`       |                         |                                                             |
-| `weekly_hours_target`     | double precision                 |                         | personal target; null = the organisation's default          |
-| `onboarding_completed_at` | bigint                           |                         | epoch ms; null = the setup is still to come                 |
-| `locale`                  | text                             |                         | `de` or `en`; null = cookie, browser, organisation          |
-| `notification_prefs`      | jsonb NOT NULL DEFAULT `'{}'`    |                         | `{ disabled: string[], timerHours: number }`                |
-| `disabled_at`             | bigint                           |                         | epoch ms; the account is locked since then; null = open     |
-| `created_at`              | bigint NOT NULL                  |                         | epoch ms                                                    |
-| `updated_at`              | bigint NOT NULL                  |                         | epoch ms                                                    |
+| Column                    | Type                             | References, on delete   | Description                                                                                        |
+| ------------------------- | -------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------- |
+| `id`                      | text PK                          |                         | `usr-…`                                                                                            |
+| `email`                   | text NOT NULL UNIQUE             |                         | login                                                                                              |
+| `username`                | text NOT NULL UNIQUE             |                         |                                                                                                    |
+| `first_name`              | text NOT NULL                    |                         |                                                                                                    |
+| `last_name`               | text NOT NULL                    |                         |                                                                                                    |
+| `password_hash`           | text NOT NULL                    |                         | argon2id; read only where a password is checked, never sent                                        |
+| `role`                    | text NOT NULL DEFAULT `'member'` |                         | legacy; the role in each organisation is in `memberships`                                          |
+| `is_superadmin`           | boolean NOT NULL DEFAULT `false` |                         | platform admin, in addition to any role                                                            |
+| `account_kind`            | text NOT NULL DEFAULT `'team'`   |                         | legacy; follows from the kind of the active organisation                                           |
+| `org_id`                  | text                             | organizations, set null | the **active** organisation; null = none                                                           |
+| `initials`                | text NOT NULL                    |                         | 2–3 letters for the avatar                                                                         |
+| `color`                   | text NOT NULL                    |                         | avatar colour (hex)                                                                                |
+| `job_title`               | text NOT NULL DEFAULT `''`       |                         |                                                                                                    |
+| `weekly_hours_target`     | double precision                 |                         | personal target; null = the organisation's default                                                 |
+| `onboarding_completed_at` | bigint                           |                         | epoch ms; null = the setup is still to come                                                        |
+| `locale`                  | text                             |                         | `de` or `en`; null = cookie, browser, organisation                                                 |
+| `notification_prefs`      | jsonb NOT NULL DEFAULT `'{}'`    |                         | `{ disabled: string[], timerHours: number, mail: { preset, own } }`                                |
+| `email_confirmed_at`      | bigint                           |                         | epoch ms; since then the address is known to be theirs, and news may go there ([mail.md](mail.md)) |
+| `disabled_at`             | bigint                           |                         | epoch ms; the account is locked since then; null = open                                            |
+| `created_at`              | bigint NOT NULL                  |                         | epoch ms                                                                                           |
+| `updated_at`              | bigint NOT NULL                  |                         | epoch ms                                                                                           |
 
 Indexes: `(org_id)`.
 
@@ -250,19 +252,38 @@ The sign-in provider of an organisation ([providers.md](providers.md)).
 
 ### `notifications`
 
-| Column       | Type                          | References, on delete  | Description                                                                              |
-| ------------ | ----------------------------- | ---------------------- | ---------------------------------------------------------------------------------------- |
-| `id`         | text PK                       |                        | `ntf-…`                                                                                  |
-| `user_id`    | text NOT NULL                 | users, cascade         | recipient                                                                                |
-| `org_id`     | text                          | organizations, cascade | the organisation it concerns, if any                                                     |
-| `type`       | text NOT NULL                 |                        | see `webui/src/lib/notifications.ts`                                                     |
-| `data`       | jsonb NOT NULL DEFAULT `'{}'` |                        | parameters of the text; the browser writes it in the reader's language (`notify.<type>`) |
-| `link`       | text                          |                        | path to open                                                                             |
-| `dedupe_key` | text                          |                        | one notification per recipient and key, e.g. `budget:<project>:<hours>:80`               |
-| `read_at`    | bigint                        |                        |                                                                                          |
-| `created_at` | bigint NOT NULL               |                        | removed after 90 days                                                                    |
+| Column       | Type                            | References, on delete  | Description                                                                              |
+| ------------ | ------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------- |
+| `id`         | text PK                         |                        | `ntf-…`                                                                                  |
+| `user_id`    | text NOT NULL                   | users, cascade         | recipient                                                                                |
+| `org_id`     | text                            | organizations, cascade | the organisation it concerns, if any                                                     |
+| `type`       | text NOT NULL                   |                        | see `webui/src/lib/notifications.ts`                                                     |
+| `data`       | jsonb NOT NULL DEFAULT `'{}'`   |                        | parameters of the text; the browser writes it in the reader's language (`notify.<type>`) |
+| `link`       | text                            |                        | path to open                                                                             |
+| `dedupe_key` | text                            |                        | one notification per recipient and key, e.g. `budget:<project>:<hours>:80`               |
+| `read_at`    | bigint                          |                        |                                                                                          |
+| `created_at` | bigint NOT NULL                 |                        | removed after 90 days                                                                    |
+| `listed`     | boolean NOT NULL DEFAULT `true` |                        | `false`: they want it by mail only                                                       |
+| `mail`       | text                            |                        | `atOnce`, `daily` until the mail of the day, `told` after it, or null                    |
 
-Unique: `(user_id, dedupe_key)`. Indexes: `(user_id, created_at)`.
+Unique: `(user_id, dedupe_key)`. Indexes: `(user_id, created_at)`, `(created_at)` where `mail`
+is `daily`.
+
+### `mails`
+
+What waits for the mail server ([mail.md](mail.md#how-they-go-out)); a row goes when it is
+taken. The address is looked up when it goes out.
+
+| Column       | Type                         | References, on delete | Description                        |
+| ------------ | ---------------------------- | --------------------- | ---------------------------------- |
+| `id`         | text PK                      |                       | `mail-…`; part of the `Message-ID` |
+| `user_id`    | text NOT NULL                | users, cascade        | recipient                          |
+| `letter`     | jsonb NOT NULL               |                       | subject, text, HTML                |
+| `tries`      | integer NOT NULL DEFAULT `0` |                       |                                    |
+| `next_at`    | bigint NOT NULL              |                       | epoch ms; due from then on         |
+| `expires_at` | bigint NOT NULL              |                       | epoch ms; given up after that      |
+
+Indexes: `(next_at)`, `(user_id)`.
 
 ### `platform_settings`
 

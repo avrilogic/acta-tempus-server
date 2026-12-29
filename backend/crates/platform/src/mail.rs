@@ -1,14 +1,16 @@
-//! Mail to people (specs/023): short texts without markup, through the server
-//! named in the configuration. Without one there is no mail, and the features
-//! that need it are not offered.
+//! Mail to people (docu/mail.md), through the server named in the configuration.
+//! Without one there is no mail, and the features that need it are not offered.
 
+use std::sync::Arc;
 use std::time::Duration;
 
-use lettre::message::header::ContentType;
-use lettre::message::{Mailbox, Message};
+use acta_rules::paper::Letter;
+use lettre::message::header::{Header, HeaderName, HeaderValue};
+use lettre::message::{Mailbox, Message, MultiPart};
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::transport::smtp::extension::ClientId;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Tokio1Executor};
+use tokio::sync::Notify;
 
 use crate::config::{Mail as Settings, MailTls};
 use crate::{Error, Result};
@@ -17,7 +19,11 @@ use crate::{Error, Result};
 const ANSWER: Duration = Duration::from_secs(15);
 
 #[derive(Clone, Default)]
-pub struct Mailer(Way);
+pub struct Mailer {
+    way: Way,
+    /// Something waits (`outbox.rs`).
+    wake: Arc<Notify>,
+}
 
 #[derive(Clone, Default)]
 enum Way {
@@ -54,32 +60,44 @@ impl Mailer {
         if let Some((user, password)) = &s.login {
             server = server.credentials(Credentials::new(user.clone(), password.clone()));
         }
-        Ok(Self(Way::Smtp { server: server.build(), from }))
+        Ok(Self { way: Way::Smtp { server: server.build(), from }, ..Self::default() })
     }
 
     /// Whether mail can be sent at all.
     pub fn is_set_up(&self) -> bool {
-        !matches!(self.0, Way::None)
+        !matches!(self.way, Way::None)
     }
 
-    /// Returns when the server has taken the mail over.
-    pub async fn send(&self, to: &str, subject: &str, text: String) -> Result<()> {
-        match &self.0 {
+    /// The mails that wait go out now instead of within a minute.
+    pub fn wake(&self) {
+        self.wake.notify_one();
+    }
+
+    pub(crate) async fn woken(&self) {
+        self.wake.notified().await;
+    }
+
+    /// Returns when the server has taken the mail over. `id` stays the same when one
+    /// is sent again.
+    pub async fn send(&self, id: &str, to: &str, letter: &Letter) -> Result<()> {
+        match &self.way {
             Way::None => Err(Error::fault("no mail server is set up")),
             Way::Smtp { server, from } => {
                 let mail = Message::builder()
                     .from(from.clone())
                     .to(Mailbox::new(None, to.parse()?))
-                    .subject(subject)
-                    .header(ContentType::TEXT_PLAIN)
-                    .body(text)?;
+                    .subject(&letter.subject)
+                    // Sent once more after a crash, it is still the same mail.
+                    .message_id(Some(format!("<{id}@{}>", from.email.domain())))
+                    .header(Automatic)
+                    .multipart(MultiPart::alternative_plain_html(letter.text.clone(), letter.html.clone()))?;
                 server.send(mail).await?;
                 Ok(())
             }
             #[cfg(any(test, feature = "testdb"))]
             Way::Kept(outbox) => {
                 let mut outbox = outbox.lock().map_err(|_| Error::fault("a test panicked"))?;
-                outbox.push((to.to_owned(), subject.to_owned(), text));
+                outbox.push((to.to_owned(), letter.subject.clone(), letter.text.clone()));
                 Ok(())
             }
         }
@@ -88,7 +106,23 @@ impl Mailer {
     /// Keeps the mails instead of sending them.
     #[cfg(any(test, feature = "testdb"))]
     pub fn keeping(outbox: &Outbox) -> Self {
-        Self(Way::Kept(outbox.clone()))
+        Self { way: Way::Kept(outbox.clone()), ..Self::default() }
+    }
+}
+
+/// Tells mail programs that no person wrote it, so nobody's holiday answers it.
+#[derive(Clone)]
+struct Automatic;
+
+impl Header for Automatic {
+    fn name() -> HeaderName {
+        HeaderName::new_from_ascii_str("Auto-Submitted")
+    }
+    fn parse(_: &str) -> std::result::Result<Self, Box<dyn std::error::Error + Send + Sync>> {
+        Ok(Self)
+    }
+    fn display(&self) -> HeaderValue {
+        HeaderValue::new(Self::name(), "auto-generated".into())
     }
 }
 
@@ -143,11 +177,19 @@ mod tests {
         let server = tokio::spawn(one_mail(listener));
         let mailer = Mailer::new(Some(&settings)).unwrap();
         assert!(mailer.is_set_up() && !Mailer::new(None).unwrap().is_set_up());
-        mailer.send("nora@one.test", "Dein Code", "12345678".into()).await.unwrap();
+        let letter =
+            Letter { subject: "Dein Code".into(), text: "12345678".into(), html: "<p>12345678</p>".into() };
+        mailer.send("mail_1", "nora@one.test", &letter).await.unwrap();
         let mail = server.await.unwrap();
-        for part in
-            ["EHLO acta.test", "MAIL FROM:<no-reply@acta.test>", "RCPT TO:<nora@one.test>", "12345678"]
-        {
+        for part in [
+            "EHLO acta.test",
+            "MAIL FROM:<no-reply@acta.test>",
+            "RCPT TO:<nora@one.test>",
+            "Message-ID: <mail_1@acta.test>",
+            "Auto-Submitted: auto-generated",
+            "text/plain",
+            "<p>12345678</p>",
+        ] {
             assert!(mail.contains(part), "{part} in {mail}");
         }
     }

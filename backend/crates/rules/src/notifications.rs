@@ -11,9 +11,14 @@ use serde_json::{Map, Value};
 use crate::agent::named;
 use crate::agent::text::number;
 use crate::i18n::{AppLocale, t};
+use crate::paper::{Block, Paper, Thing};
 
 named! {
     pub enum NotificationType {
+        AccountPassword = "account.password",
+        AccountConnected = "account.connected",
+        AccountDisconnected = "account.disconnected",
+        AccountKey = "account.key",
         InviteReceived = "invite.received",
         InviteAccepted = "invite.accepted",
         InviteDeclined = "invite.declined",
@@ -40,8 +45,11 @@ named! {
 }
 
 named! {
-    /// What an account can switch off on its notification settings page (N4).
+    /// What news is about, as people choose for it on their settings page (N4,
+    /// specs/027).
     pub enum NotificationPref {
+        Account = "account",
+        Invites = "invites",
         Team = "team",
         Entries = "entries",
         Budget = "budget",
@@ -49,6 +57,90 @@ named! {
         ReminderAttendance = "reminder.attendance",
         ReminderMissingTime = "reminder.missingTime",
         Leave = "leave",
+        Carryover = "carryover",
+        Reports = "reports",
+    }
+}
+
+named! {
+    /// When a mail comes.
+    pub enum MailWay {
+        AtOnce = "atOnce",
+        /// With everything else of the day.
+        Daily = "daily",
+        Never = "never",
+    }
+}
+
+named! {
+    /// A choice for all kinds at once.
+    #[derive(Default)]
+    pub enum MailPreset {
+        /// At once only what cannot wait.
+        #[default]
+        Quiet = "quiet",
+        /// Everything, at once.
+        All = "all",
+        /// What was chosen for each kind.
+        Own = "own",
+    }
+}
+
+impl NotificationPref {
+    /// Whether an account can leave it out of the list. What cannot is the only way
+    /// that it reaches the person, guards the account, or is an answer they asked for.
+    pub fn can_be_off(self) -> bool {
+        !matches!(self, Self::Account | Self::Invites | Self::Carryover | Self::Reports)
+    }
+
+    /// Why nobody can switch its mail off, or nothing. Whoever got into an account
+    /// would first switch off what tells its owner. That leave can forfeit is a duty
+    /// of the employer to tell (specs/010 D13).
+    pub fn always(self) -> Option<&'static str> {
+        match self {
+            Self::Account => Some("mail.always.account"),
+            Self::Carryover => Some("mail.always.carryover"),
+            _ => None,
+        }
+    }
+
+    /// When its mail comes for whoever chose nothing: at once if somebody waits or
+    /// something runs on meanwhile.
+    pub fn quiet(self) -> MailWay {
+        match self {
+            Self::Account
+            | Self::Invites
+            | Self::Leave
+            | Self::Carryover
+            | Self::Reports
+            | Self::ReminderTimer
+            | Self::ReminderAttendance => MailWay::AtOnce,
+            Self::Team | Self::Entries | Self::Budget | Self::ReminderMissingTime => MailWay::Daily,
+        }
+    }
+
+    /// When its mail comes after what an account chose.
+    pub fn mail(self, preset: MailPreset, own: Option<MailWay>) -> MailWay {
+        match preset {
+            _ if self.always().is_some() => MailWay::AtOnce,
+            MailPreset::Quiet => self.quiet(),
+            MailPreset::All => MailWay::AtOnce,
+            // A kind that is newer than the choice.
+            MailPreset::Own => own.unwrap_or_else(|| self.quiet()),
+        }
+    }
+
+    /// What the button of its mail says.
+    fn opens(self) -> &'static str {
+        match self {
+            Self::Account => "mail.open.account",
+            Self::Invites => "mail.open.invites",
+            Self::Leave | Self::Carryover => "mail.open.leave",
+            Self::Entries | Self::ReminderMissingTime => "mail.open.time",
+            Self::Budget => "mail.open.budget",
+            Self::Reports => "mail.open.report",
+            Self::Team | Self::ReminderTimer | Self::ReminderAttendance => "mail.open.app",
+        }
     }
 }
 
@@ -63,29 +155,30 @@ named! {
 
 pub const DEFAULT_TIMER_HOURS: i32 = 8;
 
-/// The preference that governs a type; `None` = always delivered.
-pub fn pref_of(kind: NotificationType) -> Option<NotificationPref> {
+/// The preference that governs a type.
+pub fn pref_of(kind: NotificationType) -> NotificationPref {
     use NotificationType::*;
     match kind {
-        // The only way an invitation reaches the person.
-        InviteReceived => None,
-        // Documents the employer's duty to warn before leave forfeits (specs/010 D13).
-        ReminderCarryover => None,
+        AccountPassword | AccountConnected | AccountDisconnected | AccountKey => NotificationPref::Account,
+        InviteReceived => NotificationPref::Invites,
+        ReminderCarryover => NotificationPref::Carryover,
         // New and reopened to the superadmins (specs/014); replies and status from
         // postgate to whoever reported (specs/016): answers to their own report.
-        AgentReportReceived | AgentReportReopened | AgentReportReply | AgentReportStatus => None,
-        ReminderTimer => Some(NotificationPref::ReminderTimer),
-        ReminderAttendance => Some(NotificationPref::ReminderAttendance),
-        ReminderMissingTime => Some(NotificationPref::ReminderMissingTime),
-        EntryChangedByAdmin | EntryDeletedByAdmin => Some(NotificationPref::Entries),
-        BudgetThreshold => Some(NotificationPref::Budget),
+        AgentReportReceived | AgentReportReopened | AgentReportReply | AgentReportStatus => {
+            NotificationPref::Reports
+        }
+        ReminderTimer => NotificationPref::ReminderTimer,
+        ReminderAttendance => NotificationPref::ReminderAttendance,
+        ReminderMissingTime => NotificationPref::ReminderMissingTime,
+        EntryChangedByAdmin | EntryDeletedByAdmin => NotificationPref::Entries,
+        BudgetThreshold => NotificationPref::Budget,
         LeaveNegativeBalance
         | LeaveMemberNegativeBalance
         | LeaveRequested
         | LeaveDecided
-        | LeaveWithdrawn => Some(NotificationPref::Leave),
+        | LeaveWithdrawn => NotificationPref::Leave,
         InviteAccepted | InviteDeclined | MemberJoined | MembershipRole | MembershipRemoved => {
-            Some(NotificationPref::Team)
+            NotificationPref::Team
         }
     }
 }
@@ -145,10 +238,94 @@ pub fn notification_text(
         AgentReportStatus if !has("text") => ("title", "bodyNoText"),
         LeaveDecided if !has("approved") && has("note") => ("titleDeclined", "bodyDeclinedNote"),
         LeaveDecided if !has("approved") => ("titleDeclined", "bodyDeclined"),
+        AccountConnected if has("org") => ("titleOrg", "body"),
         _ => ("title", "body"),
     };
     let text = |part: &str| t(locale, &format!("notify.{}.{part}", kind.as_str()), &params);
     NotificationText { title: text(title), body: text(body) }
+}
+
+/// Something that happened, as a mail tells it.
+#[derive(Clone, Debug)]
+pub struct Told {
+    pub kind: NotificationType,
+    pub data: Value,
+    /// The page it is about.
+    pub link: Option<String>,
+    /// Epoch milliseconds.
+    pub at: i64,
+}
+
+impl Told {
+    fn words(&self, locale: AppLocale, zone: &TimeZone) -> NotificationText {
+        match self.data.as_object() {
+            Some(data) => notification_text(self.kind, data, locale, zone),
+            None => notification_text(self.kind, &Map::new(), locale, zone),
+        }
+    }
+
+    /// Its own mail.
+    pub fn paper(&self, locale: AppLocale, zone: &TimeZone) -> Paper {
+        let say = |key: &str| t(locale, key, &[]);
+        let NotificationText { title, body } = self.words(locale, zone);
+        let pref = pref_of(self.kind);
+        let to = self.link.clone().unwrap_or_else(|| "/".into());
+        let mut blocks = vec![Block::Text(body), Block::Button(say(pref.opens()), to)];
+        if pref == NotificationPref::Account {
+            blocks.push(Block::Warn(say("mail.notYou.lead"), say("mail.notYou.text")));
+        }
+        Paper {
+            subject: title,
+            blocks,
+            foot: pref.always().map(say).unwrap_or_default(),
+            choose: pref.always().is_none(),
+            ..Paper::default()
+        }
+    }
+}
+
+/// Nobody reads more; the list has them all.
+const MOST_IN_A_MAIL: usize = 30;
+
+/// The mail of the day: what could wait, the oldest first. There is at least one.
+pub fn paper_of_the_day(all: &[Told], locale: AppLocale, zone: &TimeZone) -> Paper {
+    let say = |key: &str| t(locale, key, &[]);
+    let things: Vec<Thing> = all
+        .iter()
+        .take(MOST_IN_A_MAIL)
+        .map(|told| {
+            let NotificationText { title, body } = told.words(locale, zone);
+            let to = told.link.clone().unwrap_or_default();
+            Thing { title, text: body, at: format_instant(told.at, locale, zone), to }
+        })
+        .collect();
+    let first = things.first().map(|thing| thing.title.clone()).unwrap_or_default();
+    let subject = match all.len() {
+        0 | 1 => first,
+        n => t(locale, "mail.day.more", &[("first", &first), ("n", &(n - 1))]),
+    };
+    let mut blocks = vec![Block::Things(things)];
+    if all.len() > MOST_IN_A_MAIL {
+        let n = all.len() - MOST_IN_A_MAIL;
+        blocks.push(Block::Text(t(locale, "mail.day.rest", &[("n", &n)])));
+    }
+    blocks.push(Block::Button(say("mail.open.list"), "/notifications".into()));
+    Paper {
+        subject,
+        title: say("mail.day.title"),
+        blocks,
+        foot: say("mail.day.foot"),
+        choose: true,
+        ..Paper::default()
+    }
+}
+
+/// `24.12.2026, 14:05` / `12/24/2026, 14:05`
+fn format_instant(ms: i64, locale: AppLocale, zone: &TimeZone) -> String {
+    let at = zone.to_datetime(jiff::Timestamp::from_millisecond(ms).unwrap_or_default());
+    #[allow(clippy::cast_precision_loss)]
+    let day = format_date(ms as f64, locale, zone);
+    format!("{day}, {:02}:{:02}", at.hour(), at.minute())
 }
 
 fn is_truthy(value: &Value) -> bool {
@@ -250,6 +427,58 @@ mod tests {
                 assert!(!title.starts_with("notify.") && !body.starts_with("notify."), "{title} {body}");
             }
         }
+    }
+
+    #[test]
+    fn when_a_mail_comes() {
+        use MailPreset::*;
+        for &pref in NotificationPref::ALL {
+            for own in [None, Some(MailWay::Never), Some(MailWay::Daily)] {
+                // What guards the account or is a duty to tell comes whatever is chosen.
+                if pref.always().is_some() {
+                    assert!([Quiet, All, Own].iter().all(|p| pref.mail(*p, own) == MailWay::AtOnce));
+                    assert!(!pref.can_be_off());
+                } else {
+                    assert_eq!(pref.mail(Own, own), own.unwrap_or(pref.quiet()), "{pref:?}");
+                    assert_eq!(pref.mail(All, own), MailWay::AtOnce);
+                }
+            }
+        }
+        assert_eq!(NotificationPref::Team.mail(Quiet, Some(MailWay::Never)), MailWay::Daily);
+    }
+
+    #[test]
+    fn what_mails_say() {
+        let zone = TimeZone::get("Europe/Berlin").unwrap();
+        let told = |kind, data: Value, link: Option<&str>| Told {
+            kind,
+            data,
+            link: link.map(str::to_owned),
+            at: DAY + 14 * 3_600_000 + 5 * 60_000,
+        };
+        let origin = "https://acta.example.org";
+        let password = told(NotificationType::AccountPassword, json!({}), Some("/profile"));
+        let letter = password.paper(AppLocale::De, &zone).letter(AppLocale::De, origin);
+        assert_eq!(letter.subject, "Dein Passwort ist neu");
+        for say in
+            ["Das warst du nicht?", "Zu deinem Konto:\nhttps://acta.example.org/profile", "kommt immer"]
+        {
+            assert!(letter.text.contains(say), "{say}\n{}", letter.text);
+        }
+        assert!(!letter.text.contains("Wähle, was kommt"), "there is no choice");
+
+        let joined = told(NotificationType::MemberJoined, json!({ "name": "Mia", "org": "Demo" }), None);
+        let budget = json!({ "project": "Umbau", "percent": 80, "budget": 40 });
+        let budget = told(NotificationType::BudgetThreshold, budget, Some("/projects/p-1"));
+        let paper = paper_of_the_day(&[joined.clone(), budget], AppLocale::En, &zone);
+        assert_eq!(paper.subject, "New member in Demo and 1 more");
+        let letter = paper.letter(AppLocale::En, origin);
+        for say in
+            ["12/24/2026, 14:05", "https://acta.example.org/projects/p-1", "Umbau", "Choose what comes"]
+        {
+            assert!(letter.text.contains(say) && letter.html.contains(say), "{say}\n{}", letter.text);
+        }
+        assert_eq!(paper_of_the_day(&[joined], AppLocale::De, &zone).subject, "Neues Mitglied in Demo");
     }
 
     #[test]

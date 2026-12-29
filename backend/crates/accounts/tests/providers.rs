@@ -6,7 +6,7 @@ use std::sync::Arc;
 use acta_accounts::arrivals::{self, Landing, Wish};
 use acta_accounts::auth::{self, create_session, hash_password};
 use acta_accounts::providers::{self, NewSettings};
-use acta_accounts::{me, memberships, people, profile};
+use acta_accounts::{address, me, memberships, people, profile};
 use acta_platform::config::Oidc;
 use acta_platform::db;
 use acta_platform::session::{Session, validate_session};
@@ -14,7 +14,7 @@ use acta_platform::testdb::{self, People, seed_people};
 use acta_platform::{Actor, App, Kind};
 use acta_rules::permissions::Role;
 use idp_kit::testing::{Switches, TestProvider};
-use serde_json::json;
+use serde_json::{Value, json};
 
 const PASSWORD: &str = "geheim-12345";
 
@@ -112,6 +112,9 @@ async fn the_provider_of_the_installation_opens_the_whole_account() {
         assert_eq!(landing.path, "/time");
         assert_eq!(opened(&app, landing).await.0.id, "u-member");
         assert!(arrivals::connect(&app, None, &token, "admin@one.test", PASSWORD).await.is_err());
+        // It has the same address, so that is known to be theirs.
+        assert!(address::is_confirmed(&app, "u-member").await.unwrap());
+        assert!(!address::is_confirmed(&app, "u-admin").await.unwrap());
 
         // From now on it opens the account, all of it, and ends the session of before.
         let before = signed_in(&app, "u-other").await;
@@ -149,6 +152,23 @@ async fn the_provider_of_the_installation_opens_the_whole_account() {
         assert!(profile::change_password(&app, &me, &late, "", PASSWORD, PASSWORD).await.is_err());
         profile::change_password(&app, &me, &session, "", PASSWORD, PASSWORD).await.unwrap();
         providers::disconnect(&app, &me, &session, &ways[0].id, PASSWORD).await.unwrap();
+        // In case it was somebody else.
+        let mut told: Vec<(String, Value)> =
+            db::query_as("select type, data from notifications where user_id = $1")
+                .bind(&me.id)
+                .fetch_all(&app.db)
+                .await
+                .unwrap();
+        told.sort_by(|a, b| a.0.cmp(&b.0));
+        let provider = json!({ "provider": "Konto" });
+        assert_eq!(
+            told,
+            [
+                ("account.connected".into(), provider.clone()),
+                ("account.disconnected".into(), provider),
+                ("account.password".into(), json!({}))
+            ]
+        );
 
         // Turned back there.
         comes(&there, "s-1", "member@one.test");

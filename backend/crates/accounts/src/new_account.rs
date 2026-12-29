@@ -29,17 +29,19 @@ pub struct NewAccount<'a> {
     /// The active organisation; the membership is the caller's to add.
     pub org_id: Option<&'a str>,
     pub onboarding_completed_at: Option<i64>,
+    /// The address is known to be theirs (specs/027).
+    pub email_confirmed: bool,
 }
 
 /// Inserts the account and returns its id. An address or a username that is
 /// taken is the unique violation of the database (see [`taken`]).
 pub async fn insert_account(tx: &mut Connection, a: &NewAccount<'_>) -> Result<String> {
-    let id = new_id("usr");
+    let (id, now) = (new_id("usr"), now_ms());
     db::query(
         "insert into users (id, email, username, first_name, last_name, password_hash, is_superadmin,
                             account_kind, org_id, initials, color, job_title, onboarding_completed_at,
-                            created_at, updated_at)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14)",
+                            created_at, updated_at, email_confirmed_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14, $15)",
     )
     .bind(&id)
     .bind(a.email)
@@ -54,7 +56,8 @@ pub async fn insert_account(tx: &mut Connection, a: &NewAccount<'_>) -> Result<S
     .bind(COLORS[rand::random_range(0..COLORS.len())])
     .bind(a.job_title)
     .bind(a.onboarding_completed_at)
-    .bind(now_ms())
+    .bind(now)
+    .bind(a.email_confirmed.then_some(now))
     .execute(tx)
     .await?;
     Ok(id)

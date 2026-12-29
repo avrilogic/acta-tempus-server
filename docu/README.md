@@ -52,4 +52,5 @@ an earlier time.
 | Settings of the program    | `backend/crates/platform/src/config.rs`, [docker.md](docker.md#configuration)         |
 | What every page has loaded | `webui/src/lib/frame.ts`, `webui/src/routes/(app)/+layout.ts`                         |
 | Entry dialog, timer        | `webui/src/lib/components/SaveEntryModal.svelte`, `webui/src/lib/stopwatch.svelte.ts` |
+| Tell somebody something    | `notify()` in `backend/crates/platform/src/notifications.rs`, [mail.md](mail.md)      |
 | Texts                      | `webui/src/lib/i18n/messages/`                                                        |

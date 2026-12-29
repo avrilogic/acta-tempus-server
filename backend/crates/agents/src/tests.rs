@@ -131,6 +131,15 @@ async fn a_key_without_an_end_works_until_it_is_revoked() {
 
         let endless = NewKey { expires_in_days: None, ..new_key("endless") };
         let made = create_key(&app, &people.member, &endless).await.unwrap();
+        // In case somebody else made it.
+        let told: Vec<(String, serde_json::Value)> =
+            acta_platform::db::query_as("select type, data from notifications where user_id = $1")
+                .bind(&people.member.id)
+                .fetch_all(&app.db)
+                .await
+                .unwrap();
+        let data = serde_json::json!({ "name": endless.name, "org": "Erste GmbH" });
+        assert_eq!(told, [("account.key".to_owned(), data)]);
         let ending = create_key(&app, &people.member, &new_key("ending")).await.unwrap();
         let find = async |id: &str| {
             let keys = list_keys(&app, &people.member).await.unwrap();

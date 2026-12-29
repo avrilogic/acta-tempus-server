@@ -6,14 +6,18 @@
 use std::time::Duration;
 
 use acta_platform::events::UserEvent;
+use acta_platform::notifications::tell_owner;
 use acta_platform::platform_settings::get_platform_settings;
 use acta_platform::session::{Session, load_actor};
 use acta_platform::{Actor, App, Error, Result, tickets};
 use acta_rules::i18n::Text;
+use acta_rules::notifications::NotificationType;
 use acta_rules::permissions::{Ability, Role};
 use idp_kit::{Person, Trip, own_path};
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 
+use crate::address;
 use crate::auth::{self, NewSession};
 use crate::fields::FormResult;
 use crate::invites::{accept_invite, pending_invite_to, tell_new_member};
@@ -221,7 +225,11 @@ pub async fn arrive(app: &App, who: Who<'_>, token: &str, at: Option<&str>, quer
     }
     if let Some(user_id) = known {
         return match org_id {
-            None => whole_account(app, who, &errand, &user_id).await,
+            None => {
+                let email = person.email.as_deref().unwrap_or_default();
+                address::vouched(app, &user_id, email).await?;
+                whole_account(app, who, &errand, &user_id).await
+            }
             Some(org_id) => one_org(app, who, &errand, org_id, &user_id).await,
         };
     }
@@ -424,6 +432,14 @@ pub async fn connect(
     let connected = async {
         let arrival = take(app, token).await?;
         connect_with(app, &arrival, &user, true).await?;
+        if arrival.vouches_for(&user.email) {
+            address::vouched(app, &user.id, &user.email).await?;
+        }
+        let mut told = json!({ "provider": arrival.label });
+        if let Some(org_id) = &arrival.org_id {
+            told["org"] = org_name(app, org_id).await?.into();
+        }
+        tell_owner(app, &user.id, NotificationType::AccountConnected, told).await;
         Ok::<_, Error>(arrival)
     };
     let arrival = match connected.await {

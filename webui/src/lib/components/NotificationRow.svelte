@@ -11,6 +11,7 @@
 		Clock01Icon,
 		Delete02Icon,
 		Edit02Icon,
+		Key01Icon,
 		PieChartIcon,
 		UserMultipleIcon
 	} from '@hugeicons/core-free-icons';
@@ -43,6 +44,7 @@
 	});
 	const tone = $derived(notificationTone(item.type));
 	const ICONS = {
+		account: Key01Icon,
 		team: UserMultipleIcon,
 		entries: Edit02Icon,
 		budget: PieChartIcon,
@@ -172,6 +174,10 @@
 	.ntf__icon--budget {
 		background: color-mix(in srgb, #c58a12 16%, transparent);
 		color: #a8720c;
+	}
+	.ntf__icon--account {
+		background: color-mix(in srgb, var(--ink) 10%, transparent);
+		color: var(--ink);
 	}
 	.ntf__icon--reminder {
 		background: color-mix(in srgb, var(--teal) 16%, transparent);

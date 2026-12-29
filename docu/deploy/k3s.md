@@ -357,8 +357,9 @@ key `POSTGATE_KEY`). The chart has no setting for an internal CA: a postgate
 behind one is best reached over http inside the cluster.
 
 **Mail:** `mail.host`, `mail.user` and `mail.password` (or `mail.existingSecret` with the
-key `SMTP_PASSWORD`). Sign-ups are then confirmed with a code, and people replace a
-forgotten password themselves ([docker.md](../docker.md#mail-and-seats)).
+key `SMTP_PASSWORD`). Sign-ups are then confirmed with a code, people replace a forgotten
+password themselves, and news comes by mail to whoever wants it
+([docker.md](../docker.md#mail-and-seats)).
 
 **Signing in with a provider:** `signIn.issuer`, `signIn.clientId` and
 `signIn.clientSecret` (or `signIn.existingSecret` with the key `OIDC_CLIENT_SECRET`). With

@@ -156,27 +156,97 @@ fn texts(key: &str) -> Option<(&'static str, &'static str)> {
         "role.solo" => ("Einzelnutzer", "Solo user"),
         "role.orgadmin" => ("Org-Admin", "Org admin"),
         "role.member" => ("Mitglied", "Member"),
+        "mail.code" => ("Dein Code für ActaTempus", "Your code for ActaTempus"),
+        "mail.choose" => ("Wähle, was kommt und wie", "Choose what comes, and how"),
         "mail.sign-up.subject" => ("{code} ist dein Code für ActaTempus", "{code} is your ActaTempus code"),
         "mail.sign-up.text" => (
-            "Hallo,\n\ndein Code für die Registrierung bei ActaTempus:\n\n    {code}\n\n\
-             Er gilt {minutes} Minuten. Gib ihn auf der Seite ein, auf der du dich registrierst.\n\n\
-             Du hast dich nicht registriert? Dann brauchst du nichts zu tun: Ohne den Code entsteht kein \
-             Konto.\n",
-            "Hello,\n\nyour code for signing up to ActaTempus:\n\n    {code}\n\n\
-             It is valid for {minutes} minutes. Enter it on the page where you are signing up.\n\n\
-             You did not sign up? Then there is nothing to do: without the code there will be no account.\n",
+            "Gib ihn auf der Seite ein, auf der du dich registrierst. Er gilt {minutes} Minuten.",
+            "Enter it on the page where you are signing up. It is valid for {minutes} minutes.",
+        ),
+        "mail.sign-up.foot" => (
+            "Du hast dich nicht registriert? Dann brauchst du nichts zu tun: Ohne den Code entsteht kein \
+             Konto.",
+            "You did not sign up? Then there is nothing to do: without the code there will be no account.",
         ),
         "mail.password.subject" => {
             ("{code} ist dein Code für ein neues Passwort", "{code} is your code for a new password")
         }
         "mail.password.text" => (
-            "Hallo,\n\ndein Code für ein neues Passwort bei ActaTempus:\n\n    {code}\n\n\
-             Er gilt {minutes} Minuten. Gib ihn auf der Seite ein, auf der du ihn angefordert hast.\n\n\
-             Du hast kein neues Passwort angefordert? Dann brauchst du nichts zu tun: Dein Passwort \
-             bleibt, wie es ist.\n",
-            "Hello,\n\nyour code for a new password at ActaTempus:\n\n    {code}\n\n\
-             It is valid for {minutes} minutes. Enter it on the page where you asked for it.\n\n\
-             You did not ask for a new password? Then there is nothing to do: your password stays as it is.\n",
+            "Gib ihn auf der Seite ein, auf der du ein neues Passwort angefordert hast. Er gilt {minutes} \
+             Minuten.",
+            "Enter it on the page where you asked for a new password. It is valid for {minutes} minutes.",
+        ),
+        "mail.password.foot" => (
+            "Du hast kein neues Passwort angefordert? Dann brauchst du nichts zu tun: Dein Passwort \
+             bleibt, wie es ist.",
+            "You did not ask for a new password? Then there is nothing to do: your password stays as it is.",
+        ),
+        "mail.address.subject" => {
+            ("{code} ist dein Code für Mails von ActaTempus", "{code} is your code for mails from ActaTempus")
+        }
+        "mail.address.text" => (
+            "Gib ihn auf der Seite „Benachrichtigungen“ ein. Danach kommt per Mail, was du dort wählst. Er \
+             gilt {minutes} Minuten.",
+            "Enter it on the page “Notifications”. After that, what you choose there comes by mail. It is \
+             valid for {minutes} minutes.",
+        ),
+        "mail.address.foot" => (
+            "Du hast keinen Code angefordert? Dann brauchst du nichts zu tun: Ohne ihn kommen keine Mails.",
+            "You did not ask for a code? Then there is nothing to do: without it no mails will come.",
+        ),
+        "mail.day.title" => ("Was seit gestern passiert ist", "What happened since yesterday"),
+        "mail.day.more" => ("{first} und {n} weitere", "{first} and {n} more"),
+        "mail.day.rest" => ("Und {n} weitere.", "And {n} more."),
+        "mail.day.foot" => ("Einmal am Tag kommt, was warten kann.", "Once a day you get what can wait."),
+        "mail.open.list" => ("Alle ansehen", "See all"),
+        "mail.open.app" => ("ActaTempus öffnen", "Open ActaTempus"),
+        "mail.open.account" => ("Zu deinem Konto", "Open your account"),
+        "mail.open.invites" => ("Einladung ansehen", "See the invitation"),
+        "mail.open.leave" => ("Im Kalender ansehen", "See it in the calendar"),
+        "mail.open.time" => ("Zu deinen Zeiten", "Open your times"),
+        "mail.open.budget" => ("Projekt ansehen", "See the project"),
+        "mail.open.report" => ("Meldung ansehen", "See the report"),
+        "mail.always.account" => (
+            "Diese Mail kommt immer: Sie schützt dein Konto.",
+            "This mail always comes: it guards your account.",
+        ),
+        "mail.always.carryover" => (
+            "Diese Mail kommt immer: Deine Organisation muss dich auf verfallenden Urlaub hinweisen.",
+            "This mail always comes: your organisation has to tell you that leave can forfeit.",
+        ),
+        "mail.notYou.lead" => ("Das warst du nicht?", "Was it not you?"),
+        "mail.notYou.text" => (
+            "Ändere dein Passwort: Damit sind alle anderen Sitzungen beendet. Kommst du nicht mehr hinein, \
+             hilft „Passwort vergessen“ oder die Verwaltung deiner Organisation.",
+            "Change your password: that ends all other sessions. If you cannot get in any more, use “Forgot \
+             password” or ask the admins of your organisation.",
+        ),
+        "notify.account.password.title" => ("Dein Passwort ist neu", "Your password is new"),
+        "notify.account.password.body" => {
+            ("Alle anderen Sitzungen sind beendet.", "All other sessions have ended.")
+        }
+        "notify.account.connected.title" => {
+            ("{provider} öffnet jetzt dein Konto", "{provider} opens your account now")
+        }
+        "notify.account.connected.body" => (
+            "Dein Konto ist mit einem Anmeldedienst verbunden.",
+            "Your account is connected to a sign-in provider.",
+        ),
+        // The provider of an organisation opens nothing else.
+        "notify.account.connected.titleOrg" => {
+            ("{provider} öffnet dir jetzt {org}", "{provider} opens {org} for you now")
+        }
+        "notify.account.disconnected.title" => {
+            ("{provider} öffnet dein Konto nicht mehr", "{provider} no longer opens your account")
+        }
+        "notify.account.disconnected.body" => (
+            "Die Verbindung zum Anmeldedienst ist getrennt.",
+            "The connection to the sign-in provider is removed.",
+        ),
+        "notify.account.key.title" => ("Neuer Zugang: {name}", "New access: {name}"),
+        "notify.account.key.body" => (
+            "Er arbeitet in deinem Namen in {org}, bis du ihn trennst.",
+            "It works in your name in {org} until you disconnect it.",
         ),
         "notify.invite.received.title" => ("Einladung zu {org}", "Invitation to {org}"),
         "notify.invite.received.body" => {

@@ -9,6 +9,7 @@ pub mod leave;
 pub mod masterdata;
 pub mod notifications;
 pub mod org;
+pub mod paper;
 pub mod permissions;
 pub mod redirect;
 pub mod user_colors;

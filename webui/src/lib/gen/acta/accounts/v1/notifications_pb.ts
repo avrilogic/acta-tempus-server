@@ -2,8 +2,8 @@
 // @generated from file acta/accounts/v1/notifications.proto (package acta.accounts.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_struct, file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { JsonObject, Message } from "@bufbuild/protobuf";
@@ -12,7 +12,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file acta/accounts/v1/notifications.proto.
  */
 export const file_acta_accounts_v1_notifications: GenFile = /*@__PURE__*/
-  fileDesc("CiRhY3RhL2FjY291bnRzL3YxL25vdGlmaWNhdGlvbnMucHJvdG8SEGFjdGEuYWNjb3VudHMudjEijAIKDE5vdGlmaWNhdGlvbhIKCgJpZBgBIAEoCRIMCgR0eXBlGAIgASgJEiUKBGRhdGEYAyABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0EhEKBGxpbmsYBCABKAlIAIgBARITCgZvcmdfaWQYBSABKAlIAYgBARIVCghvcmdfbmFtZRgGIAEoCUgCiAEBEisKB3JlYWRfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmNyZWF0ZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgcKBV9saW5rQgkKB19vcmdfaWRCCwoJX29yZ19uYW1lIjoKEU5vdGlmaWNhdGlvblByZWZzEhAKCGRpc2FibGVkGAEgAygJEhMKC3RpbWVyX2hvdXJzGAIgASgFIoABCh9Ob3RpZmljYXRpb25zU2VydmljZUxpc3RSZXF1ZXN0EhMKC3VucmVhZF9vbmx5GAEgASgIEioKBmJlZm9yZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoFbGltaXQYAyABKAVIAIgBAUIICgZfbGltaXQiWQogTm90aWZpY2F0aW9uc1NlcnZpY2VMaXN0UmVzcG9uc2USNQoNbm90aWZpY2F0aW9ucxgBIAMoCzIeLmFjdGEuYWNjb3VudHMudjEuTm90aWZpY2F0aW9uIhQKElVucmVhZENvdW50UmVxdWVzdCIkChNVbnJlYWRDb3VudFJlc3BvbnNlEg0KBWNvdW50GAEgASgFIh4KD01hcmtSZWFkUmVxdWVzdBILCgNpZHMYASADKAkiEgoQTWFya1JlYWRSZXNwb25zZSIUChJNYXJrQWxsUmVhZFJlcXVlc3QiFQoTTWFya0FsbFJlYWRSZXNwb25zZSIvCiFOb3RpZmljYXRpb25zU2VydmljZURlbGV0ZVJlcXVlc3QSCgoCaWQYASABKAkiJAoiTm90aWZpY2F0aW9uc1NlcnZpY2VEZWxldGVSZXNwb25zZSIUChJQcmVmZXJlbmNlc1JlcXVlc3QiTwoTUHJlZmVyZW5jZXNSZXNwb25zZRI4CgtwcmVmZXJlbmNlcxgBIAEoCzIjLmFjdGEuYWNjb3VudHMudjEuTm90aWZpY2F0aW9uUHJlZnMiUQoVU2V0UHJlZmVyZW5jZXNSZXF1ZXN0EjgKC3ByZWZlcmVuY2VzGAEgASgLMiMuYWN0YS5hY2NvdW50cy52MS5Ob3RpZmljYXRpb25QcmVmcyIYChZTZXRQcmVmZXJlbmNlc1Jlc3BvbnNlMsYFChROb3RpZmljYXRpb25zU2VydmljZRJtCgRMaXN0EjEuYWN0YS5hY2NvdW50cy52MS5Ob3RpZmljYXRpb25zU2VydmljZUxpc3RSZXF1ZXN0GjIuYWN0YS5hY2NvdW50cy52MS5Ob3RpZmljYXRpb25zU2VydmljZUxpc3RSZXNwb25zZRJaCgtVbnJlYWRDb3VudBIkLmFjdGEuYWNjb3VudHMudjEuVW5yZWFkQ291bnRSZXF1ZXN0GiUuYWN0YS5hY2NvdW50cy52MS5VbnJlYWRDb3VudFJlc3BvbnNlElEKCE1hcmtSZWFkEiEuYWN0YS5hY2NvdW50cy52MS5NYXJrUmVhZFJlcXVlc3QaIi5hY3RhLmFjY291bnRzLnYxLk1hcmtSZWFkUmVzcG9uc2USWgoLTWFya0FsbFJlYWQSJC5hY3RhLmFjY291bnRzLnYxLk1hcmtBbGxSZWFkUmVxdWVzdBolLmFjdGEuYWNjb3VudHMudjEuTWFya0FsbFJlYWRSZXNwb25zZRJzCgZEZWxldGUSMy5hY3RhLmFjY291bnRzLnYxLk5vdGlmaWNhdGlvbnNTZXJ2aWNlRGVsZXRlUmVxdWVzdBo0LmFjdGEuYWNjb3VudHMudjEuTm90aWZpY2F0aW9uc1NlcnZpY2VEZWxldGVSZXNwb25zZRJaCgtQcmVmZXJlbmNlcxIkLmFjdGEuYWNjb3VudHMudjEuUHJlZmVyZW5jZXNSZXF1ZXN0GiUuYWN0YS5hY2NvdW50cy52MS5QcmVmZXJlbmNlc1Jlc3BvbnNlEmMKDlNldFByZWZlcmVuY2VzEicuYWN0YS5hY2NvdW50cy52MS5TZXRQcmVmZXJlbmNlc1JlcXVlc3QaKC5hY3RhLmFjY291bnRzLnYxLlNldFByZWZlcmVuY2VzUmVzcG9uc2ViBnByb3RvMw", [file_google_protobuf_struct, file_google_protobuf_timestamp]);
+  fileDesc("CiRhY3RhL2FjY291bnRzL3YxL25vdGlmaWNhdGlvbnMucHJvdG8SEGFjdGEuYWNjb3VudHMudjEijAIKDE5vdGlmaWNhdGlvbhIKCgJpZBgBIAEoCRIMCgR0eXBlGAIgASgJEiUKBGRhdGEYAyABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0EhEKBGxpbmsYBCABKAlIAIgBARITCgZvcmdfaWQYBSABKAlIAYgBARIVCghvcmdfbmFtZRgGIAEoCUgCiAEBEisKB3JlYWRfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmNyZWF0ZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgcKBV9saW5rQgkKB19vcmdfaWRCCwoJX29yZ19uYW1lIv8BChFOb3RpZmljYXRpb25QcmVmcxIQCghkaXNhYmxlZBgBIAMoCRITCgt0aW1lcl9ob3VycxgCIAEoBRIxCgttYWlsX3ByZXNldBgDIAEoDjIcLmFjdGEuYWNjb3VudHMudjEuTWFpbFByZXNldBJECgltYWlsX3dheXMYBCADKAsyMS5hY3RhLmFjY291bnRzLnYxLk5vdGlmaWNhdGlvblByZWZzLk1haWxXYXlzRW50cnkaSgoNTWFpbFdheXNFbnRyeRILCgNrZXkYASABKAkSKAoFdmFsdWUYAiABKA4yGS5hY3RhLmFjY291bnRzLnYxLk1haWxXYXk6AjgBIoABCh9Ob3RpZmljYXRpb25zU2VydmljZUxpc3RSZXF1ZXN0EhMKC3VucmVhZF9vbmx5GAEgASgIEioKBmJlZm9yZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoFbGltaXQYAyABKAVIAIgBAUIICgZfbGltaXQiWQogTm90aWZpY2F0aW9uc1NlcnZpY2VMaXN0UmVzcG9uc2USNQoNbm90aWZpY2F0aW9ucxgBIAMoCzIeLmFjdGEuYWNjb3VudHMudjEuTm90aWZpY2F0aW9uIhQKElVucmVhZENvdW50UmVxdWVzdCIkChNVbnJlYWRDb3VudFJlc3BvbnNlEg0KBWNvdW50GAEgASgFIh4KD01hcmtSZWFkUmVxdWVzdBILCgNpZHMYASADKAkiEgoQTWFya1JlYWRSZXNwb25zZSIUChJNYXJrQWxsUmVhZFJlcXVlc3QiFQoTTWFya0FsbFJlYWRSZXNwb25zZSIvCiFOb3RpZmljYXRpb25zU2VydmljZURlbGV0ZVJlcXVlc3QSCgoCaWQYASABKAkiJAoiTm90aWZpY2F0aW9uc1NlcnZpY2VEZWxldGVSZXNwb25zZSIUChJQcmVmZXJlbmNlc1JlcXVlc3QifAoTUHJlZmVyZW5jZXNSZXNwb25zZRI4CgtwcmVmZXJlbmNlcxgBIAEoCzIjLmFjdGEuYWNjb3VudHMudjEuTm90aWZpY2F0aW9uUHJlZnMSKwoEbWFpbBgCIAEoCzIdLmFjdGEuYWNjb3VudHMudjEuTWFpbEFkZHJlc3MiwAEKC01haWxBZGRyZXNzEg8KB2FkZHJlc3MYASABKAkSEQoJY29uZmlybWVkGAIgASgIEkAKCnF1aWV0X3dheXMYAyADKAsyLC5hY3RhLmFjY291bnRzLnYxLk1haWxBZGRyZXNzLlF1aWV0V2F5c0VudHJ5GksKDlF1aWV0V2F5c0VudHJ5EgsKA2tleRgBIAEoCRIoCgV2YWx1ZRgCIAEoDjIZLmFjdGEuYWNjb3VudHMudjEuTWFpbFdheToCOAEiUQoVU2V0UHJlZmVyZW5jZXNSZXF1ZXN0EjgKC3ByZWZlcmVuY2VzGAEgASgLMiMuYWN0YS5hY2NvdW50cy52MS5Ob3RpZmljYXRpb25QcmVmcyIYChZTZXRQcmVmZXJlbmNlc1Jlc3BvbnNlIhgKFlNlbmRBZGRyZXNzQ29kZVJlcXVlc3QiGQoXU2VuZEFkZHJlc3NDb2RlUmVzcG9uc2UiJQoVQ29uZmlybUFkZHJlc3NSZXF1ZXN0EgwKBGNvZGUYASABKAkiGAoWQ29uZmlybUFkZHJlc3NSZXNwb25zZSphCgdNYWlsV2F5EhgKFE1BSUxfV0FZX1VOU1BFQ0lGSUVEEAASFAoQTUFJTF9XQVlfQVRfT05DRRABEhIKDk1BSUxfV0FZX0RBSUxZEAISEgoOTUFJTF9XQVlfTkVWRVIQAypqCgpNYWlsUHJlc2V0EhsKF01BSUxfUFJFU0VUX1VOU1BFQ0lGSUVEEAASFQoRTUFJTF9QUkVTRVRfUVVJRVQQARITCg9NQUlMX1BSRVNFVF9BTEwQAhITCg9NQUlMX1BSRVNFVF9PV04QAzKTBwoUTm90aWZpY2F0aW9uc1NlcnZpY2USbQoETGlzdBIxLmFjdGEuYWNjb3VudHMudjEuTm90aWZpY2F0aW9uc1NlcnZpY2VMaXN0UmVxdWVzdBoyLmFjdGEuYWNjb3VudHMudjEuTm90aWZpY2F0aW9uc1NlcnZpY2VMaXN0UmVzcG9uc2USWgoLVW5yZWFkQ291bnQSJC5hY3RhLmFjY291bnRzLnYxLlVucmVhZENvdW50UmVxdWVzdBolLmFjdGEuYWNjb3VudHMudjEuVW5yZWFkQ291bnRSZXNwb25zZRJRCghNYXJrUmVhZBIhLmFjdGEuYWNjb3VudHMudjEuTWFya1JlYWRSZXF1ZXN0GiIuYWN0YS5hY2NvdW50cy52MS5NYXJrUmVhZFJlc3BvbnNlEloKC01hcmtBbGxSZWFkEiQuYWN0YS5hY2NvdW50cy52MS5NYXJrQWxsUmVhZFJlcXVlc3QaJS5hY3RhLmFjY291bnRzLnYxLk1hcmtBbGxSZWFkUmVzcG9uc2UScwoGRGVsZXRlEjMuYWN0YS5hY2NvdW50cy52MS5Ob3RpZmljYXRpb25zU2VydmljZURlbGV0ZVJlcXVlc3QaNC5hY3RhLmFjY291bnRzLnYxLk5vdGlmaWNhdGlvbnNTZXJ2aWNlRGVsZXRlUmVzcG9uc2USWgoLUHJlZmVyZW5jZXMSJC5hY3RhLmFjY291bnRzLnYxLlByZWZlcmVuY2VzUmVxdWVzdBolLmFjdGEuYWNjb3VudHMudjEuUHJlZmVyZW5jZXNSZXNwb25zZRJjCg5TZXRQcmVmZXJlbmNlcxInLmFjdGEuYWNjb3VudHMudjEuU2V0UHJlZmVyZW5jZXNSZXF1ZXN0GiguYWN0YS5hY2NvdW50cy52MS5TZXRQcmVmZXJlbmNlc1Jlc3BvbnNlEmYKD1NlbmRBZGRyZXNzQ29kZRIoLmFjdGEuYWNjb3VudHMudjEuU2VuZEFkZHJlc3NDb2RlUmVxdWVzdBopLmFjdGEuYWNjb3VudHMudjEuU2VuZEFkZHJlc3NDb2RlUmVzcG9uc2USYwoOQ29uZmlybUFkZHJlc3MSJy5hY3RhLmFjY291bnRzLnYxLkNvbmZpcm1BZGRyZXNzUmVxdWVzdBooLmFjdGEuYWNjb3VudHMudjEuQ29uZmlybUFkZHJlc3NSZXNwb25zZWIGcHJvdG8z", [file_google_protobuf_struct, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message acta.accounts.v1.Notification
@@ -76,8 +76,8 @@ export const NotificationSchema: GenMessage<Notification> = /*@__PURE__*/
   messageDesc(file_acta_accounts_v1_notifications, 0);
 
 /**
- * NotificationPrefs: what the account switched off, and when a running
- * stopwatch is worth a reminder.
+ * NotificationPrefs: what the account switched off, when a running stopwatch is
+ * worth a reminder, and when mails come.
  *
  * @generated from message acta.accounts.v1.NotificationPrefs
  */
@@ -96,6 +96,21 @@ export type NotificationPrefs = Message<"acta.accounts.v1.NotificationPrefs"> & 
    * @generated from field: int32 timer_hours = 2;
    */
   timerHours: number;
+
+  /**
+   * Unspecified in a request: everything about mails stays as it is.
+   *
+   * @generated from field: acta.accounts.v1.MailPreset mail_preset = 3;
+   */
+  mailPreset: MailPreset;
+
+  /**
+   * By the names of `disabled`, and `invites` and `reports`, which are always in the
+   * list. A response has them all.
+   *
+   * @generated from field: map<string, acta.accounts.v1.MailWay> mail_ways = 4;
+   */
+  mailWays: { [key: string]: MailWay };
 };
 
 /**
@@ -290,6 +305,13 @@ export type PreferencesResponse = Message<"acta.accounts.v1.PreferencesResponse"
    * @generated from field: acta.accounts.v1.NotificationPrefs preferences = 1;
    */
   preferences?: NotificationPrefs | undefined;
+
+  /**
+   * Absent when this installation sends no mail.
+   *
+   * @generated from field: acta.accounts.v1.MailAddress mail = 2;
+   */
+  mail?: MailAddress | undefined;
 };
 
 /**
@@ -298,6 +320,37 @@ export type PreferencesResponse = Message<"acta.accounts.v1.PreferencesResponse"
  */
 export const PreferencesResponseSchema: GenMessage<PreferencesResponse> = /*@__PURE__*/
   messageDesc(file_acta_accounts_v1_notifications, 13);
+
+/**
+ * MailAddress: where mails go, and what MAIL_PRESET_QUIET means.
+ *
+ * @generated from message acta.accounts.v1.MailAddress
+ */
+export type MailAddress = Message<"acta.accounts.v1.MailAddress"> & {
+  /**
+   * @generated from field: string address = 1;
+   */
+  address: string;
+
+  /**
+   * Whether it is known to be the person's; without that nothing goes there.
+   *
+   * @generated from field: bool confirmed = 2;
+   */
+  confirmed: boolean;
+
+  /**
+   * @generated from field: map<string, acta.accounts.v1.MailWay> quiet_ways = 3;
+   */
+  quietWays: { [key: string]: MailWay };
+};
+
+/**
+ * Describes the message acta.accounts.v1.MailAddress.
+ * Use `create(MailAddressSchema)` to create a new message.
+ */
+export const MailAddressSchema: GenMessage<MailAddress> = /*@__PURE__*/
+  messageDesc(file_acta_accounts_v1_notifications, 14);
 
 /**
  * @generated from message acta.accounts.v1.SetPreferencesRequest
@@ -314,7 +367,7 @@ export type SetPreferencesRequest = Message<"acta.accounts.v1.SetPreferencesRequ
  * Use `create(SetPreferencesRequestSchema)` to create a new message.
  */
 export const SetPreferencesRequestSchema: GenMessage<SetPreferencesRequest> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_notifications, 14);
+  messageDesc(file_acta_accounts_v1_notifications, 15);
 
 /**
  * @generated from message acta.accounts.v1.SetPreferencesResponse
@@ -327,7 +380,139 @@ export type SetPreferencesResponse = Message<"acta.accounts.v1.SetPreferencesRes
  * Use `create(SetPreferencesResponseSchema)` to create a new message.
  */
 export const SetPreferencesResponseSchema: GenMessage<SetPreferencesResponse> = /*@__PURE__*/
-  messageDesc(file_acta_accounts_v1_notifications, 15);
+  messageDesc(file_acta_accounts_v1_notifications, 16);
+
+/**
+ * @generated from message acta.accounts.v1.SendAddressCodeRequest
+ */
+export type SendAddressCodeRequest = Message<"acta.accounts.v1.SendAddressCodeRequest"> & {
+};
+
+/**
+ * Describes the message acta.accounts.v1.SendAddressCodeRequest.
+ * Use `create(SendAddressCodeRequestSchema)` to create a new message.
+ */
+export const SendAddressCodeRequestSchema: GenMessage<SendAddressCodeRequest> = /*@__PURE__*/
+  messageDesc(file_acta_accounts_v1_notifications, 17);
+
+/**
+ * @generated from message acta.accounts.v1.SendAddressCodeResponse
+ */
+export type SendAddressCodeResponse = Message<"acta.accounts.v1.SendAddressCodeResponse"> & {
+};
+
+/**
+ * Describes the message acta.accounts.v1.SendAddressCodeResponse.
+ * Use `create(SendAddressCodeResponseSchema)` to create a new message.
+ */
+export const SendAddressCodeResponseSchema: GenMessage<SendAddressCodeResponse> = /*@__PURE__*/
+  messageDesc(file_acta_accounts_v1_notifications, 18);
+
+/**
+ * @generated from message acta.accounts.v1.ConfirmAddressRequest
+ */
+export type ConfirmAddressRequest = Message<"acta.accounts.v1.ConfirmAddressRequest"> & {
+  /**
+   * As typed; what is not a digit does not count.
+   *
+   * @generated from field: string code = 1;
+   */
+  code: string;
+};
+
+/**
+ * Describes the message acta.accounts.v1.ConfirmAddressRequest.
+ * Use `create(ConfirmAddressRequestSchema)` to create a new message.
+ */
+export const ConfirmAddressRequestSchema: GenMessage<ConfirmAddressRequest> = /*@__PURE__*/
+  messageDesc(file_acta_accounts_v1_notifications, 19);
+
+/**
+ * @generated from message acta.accounts.v1.ConfirmAddressResponse
+ */
+export type ConfirmAddressResponse = Message<"acta.accounts.v1.ConfirmAddressResponse"> & {
+};
+
+/**
+ * Describes the message acta.accounts.v1.ConfirmAddressResponse.
+ * Use `create(ConfirmAddressResponseSchema)` to create a new message.
+ */
+export const ConfirmAddressResponseSchema: GenMessage<ConfirmAddressResponse> = /*@__PURE__*/
+  messageDesc(file_acta_accounts_v1_notifications, 20);
+
+/**
+ * MailWay: when the mail about something comes.
+ *
+ * @generated from enum acta.accounts.v1.MailWay
+ */
+export enum MailWay {
+  /**
+   * @generated from enum value: MAIL_WAY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: MAIL_WAY_AT_ONCE = 1;
+   */
+  AT_ONCE = 1,
+
+  /**
+   * With everything else of the day.
+   *
+   * @generated from enum value: MAIL_WAY_DAILY = 2;
+   */
+  DAILY = 2,
+
+  /**
+   * @generated from enum value: MAIL_WAY_NEVER = 3;
+   */
+  NEVER = 3,
+}
+
+/**
+ * Describes the enum acta.accounts.v1.MailWay.
+ */
+export const MailWaySchema: GenEnum<MailWay> = /*@__PURE__*/
+  enumDesc(file_acta_accounts_v1_notifications, 0);
+
+/**
+ * MailPreset: a choice for all kinds at once.
+ *
+ * @generated from enum acta.accounts.v1.MailPreset
+ */
+export enum MailPreset {
+  /**
+   * @generated from enum value: MAIL_PRESET_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * At once only what cannot wait.
+   *
+   * @generated from enum value: MAIL_PRESET_QUIET = 1;
+   */
+  QUIET = 1,
+
+  /**
+   * Everything, at once.
+   *
+   * @generated from enum value: MAIL_PRESET_ALL = 2;
+   */
+  ALL = 2,
+
+  /**
+   * As in `mail_ways`.
+   *
+   * @generated from enum value: MAIL_PRESET_OWN = 3;
+   */
+  OWN = 3,
+}
+
+/**
+ * Describes the enum acta.accounts.v1.MailPreset.
+ */
+export const MailPresetSchema: GenEnum<MailPreset> = /*@__PURE__*/
+  enumDesc(file_acta_accounts_v1_notifications, 1);
 
 /**
  * NotificationsService: the bell and the notification settings of the
@@ -393,6 +578,27 @@ export const NotificationsService: GenService<{
     methodKind: "unary";
     input: typeof SetPreferencesRequestSchema;
     output: typeof SetPreferencesResponseSchema;
+  },
+  /**
+   * SendAddressCode mails a code to the address of the account: news comes there only
+   * once its owner has entered it.
+   *
+   * @generated from rpc acta.accounts.v1.NotificationsService.SendAddressCode
+   */
+  sendAddressCode: {
+    methodKind: "unary";
+    input: typeof SendAddressCodeRequestSchema;
+    output: typeof SendAddressCodeResponseSchema;
+  },
+  /**
+   * ConfirmAddress refuses a wrong code at the field `code`.
+   *
+   * @generated from rpc acta.accounts.v1.NotificationsService.ConfirmAddress
+   */
+  confirmAddress: {
+    methodKind: "unary";
+    input: typeof ConfirmAddressRequestSchema;
+    output: typeof ConfirmAddressResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_acta_accounts_v1_notifications, 0);

@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use acta_platform::{App, counters, tickets};
+use acta_platform::{App, counters, daily_mail, tickets};
 use tokio::time::{Instant, MissedTickBehavior, interval_at};
 use tokio::{select, spawn};
 
@@ -15,6 +15,7 @@ pub fn start(app: &App) {
     every_minute(app, Duration::ZERO, |app| async move { acta_leave::holidays::tick(&app).await });
     // The first runs of several replicas spread over a minute.
     every_minute(app, spread(30, 90), |app| async move { acta_worktime::reminders::tick(&app).await });
+    every_minute(app, spread(10, 50), |app| async move { daily_mail::tick(&app).await });
     every_minute(
         app,
         spread(20, 50),

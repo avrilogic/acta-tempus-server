@@ -12,9 +12,16 @@ English and German (process: `docu/release.md`).
 
 - **API keys without an end:** under “Valid for” you can now also choose “No end”. Such a key works
   until you revoke it, so nothing stops by surprise. 90 days stay the default.
+- **News by mail:** under **My account → Notifications** you choose what also comes by mail: at once,
+  once a day in one mail, or never. Without a choice you get at once what somebody waits for, such as
+  a request for leave. Confirm your address there once. For operators: this needs a mail server, and
+  `ORIGIN` for the links.
+- **You hear when your account changes:** a new password, a new way to sign in or a new access of a
+  program is always told to you, with what to do if it was not you.
 
 ### Improved
 
+- Mails with a code now look like ActaTempus, in light and dark.
 - **Agents say which computer is closed:** when ActaTempus Desktop is connected but does not give out
   its day, your agent now names the computer and the switch that is off, instead of only finding
   nothing.

@@ -77,6 +77,7 @@ pub async fn serve(
         }
     });
     schedule::start(&app);
+    let sender = acta_platform::outbox::start(&app);
     listening();
 
     tokio::spawn(async move {
@@ -99,6 +100,7 @@ pub async fn serve(
             tracing::warn!("open requests cut off");
         }
     }
+    let _ = sender.await;
     app.db.close().await;
     Ok(())
 }

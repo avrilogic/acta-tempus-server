@@ -208,13 +208,14 @@ async fn close(tx: &mut Connection, user_id: &str) -> Result<()> {
         "delete from api_keys where user_id = $1",
         "delete from identities where user_id = $1",
         "delete from notifications where user_id = $1",
+        "delete from mails where user_id = $1",
     ] {
         db::query(sql).bind(user_id).execute(&mut *tx).await?;
     }
     db::query(
         "update users set email = id || '@deleted.invalid', username = id, password_hash = '', job_title = '',
                 org_id = null, is_superadmin = false, locale = null, notification_prefs = '{}',
-                weekly_hours_target = null, disabled_at = $2, closed_at = $2, updated_at = $2
+                weekly_hours_target = null, email_confirmed_at = null, disabled_at = $2, closed_at = $2, updated_at = $2
          where id = $1",
     )
     .bind(user_id)

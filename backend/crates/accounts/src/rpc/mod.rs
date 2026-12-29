@@ -72,6 +72,8 @@ pub const ACCESS: &Access = &[
     ("acta.accounts.v1.NotificationsService/Delete", Need::SignedIn),
     ("acta.accounts.v1.NotificationsService/Preferences", Need::SignedIn),
     ("acta.accounts.v1.NotificationsService/SetPreferences", Need::SignedIn),
+    ("acta.accounts.v1.NotificationsService/SendAddressCode", Need::SignedIn),
+    ("acta.accounts.v1.NotificationsService/ConfirmAddress", Need::SignedIn),
     ("acta.accounts.v1.PeopleService/ListPeople", Need::SignedIn),
     ("acta.accounts.v1.PeopleService/ListMembers", MEMBERS),
     ("acta.accounts.v1.PeopleService/CreateMember", MEMBERS),

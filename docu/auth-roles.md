@@ -50,10 +50,15 @@ transaction. It has at least 8 characters.
 ### Codes by mail
 
 Where the installation has a mail server, `backend/crates/accounts/src/mail_codes.rs`
-sends eight digits that confirm the address of a sign-up or allow a new password. A
+sends eight digits that confirm the address of a sign-up, allow a new password, or show
+that news may go to the address of the account ([mail.md](mail.md#who-gets-what)). A
 code is valid for 30 minutes and five tries, and only its hash is stored. An address
 gets at most ten a day. Asking for a new password answers the same whether the address
 has an account or not.
+
+A new password, a provider that is connected or disconnected and a new access of a program
+are told to the owner of the account (`tell_owner` in `platform/src/notifications.rs`), by
+mail as well once the address is confirmed.
 
 ### Providers
 

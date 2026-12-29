@@ -3,8 +3,10 @@
 //! not always know its public address, and the form stays open where it is.
 
 use acta_platform::db;
+use acta_platform::ids::new_id;
 use acta_platform::{App, Error, Kind, Result, counters, now_ms};
 use acta_rules::i18n::{AppLocale, Text, t};
+use acta_rules::paper::{Block, Letter, Paper};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
@@ -26,13 +28,15 @@ const TOO_MANY: Text = Text::new(
     "Heute wurden schon viele Codes verschickt. Bitte versuche es morgen noch einmal.",
     "Many codes have been sent today already. Please try again tomorrow.",
 );
-const WRONG: Text =
+pub(crate) const WRONG: Text =
     Text::new("Der Code stimmt nicht oder ist abgelaufen.", "The code is wrong or has expired.");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Purpose {
     SignUp,
     Password,
+    /// News may come to the address (specs/027).
+    Address,
 }
 
 impl Purpose {
@@ -40,6 +44,7 @@ impl Purpose {
         match self {
             Purpose::SignUp => "sign-up",
             Purpose::Password => "password",
+            Purpose::Address => "address",
         }
     }
 }
@@ -74,18 +79,25 @@ pub async fn new_code(app: &App, purpose: Purpose, email: &str, client: Option<&
     Ok(code)
 }
 
-fn words(purpose: Purpose, code: &str, locale: AppLocale) -> (String, String) {
+fn letter(app: &App, purpose: Purpose, code: &str, locale: AppLocale) -> Letter {
     let shown = format!("{} {}", &code[..4], &code[4..]);
     let say = |part: &str| {
         let key = format!("mail.{}.{part}", purpose.as_str());
         t(locale, &key, &[("code", &shown), ("minutes", &MINUTES)])
     };
-    (say("subject"), say("text"))
+    let paper = Paper {
+        subject: say("subject"),
+        blocks: vec![Block::Text(say("text"))],
+        foot: say("foot"),
+        code: shown.clone(),
+        ..Paper::default()
+    };
+    paper.letter(locale, &app.config.origin)
 }
 
 pub async fn send(app: &App, purpose: Purpose, email: &str, code: &str, locale: AppLocale) -> Result<()> {
-    let (subject, text) = words(purpose, code, locale);
-    app.mail.send(email, &subject, text).await.map_err(|e| {
+    let letter = letter(app, purpose, code, locale);
+    app.mail.send(&new_id("mail"), email, &letter).await.map_err(|e| {
         tracing::error!(error = %e, "mail not sent");
         Error::new(Kind::Unavailable, NOT_SENT)
     })

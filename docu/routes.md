@@ -72,7 +72,7 @@ Open to everybody signed in, from the user menu.
 | Path                     | Purpose                                                                            | Loads                                                       |
 | ------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | `/profile`               | profile, password, contracts; the working time settings of a personal organisation | `loadOwnContracts`, `loadSpecialDays`, `loadHolidayRegions` |
-| `/profile/notifications` | which notifications, and when                                                      | `loadNotificationPrefs`                                     |
+| `/profile/notifications` | which notifications, when, and what comes by mail                                  | `loadNotificationPrefs`                                     |
 | `/profile/organizations` | switch, leave and join organisations                                               | `listPendingInvites`                                        |
 | `/profile/api-keys`      | keys for agents ([agent-bridge.md](agent-bridge.md))                               | `listApiKeys`, `apiKeyOptions`                              |
 

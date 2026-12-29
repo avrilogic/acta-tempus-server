@@ -8,9 +8,12 @@ use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use acta_platform::config::{Config, Secret};
 use acta_platform::db::{self, FromRow};
+use acta_platform::notifications::tell_owner;
 use acta_platform::{Actor, App, Error, Kind, Result, now_ms, seal, session::Session};
 use acta_rules::i18n::Text;
+use acta_rules::notifications::NotificationType;
 use idp_kit::{Provider as Kit, Settings};
+use serde_json::json;
 use sha2::{Digest, Sha256};
 
 use crate::auth::{confirm_again, end_provider_sessions};
@@ -375,6 +378,7 @@ pub async fn disconnect(
 ) -> FormResult<()> {
     me.whole()?;
     confirm_again(app, me, session, password).await?;
+    let way = ways(app, &me.id).await?.into_iter().find(|way| way.id == id);
     let mut tx = app.db.begin().await?;
     // Locks the account: two at once must not take away the last two ways.
     let has_password: bool =
@@ -402,6 +406,11 @@ pub async fn disconnect(
     }
     tx.commit().await?;
     crate::auth::end_other_sessions(app, &me.id, &session.id).await?;
+    if let Some(way) = way {
+        // One that is not in the settings any more has only its address.
+        let told = json!({ "provider": way.label.unwrap_or(way.issuer) });
+        tell_owner(app, &me.id, NotificationType::AccountDisconnected, told).await;
+    }
     Ok(())
 }
 

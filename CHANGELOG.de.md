@@ -13,9 +13,17 @@ Gitea an, Englisch und Deutsch (Ablauf: `docu/release.md`).
 - **API-Schlüssel ohne Ablauf:** Unter „Gültig für“ gibt es jetzt auch „Unbegrenzt“. Ein solcher
   Schlüssel gilt, bis du ihn widerrufst, und nichts bleibt überraschend stehen. Vorgabe sind weiter
   90 Tage.
+- **Nachrichten per Mail:** Unter **Mein Konto → Benachrichtigungen** wählst du, was auch per Mail
+  kommt: sofort, einmal am Tag gesammelt oder nie. Ohne Wahl kommt sofort, worauf jemand wartet, etwa
+  ein Urlaubsantrag. Bestätige dort einmal deine Adresse. Für den Betrieb: Das braucht einen
+  Mailserver, und `ORIGIN` für die Links.
+- **Du erfährst, wenn sich an deinem Konto etwas ändert:** Ein neues Passwort, eine neue Anmeldung
+  oder ein neuer Zugang für ein Programm wird dir immer gemeldet, mit dem Rat, was zu tun ist, wenn
+  du es nicht warst.
 
 ### Verbessert
 
+- Mails mit einem Code sehen jetzt aus wie ActaTempus, hell und dunkel.
 - **Agenten sagen, welcher Rechner zu ist:** Ist ActaTempus Desktop verbunden, gibt seinen Tag aber
   nicht frei, nennt dein Agent jetzt den Rechner und den Schalter, der aus ist, statt nur nichts zu
   finden.

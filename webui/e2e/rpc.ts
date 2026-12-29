@@ -159,7 +159,13 @@ function toInit(desc: DescMessage, value: Data): Data {
 			if (field.message) return create(field.message, toInit(field.message, v as Data));
 			return field.enum && typeof v !== 'number' ? enumValue(field.enum, v) : v;
 		};
-		const made = Array.isArray(v) ? v.map(one) : one(v);
+		const all = (rows: Data) =>
+			Object.fromEntries(Object.entries(rows).map(([k, x]) => [k, one(x)]));
+		const made = Array.isArray(v)
+			? v.map(one)
+			: field.fieldKind === 'map'
+				? all(v as Data)
+				: one(v);
 		if (field.oneof) init[field.oneof.localName] = { case: key, value: made };
 		else init[key] = made;
 	}

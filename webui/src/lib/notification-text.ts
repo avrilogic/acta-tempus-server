@@ -30,6 +30,8 @@ export function notificationText(item: Pick<NotificationItem, 'type' | 'data'>):
 		if (typeof data.status === 'string') data.status = i18n.t(`agentReports.status.${data.status}`);
 		if (!data.text) bodyKey = `${base}.bodyNoText`;
 	}
+	// The provider of an organisation opens nothing else.
+	if (item.type === 'account.connected' && data.org) titleKey = `${base}.titleOrg`;
 	if (item.type === 'leave.decided' && !data.approved) {
 		titleKey = `${base}.titleDeclined`;
 		bodyKey = data.note ? `${base}.bodyDeclinedNote` : `${base}.bodyDeclined`;
@@ -37,9 +39,10 @@ export function notificationText(item: Pick<NotificationItem, 'type' | 'data'>):
 	return { title: i18n.t(titleKey, data), body: i18n.t(bodyKey, data) };
 }
 
-export type NotificationTone = 'team' | 'entries' | 'budget' | 'reminder';
+export type NotificationTone = 'account' | 'team' | 'entries' | 'budget' | 'reminder';
 
 export function notificationTone(type: NotificationType): NotificationTone {
+	if (type.startsWith('account.')) return 'account';
 	if (type.startsWith('reminder.')) return 'reminder';
 	if (type.startsWith('entry.')) return 'entries';
 	if (type.startsWith('budget.')) return 'budget';

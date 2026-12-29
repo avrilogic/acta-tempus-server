@@ -149,6 +149,7 @@ or can be done twice without harm:
   removing notifications older than 90 days
 - reports to postgate and what comes back; the feed itself is held open by one
   replica
+- the mail of the day, and mails that wait ([mail.md](mail.md))
 - removing expired counters
 
 ## Files

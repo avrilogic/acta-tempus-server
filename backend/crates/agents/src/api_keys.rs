@@ -7,14 +7,17 @@ use std::fmt;
 
 use acta_platform::db::{self, AssertSqlSafe, Connection, FromRow, Json};
 use acta_platform::ids::new_id;
+use acta_platform::notifications::tell_owner;
 use acta_platform::{Actor, App, Error, Result, now_ms};
 use acta_rules::agent::text::{trim, utf16_len};
 use acta_rules::i18n::Text;
+use acta_rules::notifications::NotificationType;
 use acta_rules::permissions::{Ability, Role, Standing, can};
 use acta_rules::text;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
@@ -527,7 +530,13 @@ pub(crate) async fn make_key(
     .bind(program)
     .execute(&mut *tx)
     .await?;
+    let org: String = db::query_scalar("select name from organizations where id = $1")
+        .bind(&approved.org_id)
+        .fetch_one(&mut *tx)
+        .await?;
     tx.commit().await?;
+    let told = json!({ "name": approved.name, "org": org });
+    tell_owner(app, &approved.user_id, NotificationType::AccountKey, told).await;
     Ok(CreatedKey { id, key: parts.key(), prefix: format!("{KEY_PREFIX}{}", parts.lookup) })
 }
 

@@ -1,10 +1,15 @@
-use acta_platform::Error;
-use acta_platform::notifications::{self, ListOptions, NotificationItem, ResolvedPrefs};
+use std::collections::HashMap;
+
+use acta_platform::language::spoken;
+use acta_platform::notifications::{self, ListOptions, MailPrefs, NotificationItem, ResolvedPrefs};
 use acta_platform::rpc::{actor, millis, timestamp};
-use acta_rules::notifications::NotificationPref;
+use acta_platform::{Error, client};
+use acta_rules::notifications::{MailPreset, MailWay, NotificationPref};
+use buffa::EnumValue;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 
 use super::Accounts;
+use crate::address;
 use crate::fields::INVALID_VALUES;
 use crate::memberships::may_change_account;
 use crate::pb;
@@ -24,6 +29,39 @@ impl From<NotificationItem> for pb::Notification {
             ..Default::default()
         }
     }
+}
+
+fn to_way(way: MailWay) -> EnumValue<pb::MailWay> {
+    match way {
+        MailWay::AtOnce => pb::MailWay::MAIL_WAY_AT_ONCE,
+        MailWay::Daily => pb::MailWay::MAIL_WAY_DAILY,
+        MailWay::Never => pb::MailWay::MAIL_WAY_NEVER,
+    }
+    .into()
+}
+
+fn from_way(way: EnumValue<pb::MailWay>) -> Option<MailWay> {
+    match way.as_known()? {
+        pb::MailWay::MAIL_WAY_AT_ONCE => Some(MailWay::AtOnce),
+        pb::MailWay::MAIL_WAY_DAILY => Some(MailWay::Daily),
+        pb::MailWay::MAIL_WAY_NEVER => Some(MailWay::Never),
+        pb::MailWay::MAIL_WAY_UNSPECIFIED => None,
+    }
+}
+
+fn to_preset(preset: MailPreset) -> EnumValue<pb::MailPreset> {
+    match preset {
+        MailPreset::Quiet => pb::MailPreset::MAIL_PRESET_QUIET,
+        MailPreset::All => pb::MailPreset::MAIL_PRESET_ALL,
+        MailPreset::Own => pb::MailPreset::MAIL_PRESET_OWN,
+    }
+    .into()
+}
+
+/// For each kind that has a choice.
+fn ways<M: FromIterator<(String, EnumValue<pb::MailWay>)>>(of: impl Fn(NotificationPref) -> MailWay) -> M {
+    let free = NotificationPref::ALL.iter().filter(|pref| pref.always().is_none());
+    free.map(|&pref| (pref.as_str().to_owned(), to_way(of(pref)))).collect()
 }
 
 impl pb::NotificationsService for Accounts {
@@ -87,13 +125,31 @@ impl pb::NotificationsService for Accounts {
         ctx: RequestContext,
         _: ServiceRequest<'_, pb::PreferencesRequest>,
     ) -> ServiceResult<pb::PreferencesResponse> {
-        let prefs = notifications::get_prefs(&self.app, &actor(&ctx)?.id).await?;
+        let me = actor(&ctx)?;
+        let prefs = notifications::get_prefs(&self.app, &me.id).await?;
+        let own = &prefs.mail.own;
         let preferences = pb::NotificationPrefs {
+            mail_preset: to_preset(prefs.mail.preset),
+            mail_ways: ways(|pref| own.get(pref.as_str()).copied().unwrap_or(pref.quiet())),
             disabled: prefs.disabled,
             timer_hours: prefs.timer_hours,
             ..Default::default()
         };
-        Response::ok(pb::PreferencesResponse { preferences: preferences.into(), ..Default::default() })
+        let mail = if self.app.mail.is_set_up() {
+            Some(pb::MailAddress {
+                address: me.email.clone(),
+                confirmed: address::is_confirmed(&self.app, &me.id).await?,
+                quiet_ways: ways(NotificationPref::quiet),
+                ..Default::default()
+            })
+        } else {
+            None
+        };
+        Response::ok(pb::PreferencesResponse {
+            preferences: preferences.into(),
+            mail: mail.into(),
+            ..Default::default()
+        })
     }
 
     async fn set_preferences(
@@ -101,17 +157,59 @@ impl pb::NotificationsService for Accounts {
         ctx: RequestContext,
         r: ServiceRequest<'_, pb::SetPreferencesRequest>,
     ) -> ServiceResult<pb::SetPreferencesResponse> {
-        let prefs = ResolvedPrefs {
-            disabled: r.preferences.disabled.iter().map(|kind| (*kind).to_owned()).collect(),
-            timer_hours: r.preferences.timer_hours,
-        };
-        let known = prefs.disabled.iter().all(|kind| NotificationPref::parse(kind).is_some());
-        if !known || !(1..=24).contains(&prefs.timer_hours) {
-            return Err(Error::invalid(INVALID_VALUES).into());
-        }
         let me = actor(&ctx)?;
         may_change_account(&self.app, me).await?;
+        let given = &r.preferences;
+        let invalid = || Error::invalid(INVALID_VALUES);
+        let preset = match given.mail_preset.as_known().ok_or_else(invalid)? {
+            // A client that is older than the mails.
+            pb::MailPreset::MAIL_PRESET_UNSPECIFIED => None,
+            pb::MailPreset::MAIL_PRESET_QUIET => Some(MailPreset::Quiet),
+            pb::MailPreset::MAIL_PRESET_ALL => Some(MailPreset::All),
+            pb::MailPreset::MAIL_PRESET_OWN => Some(MailPreset::Own),
+        };
+        let mail = match preset {
+            None => notifications::get_prefs(&self.app, &me.id).await?.mail,
+            Some(preset) => {
+                let mut own = HashMap::new();
+                for (kind, way) in &given.mail_ways {
+                    let free = NotificationPref::parse(kind).is_some_and(|pref| pref.always().is_none());
+                    let way = from_way(*way).filter(|_| free).ok_or_else(invalid)?;
+                    own.insert((*kind).to_owned(), way);
+                }
+                MailPrefs { preset, own }
+            }
+        };
+        let prefs = ResolvedPrefs {
+            disabled: given.disabled.iter().map(|kind| (*kind).to_owned()).collect(),
+            timer_hours: given.timer_hours,
+            mail,
+        };
+        let can_be_off =
+            |kind: &String| NotificationPref::parse(kind).is_some_and(NotificationPref::can_be_off);
+        if !prefs.disabled.iter().all(can_be_off) || !(1..=24).contains(&prefs.timer_hours) {
+            return Err(invalid().into());
+        }
         notifications::set_prefs(&self.app, &me.id, &prefs).await?;
         Response::ok(pb::SetPreferencesResponse::default())
+    }
+
+    async fn send_address_code(
+        &self,
+        ctx: RequestContext,
+        _: ServiceRequest<'_, pb::SendAddressCodeRequest>,
+    ) -> ServiceResult<pb::SendAddressCodeResponse> {
+        let client = client::known(&self.app.config, &ctx);
+        address::send_code(&self.app, actor(&ctx)?, client.as_deref(), spoken()).await?;
+        Response::ok(pb::SendAddressCodeResponse::default())
+    }
+
+    async fn confirm_address(
+        &self,
+        ctx: RequestContext,
+        r: ServiceRequest<'_, pb::ConfirmAddressRequest>,
+    ) -> ServiceResult<pb::ConfirmAddressResponse> {
+        address::confirm(&self.app, actor(&ctx)?, r.code).await?;
+        Response::ok(pb::ConfirmAddressResponse::default())
     }
 }

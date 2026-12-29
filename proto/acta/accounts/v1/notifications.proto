@@ -16,6 +16,11 @@ service NotificationsService {
   rpc Delete(NotificationsServiceDeleteRequest) returns (NotificationsServiceDeleteResponse);
   rpc Preferences(PreferencesRequest) returns (PreferencesResponse);
   rpc SetPreferences(SetPreferencesRequest) returns (SetPreferencesResponse);
+  // SendAddressCode mails a code to the address of the account: news comes there only
+  // once its owner has entered it.
+  rpc SendAddressCode(SendAddressCodeRequest) returns (SendAddressCodeResponse);
+  // ConfirmAddress refuses a wrong code at the field `code`.
+  rpc ConfirmAddress(ConfirmAddressRequest) returns (ConfirmAddressResponse);
 }
 
 message Notification {
@@ -34,14 +39,39 @@ message Notification {
   google.protobuf.Timestamp created_at = 8;
 }
 
-// NotificationPrefs: what the account switched off, and when a running
-// stopwatch is worth a reminder.
+// MailWay: when the mail about something comes.
+enum MailWay {
+  MAIL_WAY_UNSPECIFIED = 0;
+  MAIL_WAY_AT_ONCE = 1;
+  // With everything else of the day.
+  MAIL_WAY_DAILY = 2;
+  MAIL_WAY_NEVER = 3;
+}
+
+// MailPreset: a choice for all kinds at once.
+enum MailPreset {
+  MAIL_PRESET_UNSPECIFIED = 0;
+  // At once only what cannot wait.
+  MAIL_PRESET_QUIET = 1;
+  // Everything, at once.
+  MAIL_PRESET_ALL = 2;
+  // As in `mail_ways`.
+  MAIL_PRESET_OWN = 3;
+}
+
+// NotificationPrefs: what the account switched off, when a running stopwatch is
+// worth a reminder, and when mails come.
 message NotificationPrefs {
   // Of `team`, `entries`, `budget`, `leave`, `reminder.timer`,
   // `reminder.attendance`, `reminder.missingTime`.
   repeated string disabled = 1;
   // 1 to 24.
   int32 timer_hours = 2;
+  // Unspecified in a request: everything about mails stays as it is.
+  MailPreset mail_preset = 3;
+  // By the names of `disabled`, and `invites` and `reports`, which are always in the
+  // list. A response has them all.
+  map<string, MailWay> mail_ways = 4;
 }
 
 message NotificationsServiceListRequest {
@@ -82,6 +112,16 @@ message PreferencesRequest {}
 
 message PreferencesResponse {
   NotificationPrefs preferences = 1;
+  // Absent when this installation sends no mail.
+  MailAddress mail = 2;
+}
+
+// MailAddress: where mails go, and what MAIL_PRESET_QUIET means.
+message MailAddress {
+  string address = 1;
+  // Whether it is known to be the person's; without that nothing goes there.
+  bool confirmed = 2;
+  map<string, MailWay> quiet_ways = 3;
 }
 
 message SetPreferencesRequest {
@@ -89,3 +129,14 @@ message SetPreferencesRequest {
 }
 
 message SetPreferencesResponse {}
+
+message SendAddressCodeRequest {}
+
+message SendAddressCodeResponse {}
+
+message ConfirmAddressRequest {
+  // As typed; what is not a digit does not count.
+  string code = 1;
+}
+
+message ConfirmAddressResponse {}

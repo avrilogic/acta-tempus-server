@@ -394,6 +394,37 @@ test.describe('Notifications', () => {
 		await expect(kai.getByTestId('notification-count')).toBeHidden();
 	});
 
+	test('what comes and how; an older client leaves the mails alone (specs/027)', async ({
+		page
+	}) => {
+		await login(page, SEED.member);
+		const set = (preferences: object) =>
+			api(page.request, 'notifications.setPreferences', { preferences });
+		const own = { mailPreset: 'own', mailWays: { team: 'never' } };
+		expect((await set({ timerHours: 8, ...own })).status).toBe(200);
+		expect((await set({ timerHours: 9, disabled: ['team'] })).status).toBe(200);
+		const { preferences, mail } = (await api(page.request, 'notifications.preferences')).data;
+		expect(preferences).toMatchObject({ timerHours: 9, disabled: ['team'], ...own });
+		expect(preferences.mailWays).toMatchObject({ leave: 'at_once' });
+		// Nobody switches off what guards the account.
+		const account = { ...own, mailWays: { account: 'never' } };
+		expect((await set({ timerHours: 8, ...account })).status).toBe(400);
+		expect((await set({ timerHours: 8, disabled: ['account'] })).status).toBe(400);
+
+		// This installation sends no mail, so there is nothing to choose for it.
+		expect(mail).toBeNull();
+		expect((await api(page.request, 'notifications.sendAddressCode')).status).toBe(409);
+		const wrong = await api(page.request, 'notifications.confirmAddress', { code: '1' });
+		expect(wrong.status).toBe(400);
+		await page.goto('/profile/notifications');
+		await expect(page.getByRole('switch', { name: 'Team' })).not.toBeChecked();
+		await expect(page.getByTestId('mail-prefs')).toBeHidden();
+		await expect(page.getByTestId('mail-team')).toBeHidden();
+		await page.getByRole('switch', { name: 'Team' }).click();
+		await page.getByRole('button', { name: 'Speichern' }).click();
+		await expect(page.getByText('Benachrichtigungen gespeichert.')).toBeVisible();
+	});
+
 	test('budget alerts fire once per threshold (N3)', async ({ page }) => {
 		await login(page, SEED.orgadmin);
 		const title = `Budget ${Date.now()}`;

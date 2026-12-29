@@ -262,8 +262,8 @@ A postgate behind an internal CA over https: put the CA's `.pem` file into a
 directory, mount it with `- ./ca:/ca:ro` under `app.volumes` in `compose.yml`, and
 add `SSL_CERT_DIR=/etc/ssl/certs:/ca` to `.env`.
 
-**Mail:** with a mail server, sign-ups are confirmed with a code and people replace a
-forgotten password themselves. Add to `.env`
+**Mail:** with a mail server, sign-ups are confirmed with a code, people replace a
+forgotten password themselves, and news comes by mail to whoever wants it. Add to `.env`
 
 ```sh
 SMTP_HOST=mail.example.com
